@@ -39,6 +39,7 @@ import {
   buildTemplate,
   copyTemplates,
   getScriptDir,
+  getToolkitWorkflowRef,
   isPartialTemplatePath,
   recordHashesOnDisk,
   sortImportStatements
@@ -2754,6 +2755,39 @@ describe('copyTemplates', () => {
 
     copyTemplates(makeAnswers({ gitHubActions: 'ci', preset: 'demo' }), targetDir, '1.0.0', null);
     expect(readFileSync(join(workflows, 'attest-release-assets.yml'), 'utf-8')).toContain('uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/obsidian-plugin-attest-release-assets.yml@');
+  });
+
+  // The `check-plugin` of obsidian-dev-toolkit fails a pin that is not the installed toolkit (`workflow-pin-version-mismatch`),
+  // So every pin follows the version the emitted `package.json` asks for. A fixed 3.0.0 left new plugins on an old
+  // Release workflow.
+  it('pins obsidian-dev-toolkit\'s reusable workflows at the toolkit version package.json asks for', () => {
+    const toolkit = '@mnaoumov/obsidian-dev-toolkit';
+    const workflowPinRegex = /uses: mnaoumov\/obsidian-dev-toolkit\/\.github\/workflows\/[^@\s]+@(?<ref>\S+)/gu;
+    const cases = [
+      { answers: makeAnswers({ gitHubActions: 'ci-and-release', preset: 'all-in-one' }), workflows: ['ci.yml', 'release.yml'] },
+      { answers: makeAnswers({ gitHubActions: 'ci', preset: 'demo' }), workflows: ['ci.yml', 'attest-release-assets.yml'] }
+    ];
+    for (const { answers, workflows } of cases) {
+      copyTemplates(answers, targetDir, '1.0.0', null, new Map([[toolkit, '^13.4.2']]));
+      const pkg = JSON.parse(readFileSync(join(targetDir, 'package.json'), 'utf-8')) as ParsedPackageJson;
+      expect(pkg.devDependencies?.[toolkit]).toBe('^13.4.2');
+      const workflowsDir = join(targetDir, '.github/workflows');
+      const refs = workflows.flatMap((workflow) =>
+        [...readFileSync(join(workflowsDir, workflow), 'utf-8').matchAll(workflowPinRegex)].map((match) => match.groups?.['ref'])
+      );
+      expect(refs).toHaveLength(workflows.length);
+      expect(new Set(refs)).toEqual(new Set(['13.4.2']));
+      rmSync(targetDir, { force: true, recursive: true });
+    }
+  });
+
+  it('reads the workflow pin from an exact, ^ or ~ toolkit spec, and falls back when there is no version', () => {
+    expect(getToolkitWorkflowRef('13.2.0')).toBe('13.2.0');
+    expect(getToolkitWorkflowRef('^13.2.0')).toBe('13.2.0');
+    expect(getToolkitWorkflowRef('~14.0.0-beta.1')).toBe('14.0.0-beta.1');
+    expect(getToolkitWorkflowRef('latest')).toBe('13.1.0');
+    expect(getToolkitWorkflowRef('>=13.0.0 <15.0.0')).toBe('13.1.0');
+    expect(getToolkitWorkflowRef(undefined)).toBe('13.1.0');
   });
 
   // The badge is measured where the toolkit's CI workflow can measure it, and is the `coverage: 100%` claim elsewhere.
