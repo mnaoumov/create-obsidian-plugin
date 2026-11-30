@@ -1736,7 +1736,7 @@ describe('copyTemplates', () => {
       expect(readme, preset).toContain('## Demo vault');
       // All three access routes the skeleton names, plus the plain-markdown entry point.
       expect(readme, preset).toContain('[Start reading here](<./demo-vault/00 Start.md>)');
-      expect(readme, preset).toContain('**`My Tool`: Open demo vault** command');
+      expect(readme, preset).toContain('`My Tool: Open demo vault` command');
       expect(readme, preset).toContain('`my-tool-demo-vault.zip`');
       expect(readme, preset).toContain('a single `my-tool-demo-vault-<version>` folder');
       // The vault's own README names the same unversioned asset and the folder it unzips into.
@@ -2984,7 +2984,7 @@ describe('copyTemplates', () => {
   // Obsidian-lib's `Report a bug` command opens the bug form prefilled, so it exists exactly where the form does, and
   // The README names it between the two filing paragraphs. `standalone` has no obsidian-lib to register it from.
   describe('Report a bug command', () => {
-    const sentence = 'To report a bug from inside Obsidian, run the **`My Tool`: Report a bug** command.';
+    const sentence = 'To report a bug from inside Obsidian, run the `My Tool: Report a bug` command.';
 
     it.each(['all-in-one', 'demo'] as const)('is registered, tested and named in the README on %s', (preset) => {
       copyTemplates(makeAnswers({ gitHubIssueTemplates: 'bug-and-feature', preset, testRunner: 'vitest' }), targetDir, '1.0.0', null);
