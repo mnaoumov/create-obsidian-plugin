@@ -34,6 +34,9 @@ export class AllInOne extends FeatureOption {
       .addScript('build:clean')
       .addScript('build:compile')
       .addScript('check')
+      // Rebuilds main.js from a clean checkout of HEAD and compares it byte for byte with the working tree's build,
+      // Which is what the Community directory's reproducibility review asks of a release.
+      .addScript('check:reproducible')
       // The over-exposure linter from typescript-dev-toolkit, which every plugin compared here runs. It reports
       // Members exported more widely than anything imports them, so it needs no configuration here.
       .addScript('find-overexposed')
@@ -50,6 +53,7 @@ export class AllInOne extends FeatureOption {
         'scripts/build-clean.ts',
         'scripts/build-compile.ts',
         'scripts/check.ts',
+        'scripts/check-reproducible.ts',
         'scripts/find-overexposed.ts',
         'scripts/find-overexposed-fix.ts',
         'scripts/dev.ts',

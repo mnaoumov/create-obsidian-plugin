@@ -46,6 +46,8 @@ On the framework presets the scripts call [`@mnaoumov/obsidian-dev-toolkit`](htt
 | `npm run dev` | Build in watch mode, and copy the plugin into the vault named in `.env` |
 | `npm run build` | Production build into `dist/` |
 | `npm run gate` | Every check the release runs: format, spelling, Markdown, build, lint and tests. Run it before committing |
+| `npm run check` | Framework presets only. Release checks and the Community directory scanner, through `check-plugin --scanner`. Needs network access |
+| `npm run check:reproducible` | Framework presets only. Build `main.js` and `styles.css` from the working tree and from a clean copy of the last commit, and fail unless they are identical byte for byte, as the Community directory's rebuild of a release tag requires. Commit first. `--no-build` reuses the working tree's existing build |
 | `npm run lint`, `npm run lint:fix` | Lint, or lint and fix |
 | `npm run format`, `npm run format:check` | Format the code, or check it is formatted |
 | `npm run spellcheck` | Check spelling |
