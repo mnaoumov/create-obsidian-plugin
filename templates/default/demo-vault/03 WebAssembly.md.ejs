@@ -11,7 +11,7 @@ require('/demoSetup.ts').runSampleWasmAnswerCommand(app);
 
 A notice saying `WebAssembly says: 42` should have appeared. The number was not computed in JavaScript: the command loaded the module, called its exported `answer()` function, and showed what it returned.
 
-Manual equivalent: open the Command Palette (`Ctrl+P` / `Cmd+P`) and run **`<%- pluginName %>`: Sample WASM answer**.
+Manual equivalent: open the Command Palette (`Ctrl+P` / `Cmd+P`) and run `<%- pluginName %>: Sample WASM answer`.
 
 ## The module
 
