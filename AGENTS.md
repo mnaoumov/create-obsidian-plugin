@@ -271,7 +271,9 @@ is optional decoration, and each piece was found by a combination that failed wi
 Beside `src/plugin.test.ts`, `src/features/test-runner/sample-unit-tests.ts` registers the sample tests
 the real plugins carry, and only those with something true to assert: `src/main.test.ts` on every preset
 (the default export Obsidian loads is the plugin class), `src/plugin-settings-component.test.ts` on the
-framework presets (driven through `loadWithPromises()`, the lifecycle Obsidian runs), and
+framework presets (driven through `loadWithPromises()`, the lifecycle Obsidian runs, with the data handler a
+`strictProxy`, so every framework preset declares `@mnaoumov/typescript-test-toolkit` and a project's first test
+of its own can mock the same way without installing anything), and
 `src/plugin-settings.test.ts` on `demo` only. `all-in-one`'s settings class is one default value, and a
 test of it would only restate the source. `src/plugin-settings-tab.test.ts` ships on every framework preset:
 it renders each row and records the `bind` calls. It replaces `bind` on the instance
