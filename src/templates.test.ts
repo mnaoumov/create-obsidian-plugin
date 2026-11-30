@@ -44,6 +44,7 @@ import {
   recordHashesOnDisk,
   sortImportStatements
 } from './templates.ts';
+import { PLUGIN_SHAPED_ANSWERS } from './verification/plugin-drift-checks.ts';
 import {
   ADVISORY_OVERRIDES,
   buildPinnedVersionsJson,
@@ -2692,6 +2693,47 @@ describe('copyTemplates', () => {
     });
     expect(`${result.stdout}${result.stderr}`).toBe('');
     expect(result.status).toBe(0);
+  });
+
+  // A fresh `all-in-one` scaffold of Access Keys failed its own `lint:md` (command names split across code spans) and
+  // `spellcheck` (the author's surname in LICENSE) before any code was written. This scaffolds a real plugin's answers,
+  // With a two-word plugin name and an author whose surname no dictionary knows, and runs both tools with the emitted
+  // Configs. `linkinator`, the other half of `lint:md`, needs the network and is left to the generated project.
+  it('emits an all-in-one project whose markdown and spelling pass its own linters', { timeout: DPRINT_CHECK_TIMEOUT_IN_MILLISECONDS }, () => {
+    copyTemplates(
+      makeAnswers({
+        ...PLUGIN_SHAPED_ANSWERS,
+        authorGitHubName: 'mnaoumov',
+        authorName: 'Michael Naumov',
+        fundingUsername: 'mnaoumov',
+        pluginDescription: 'Shows access keys for every clickable element.',
+        pluginId: 'access-keys',
+        pluginName: 'Access Keys',
+        preset: 'all-in-one'
+      }),
+      targetDir,
+      '1.0.0',
+      null
+    );
+
+    const cspellBin = join(process.cwd(), 'node_modules/cspell/bin.mjs');
+    const spellcheck = spawnSync(process.execPath, [cspellBin, '--no-progress', '--no-summary', '--dot', '**'], {
+      cwd: targetDir,
+      encoding: 'utf-8'
+    });
+    expect(`${spellcheck.stdout}${spellcheck.stderr}`).toBe('');
+    expect(spellcheck.status).toBe(0);
+
+    // The emitted `.markdownlint-cli2.mjs` loads the shared config from `node_modules`.
+    symlinkSync(join(process.cwd(), 'node_modules'), join(targetDir, 'node_modules'), 'junction');
+    const markdownlintBin = join(process.cwd(), 'node_modules/markdownlint-cli2/markdownlint-cli2-bin.mjs');
+    const markdownlint = spawnSync(process.execPath, [markdownlintBin, '**/*.md', '#node_modules'], {
+      cwd: targetDir,
+      encoding: 'utf-8'
+    });
+    rmSync(join(targetDir, 'node_modules'), { force: true });
+    expect(markdownlint.stderr).toBe('');
+    expect(markdownlint.status).toBe(0);
   });
 
   it('creates markdownlint scripts', () => {

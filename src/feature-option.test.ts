@@ -39,7 +39,7 @@ describe('FeatureOption', () => {
     const feature = new TestFeature('noop');
     // Should not throw
     expect(() => {
-      feature.configure({} as TemplateBuilder, {} as Answers);
+      feature.configure(new TemplateBuilder(), {} as Answers);
     }).not.toThrow();
   });
 });

@@ -61,7 +61,10 @@ export function addSampleUnitTests(builder: TemplateBuilder, answers: Answers): 
   builder
     .addFiles(['src/plugin-settings-component.test.ts', 'src/plugin-settings-tab.test.ts'])
     // The settings-component test drives the component through `AsyncEvents` and `noopAsync`.
-    .addPackage('@mnaoumov/typescript-lib');
+    .addPackage('@mnaoumov/typescript-lib')
+    // The settings-component test mocks what it hands the component with `strictProxy`, so the
+    // Project's first test of its own can follow that pattern without installing anything.
+    .addPackage('@mnaoumov/typescript-test-toolkit');
 
   if (answers.preset !== 'demo') {
     return;
@@ -73,7 +76,5 @@ export function addSampleUnitTests(builder: TemplateBuilder, answers: Answers): 
       'src/modals/sample-suggest-modal.test.ts',
       'src/plugin-settings.test.ts',
       'src/views/sample-view.test.ts'
-    ])
-    // `strictProxy` stands in for the plugin the demo settings-component test hands the component.
-    .addPackage('@mnaoumov/typescript-test-toolkit');
+    ]);
 }

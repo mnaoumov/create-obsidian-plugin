@@ -3,6 +3,7 @@ import type { PluginEventMap } from '@mnaoumov/obsidian-lib/plugin/plugin-event-
 
 import { AsyncEvents } from '@mnaoumov/typescript-lib/async-events';
 import { noopAsync } from '@mnaoumov/typescript-lib/function';
+import { strictProxy } from '@mnaoumov/typescript-test-toolkit/strict-proxy';
 <%- render('test-imports') -%>
 
 import { PluginSettingsComponent } from './plugin-settings-component.ts';
@@ -25,14 +26,18 @@ describe('PluginSettingsComponent', () => {
 });
 
 function createComponent(data: unknown): PluginSettingsComponent {
-  const dataHandler: DataHandler = {
+  // `strictProxy` throws on any member the component reaches for that is not mocked here, instead of
+  // Handing it a silent `undefined`.
+  const dataHandler = strictProxy<DataHandler>({
     loadData(): Promise<unknown> {
       return Promise.resolve(data);
     },
+    // The component asks where to keep a recovery copy of `data.json` before a lossy save. This handler keeps none.
+    recoveryStore: null,
     saveData(): Promise<void> {
       return noopAsync();
     }
-  };
+  });
 
   return new PluginSettingsComponent({
     dataHandler,
