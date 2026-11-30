@@ -2866,6 +2866,19 @@ describe('copyTemplates', () => {
     expect(pluginTest).toContain('    plugin.unload();\n    window.setInterval = setInterval;\n  });');
   });
 
+  // The shared `ESLint` config fails `no-shadow` and `unicorn/consistent-boolean-name`, and demo's tests once declared a
+  // Local `notices` under the file-level buffer of the same name, and a `checkNotices` array.
+  it.each(['jest', 'vitest'])('declares no name in the demo plugin test that shadows a describe-level one under %s', (testRunner) => {
+    copyTemplates(makeAnswers({ preset: 'demo', testRunner }), targetDir, '1.0.0', null);
+    const pluginTest = readFileSync(join(targetDir, 'src/plugin.test.ts'), 'utf-8');
+    const outerNames = [...pluginTest.matchAll(/^ {2}(?:const|let|function|async function) (?<name>\w+)/gmu)].map((match) => match.groups?.['name'] ?? '');
+    expect(outerNames).toContain('shownNotices');
+    for (const name of outerNames) {
+      expect(pluginTest, name).not.toMatch(new RegExp(`^ {4,}(?:const|let) ${name}\\b`, 'mu'));
+    }
+    expect(pluginTest).not.toMatch(/(?:const|let) (?:check|is|has|should|can)[A-Z]\w* = await collectNotices/u);
+  });
+
   // `obsidian-dev-toolkit` 12.2.0's `setup()` restores Node's `TextEncoder` / `TextDecoder` under jest's jsdom, so the
   // Framework jest project carries no setup file of its own for them.
   it('leaves the framework jest text codecs to the toolkit\'s setup', () => {

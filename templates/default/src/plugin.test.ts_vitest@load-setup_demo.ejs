@@ -1,5 +1,5 @@
     Notice.prototype.constructor__ = (message: DocumentFragment | string): void => {
-      notices.push(typeof message === 'string' ? message : message.textContent);
+      shownNotices.push(typeof message === 'string' ? message : message.textContent);
     };
     Modal.prototype.constructor__ = function constructor__(this: Modal): void {
       modals.push(this);
