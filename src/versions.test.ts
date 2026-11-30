@@ -17,7 +17,6 @@ import {
   buildResolutions,
   PINNED_VERSIONS,
   resolveVersions
-
 } from './versions.ts';
 
 interface ParsedPin {

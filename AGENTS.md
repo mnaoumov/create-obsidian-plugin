@@ -1290,6 +1290,7 @@ Researched all major `create-*` packages. Only create-vue and create-nuxt-app us
 ## Workflow
 
 - Commit after each logical step. Do not batch unrelated changes into a single commit.
+- `.github/workflows/ci.yml` runs `lint`, `format:check` and `spellcheck` on every push to `main` and every pull request. Run the three before pushing: before it existed no workflow ran them, and a `dprint` finding and an unknown word sat on `main` unnoticed.
 
 ## Code Style
 

@@ -2838,9 +2838,7 @@ describe('copyTemplates', () => {
       const pkg = JSON.parse(readFileSync(join(targetDir, 'package.json'), 'utf-8')) as ParsedPackageJson;
       expect(pkg.devDependencies?.[toolkit]).toBe('^13.4.2');
       const workflowsDir = join(targetDir, '.github/workflows');
-      const refs = workflows.flatMap((workflow) =>
-        [...readFileSync(join(workflowsDir, workflow), 'utf-8').matchAll(workflowPinRegex)].map((match) => match.groups?.['ref'])
-      );
+      const refs = workflows.flatMap((workflow) => [...readFileSync(join(workflowsDir, workflow), 'utf-8').matchAll(workflowPinRegex)].map((match) => match.groups?.['ref']));
       expect(refs).toHaveLength(workflows.length);
       expect(new Set(refs)).toEqual(new Set(['13.4.2']));
       rmSync(targetDir, { force: true, recursive: true });

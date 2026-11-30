@@ -94,7 +94,6 @@ import {
   fetchLatestVersion,
   logVersionNote,
   resolveVersions
-
 } from './versions.ts';
 
 interface ExecError extends Error {
