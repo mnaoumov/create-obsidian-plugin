@@ -1224,8 +1224,9 @@ It reads a checkout, not the network and not the published package. The package 
 cannot answer. The checkout is the sibling `../obsidian-lib` by default, `--lib-dir` or
 `OBSIDIAN_LIB_DIR` otherwise. It is only as fresh as its last fetch, so a dead-link report on a stale checkout
 says to fetch first. A missing checkout fails rather than skips, and so does a scan that finds no link at all.
-`prepublishOnly` runs it before `verify:tarball`, and `publish-npm.yml` checks the library out into
-`.upstream/obsidian-lib` for it, outside the tarball's `files`.
+`prepublishOnly` runs it before `verify:tarball`. `publish-npm.yml` runs `npm run prepublishOnly` itself in its
+read-only `build` job, because the `npm pack` there and the tarball publish in its `publish` job run no such script,
+and it checks the library out into `.upstream/obsidian-lib` for it, outside the tarball's `files`.
 
 Links to other sites are not checked by any tier. Probing them needs the network, which is why `lint:md` is left to
 the generated project.
