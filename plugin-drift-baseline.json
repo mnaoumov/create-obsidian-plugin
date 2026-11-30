@@ -15,6 +15,30 @@
     "real plugins, and re-reporting them here would re-litigate a closed decision."
   ],
   "accepted": {
+    "all-in-one/framework-modules/extra/scripts/check-reproducible.ts": {
+      "pluginCount": 0,
+      "why": "obsidian-dev-toolkit's `templates/scripts/check/check-reproducible.ts`, from 13.1.0: it rebuilds `main.js` and `styles.css` from the committed tree and requires them identical to the working tree's build, which is what the Community directory checks when it rebuilds a release tag. The scaffold ships it ahead of the real plugins, which have not adopted it yet."
+    },
+    "all-in-one/layout/extra/scripts/check-reproducible.ts": {
+      "pluginCount": 0,
+      "why": "The script behind `check:reproducible`; see the all-in-one framework-modules entry."
+    },
+    "all-in-one/scripts/extra/check:reproducible": {
+      "pluginCount": 0,
+      "why": "The `package.json` entry for `scripts/check-reproducible.ts`; see the all-in-one framework-modules entry. The file is flat in `scripts/` like every other emitted script, rather than under the toolkit template's `check/` folder."
+    },
+    "demo/framework-modules/extra/scripts/check-reproducible.ts": {
+      "pluginCount": 0,
+      "why": "See the all-in-one entry of the same trait."
+    },
+    "demo/layout/extra/scripts/check-reproducible.ts": {
+      "pluginCount": 0,
+      "why": "See the all-in-one entry of the same trait."
+    },
+    "demo/scripts/extra/check:reproducible": {
+      "pluginCount": 0,
+      "why": "See the all-in-one entry of the same trait."
+    },
     "demo/layout/extra/.create-obsidian-plugin.json": {
       "pluginCount": 0,
       "why": "The generator's own record of the answers a project was created with, which `update` reads back to know what to re-render. No real plugin was made by the generator, so none has one."
