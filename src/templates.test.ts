@@ -1756,7 +1756,7 @@ describe('copyTemplates', () => {
       let readme = readFileSync(join(targetDir, 'README.md'), 'utf-8');
       let vaultReadme = readFileSync(join(targetDir, 'demo-vault/README.md'), 'utf-8');
       expect(readme, preset).toContain(
-        'Open demo vault** command, on desktop. The command is not available on mobile, so use the next option there.\n'
+        'Open demo vault` command, on desktop. The command is not available on mobile, so use the next option there.\n'
       );
       expect(vaultReadme, preset).toContain('**If you already have the plugin installed on desktop**, run the');
       expect(vaultReadme, preset).toContain('**Otherwise, and always on mobile, where the command is not available**, download');
@@ -1765,7 +1765,7 @@ describe('copyTemplates', () => {
       copyTemplates(makeAnswers({ platformSupport: 'desktop-only', preset }), targetDir, '1.0.0', null);
       readme = readFileSync(join(targetDir, 'README.md'), 'utf-8');
       vaultReadme = readFileSync(join(targetDir, 'demo-vault/README.md'), 'utf-8');
-      expect(readme, preset).toContain('Open demo vault** command.\n');
+      expect(readme, preset).toContain('Open demo vault` command.\n');
       expect(readme, preset).not.toContain('mobile');
       expect(vaultReadme, preset).toContain('**If you already have the plugin installed**, run the');
       expect(vaultReadme, preset).toContain('**Otherwise**, download');
