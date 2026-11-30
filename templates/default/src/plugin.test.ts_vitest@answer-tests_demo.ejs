@@ -7,14 +7,14 @@
     const getActiveViewOfType = workspace.getActiveViewOfType.bind(workspace);
     workspace.getActiveViewOfType = castTo(() => ({}));
     try {
-      const checkNotices = await collectNotices(() => {
+      const noticesWhileChecking = await collectNotices(() => {
         expect(command?.checkCallback?.(true)).toBe(true);
       });
-      expect(checkNotices).toEqual([]);
-      const runNotices = await collectNotices(() => {
+      expect(noticesWhileChecking).toEqual([]);
+      const noticesWhileRunning = await collectNotices(() => {
         expect(command?.checkCallback?.(false)).toBe(true);
       });
-      expect(runNotices).toEqual(['Sample command with check']);
+      expect(noticesWhileRunning).toEqual(['Sample command with check']);
     } finally {
       workspace.getActiveViewOfType = getActiveViewOfType;
     }
