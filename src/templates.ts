@@ -102,10 +102,28 @@ const JSON_INDENT_SPACES = 2;
 // Generator emitted for everything before the pin table existed.
 const UNRESOLVED_VERSION = 'latest';
 
-// The obsidian-dev-toolkit release whose reusable workflows the emitted CI, release and attest callers pin. It is the
-// Ref every real plugin's attest-release-assets.yml pins, and its three workflows are unchanged through 3.2.0. Raise
-// It with the real plugins when a later release changes a workflow.
-const TOOLKIT_WORKFLOW_REF = '3.0.0';
+const TOOLKIT_PACKAGE_NAME = '@mnaoumov/obsidian-dev-toolkit';
+
+// The release the emitted CI, release and attest callers pin when the toolkit version is not known, which is a
+// Generation with no resolution pass (offline, or a rendering test). It is the first release whose `check-plugin`
+// Reports a pin that differs from the installed toolkit, and whose `update-workflow-pins` moves it.
+const FALLBACK_TOOLKIT_WORKFLOW_REF = '13.1.0';
+
+// An exact, `^` or `~` spec, the forms obsidian-dev-toolkit's `check-plugin` reads the installed version from.
+const TOOLKIT_SPEC_VERSION_REGEX = /^[\^~]?(?<version>\d+\.\d+\.\d+(?:-[\w.]+)?)$/;
+
+/**
+ * The release of obsidian-dev-toolkit's reusable workflows that the emitted CI, release and attest callers pin: the
+ * version the emitted `package.json` asks for, so the pins and the installed toolkit agree, which is what the toolkit's
+ * `check-plugin` (`workflow-pin-version-mismatch`) requires. A fixed pin went stale: the scaffold stayed on 3.0.0 while
+ * the release workflow changed under every later toolkit release.
+ *
+ * @param toolkitSpec - The version spec the emitted `package.json` gives `@mnaoumov/obsidian-dev-toolkit`.
+ * @returns The release tag to pin.
+ */
+export function getToolkitWorkflowRef(toolkitSpec: string | undefined): string {
+  return (toolkitSpec === undefined ? undefined : TOOLKIT_SPEC_VERSION_REGEX.exec(toolkitSpec)?.groups?.['version']) ?? FALLBACK_TOOLKIT_WORKFLOW_REF;
+}
 
 const BASE_TEMPLATE_FILES = [
   // Never empty: `tslib` and `typescript` below are false positives on every answer set.
@@ -345,6 +363,11 @@ export function copyTemplates(
   let currentTemplatePath = '';
   let renderRoot = '';
 
+  const emittedDependencies = dependencies.map((dependency) => ({
+    packageName: dependency.packageName,
+    version: dependency.version ?? resolvedVersions.get(dependency.packageName) ?? PINNED_VERSIONS[dependency.packageName]?.version ?? UNRESOLVED_VERSION
+  }));
+
   const templateContext: Record<string, unknown> = {
     ...answers,
     ...getFundingTemplateContext(answers),
@@ -354,10 +377,7 @@ export function copyTemplates(
     _buildOptionsLiteral: toObjectLiteral(builder.buildOptions),
     _cspellIdentityWords: getCspellIdentityWords(answers),
     _depcheckIgnores: builder.depcheckIgnores,
-    _dependencies: dependencies.map((dependency) => ({
-      packageName: dependency.packageName,
-      version: dependency.version ?? resolvedVersions.get(dependency.packageName) ?? PINNED_VERSIONS[dependency.packageName]?.version ?? UNRESOLVED_VERSION
-    })),
+    _dependencies: emittedDependencies,
     // The README's `support` seam opens `## Support` in the funding partial, so the issue-filing partial
     // After it opens the section itself only when there is no funding.
     _hasFunding: partials.has('has-funding'),
@@ -370,7 +390,7 @@ export function copyTemplates(
     _resolutions: Object.entries(buildResolutions(dependencies)).map(([packageName, spec]) => ({ packageName, spec })),
     _scripts: builder.scripts,
     _sentenceCaseBrands: builder.sentenceCaseBrands,
-    _toolkitWorkflowRef: TOOLKIT_WORKFLOW_REF,
+    _toolkitWorkflowRef: getToolkitWorkflowRef(emittedDependencies.find((dependency) => dependency.packageName === TOOLKIT_PACKAGE_NAME)?.version),
     _tsconfigExtendsJson: toTsconfigExtendsJson(builder.tsconfigExtends),
     _vitestCoverageExcludePush: toVitestCoverageExcludePush(builder.coverageExcludes),
     pluginShortName: getPluginShortName(answers.pluginId),
