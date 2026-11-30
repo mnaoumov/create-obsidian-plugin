@@ -17,6 +17,7 @@ import { stripVTControlCharacters } from 'node:util';
 import type { Answers } from '../answers/answers.ts';
 
 import { needsInitialFormat } from '../features/formatter/index.ts';
+import { resolveFunding } from '../features/funding-platform/index.ts';
 import { INITIAL_COMMIT_MESSAGE } from '../features/git-hooks.ts';
 import { getInstallCommand } from '../features/package-manager/index.ts';
 import { UNPATCHED_ADVISORIES } from '../versions.ts';
@@ -177,6 +178,13 @@ export function findBlockingAdvisories(report: unknown, accepted: ReadonlySet<st
 
 /** How much of a failing step's output to keep. Enough to diagnose, short enough to print per case. */
 const OUTPUT_LIMIT = 4000;
+
+/** How much output one step may write before `spawnSync` gives up on it: 256 MiB. */
+// eslint-disable-next-line no-magic-numbers -- A byte count reads best as its factors.
+const MAX_OUTPUT_BUFFER_BYTES = 256 * 1024 * 1024;
+
+/** The head keeps a quarter of the limit, the tail the rest: the cause is nearly always at the end. */
+const OUTPUT_HEAD_SHARE_DIVISOR = 4;
 
 const COMMAND_TIMEOUT_MS = 900_000;
 
@@ -432,6 +440,20 @@ export function runGate(targetDir: string, answers: Answers): GateResult {
     skipped,
     violations
   };
+}
+
+/**
+ * Keeps the head and the tail of a long output and drops its middle. The head names the command; the tail is
+ * where a failing tool reports why: a pre-commit hook prints every task's command line first and the failing
+ * task's findings last, so keeping only the head cut every commit failure off before its cause.
+ */
+export function truncateOutput(output: string): string {
+  if (output.length <= OUTPUT_LIMIT) {
+    return output;
+  }
+
+  const headLength = Math.floor(OUTPUT_LIMIT / OUTPUT_HEAD_SHARE_DIVISOR);
+  return `${output.slice(0, headLength)}\n... (truncated) ...\n${output.slice(output.length - (OUTPUT_LIMIT - headLength))}`;
 }
 
 /**
@@ -917,6 +939,9 @@ function run(command: string, cwd: string): CommandResult {
   const result = spawnSync(command, {
     cwd,
     encoding: 'utf-8',
+    // The default 1 MiB is not enough: `nano-staged` redraws its spinner for every task while the hook runs.
+    // A commit through it overran the buffer with ENOBUFS although the hook itself passed.
+    maxBuffer: MAX_OUTPUT_BUFFER_BYTES,
     shell: true,
     timeout: COMMAND_TIMEOUT_MS
   });
@@ -926,7 +951,7 @@ function run(command: string, cwd: string): CommandResult {
   const output = [result.stdout, result.stderr, result.error?.message].filter(Boolean).join('').trim();
   return {
     ok: result.status === 0,
-    output: output.length > OUTPUT_LIMIT ? `${output.slice(0, OUTPUT_LIMIT)}\n... (truncated)` : output
+    output: truncateOutput(output)
   };
 }
 
@@ -973,6 +998,9 @@ function runScriptStep(
  * The harness's own opt-out, like pnpm's `minimumReleaseAge` in {@link installCommand}: the fixture author `testuser`
  * has no profile, so the link 404s for a reason that is about the fixture, not the project. A real author's profile
  * stays checked in a real project, because it is what catches a mistyped GitHub name.
+ *
+ * The fixture's funding page is skipped for the same reason: `testuser` has no page on most funding platforms, and
+ * `polar.sh/testuser` answers 404, which failed every Polar case's first commit.
  */
 function skipAuthorProfileLink(targetDir: string, answers: Answers): void {
   const configPath = join(targetDir, LINKINATOR_CONFIG_FILE);
@@ -980,6 +1008,11 @@ function skipAuthorProfileLink(targetDir: string, answers: Answers): void {
     return;
   }
   const config = JSON.parse(readFileSync(configPath, 'utf-8')) as LinkinatorConfig;
-  config.skip = [...config.skip ?? [], `^https://github\\.com/${answers.authorGitHubName}/?$`];
+  const skip = [...config.skip ?? [], `^https://github\\.com/${answers.authorGitHubName}/?$`];
+  const fundingUrl = resolveFunding(answers)?.getUrl(answers);
+  if (fundingUrl) {
+    skip.push(`^${fundingUrl.replaceAll(/[$()*+.?[\\\]^{|}]/g, String.raw`\$&`)}/?$`);
+  }
+  config.skip = skip;
   writeFileSync(configPath, `${JSON.stringify(config, null, JSON_INDENT_SPACES)}\n`);
 }
