@@ -34,5 +34,5 @@ The scratch note is gitignored, so whatever you write in it stays out of your re
 
 ## Where they are defined
 
-**Sample** and **Sample editor** live in `src/plugin.ts`, registered in `onloadImpl` with `this.addCommand(...)`. The command id you see in `demoSetup.ts` is `<%= pluginId %>:sample` — Obsidian prefixes every command id with the plugin id from `manifest.json`.
+`Sample` and `Sample editor` live in `src/plugin.ts`, registered in `onloadImpl` with `this.addCommand(...)`. The command id you see in `demoSetup.ts` is `<%= pluginId %>:sample` — Obsidian prefixes every command id with the plugin id from `manifest.json`.
 <%- render('commands') -%>
