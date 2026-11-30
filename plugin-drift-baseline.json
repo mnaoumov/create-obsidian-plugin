@@ -43,10 +43,6 @@
       "pluginCount": 0,
       "why": "The generator's own record of the answers a project was created with, which `update` reads back to know what to re-render. No real plugin was made by the generator, so none has one."
     },
-    "demo/layout/extra/.nvmrc": {
-      "pluginCount": 0,
-      "why": "Pins the Node major that obsidian-dev-toolkit's reusable workflows read through `node-version-file: .nvmrc`; see the all-in-one entry."
-    },
     "demo/layout/extra/demo-vault/01 Sample commands.md": {
       "pluginCount": 0,
       "why": "The scaffold's starter demo vault. Each real plugin's vault documents that plugin's own features, so no note title is common across all of them -- the generator ships a starter set instead of copying one plugin's notes."
@@ -83,9 +79,17 @@
       "pluginCount": 0,
       "why": "Content the demo preset forces in so the demo vault can show every feature. No single real plugin demonstrates all of them, so none of these files is common across the real plugins."
     },
+    "demo/layout/extra/src/modals/sample-form-modal.test.ts": {
+      "pluginCount": 0,
+      "why": "The `demo` preset ships a unit test beside each sample modal it forces in, so the generated `test:coverage` holds its 100% threshold over them. No real plugin has these sample modals, so none has their tests."
+    },
     "demo/layout/extra/src/modals/sample-suggest-modal.ts": {
       "pluginCount": 0,
       "why": "Content the demo preset forces in; see `layout/extra/src/modals/sample-form-modal.ts`."
+    },
+    "demo/layout/extra/src/modals/sample-suggest-modal.test.ts": {
+      "pluginCount": 0,
+      "why": "The test of a sample modal the demo preset forces in; see `layout/extra/src/modals/sample-form-modal.test.ts`."
     },
     "demo/layout/extra/src/views/sample-vue-view.ts": {
       "pluginCount": 0,
@@ -152,7 +156,7 @@
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. The screenshot-capture harness needs a provisioned desktop Obsidian and an Android emulator to do anything, which is exactly why the generator already declines to run those vitest projects from `test:integration`: shipping it would ship tests nothing on a fresh machine can run, and teach the user to ignore a red aggregate. The per-project scripts the real plugins reach it through are emitted; the harness is added once the machine is set up."
     },
     "demo/layout/partial/src/styles/scss.d.ts": {
-      "pluginCount": 21,
+      "pluginCount": 22,
       "why": "The real plugins declare their stylesheet imports in this file. The framework presets take the declaration from obsidian-dev-toolkit's `types/styles` instead, named in `compilerOptions.types`."
     },
     "demo/framework-modules/partial/scripts/capture-screenshots.ts": {
@@ -166,10 +170,6 @@
     "all-in-one/layout/extra/.create-obsidian-plugin.json": {
       "pluginCount": 0,
       "why": "The generator's own record of the answers a project was created with, which `update` reads back to know what to re-render. No real plugin was made by the generator, so none has one."
-    },
-    "all-in-one/layout/extra/.nvmrc": {
-      "pluginCount": 0,
-      "why": "Pins the Node major that obsidian-dev-toolkit's reusable workflows read through `node-version-file: .nvmrc`. Without it they fall back to the latest LTS, which is what every scaffolded plugin's CI ran before the file was emitted. The real plugins have not adopted it yet, so for now their CI still takes the fallback."
     },
     "all-in-one/layout/extra/demo-vault/01 Sample commands.md": {
       "pluginCount": 0,
@@ -248,7 +248,7 @@
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. The screenshot-capture harness needs a provisioned desktop Obsidian and an Android emulator to do anything, which is exactly why the generator already declines to run those vitest projects from `test:integration`: shipping it would ship tests nothing on a fresh machine can run, and teach the user to ignore a red aggregate. The per-project scripts the real plugins reach it through are emitted; the harness is added once the machine is set up."
     },
     "all-in-one/layout/partial/src/styles/scss.d.ts": {
-      "pluginCount": 21,
+      "pluginCount": 22,
       "why": "The real plugins declare their stylesheet imports in this file. The framework presets take the declaration from obsidian-dev-toolkit's `types/styles` instead, named in `compilerOptions.types`."
     },
     "all-in-one/framework-modules/partial/scripts/capture-screenshots.ts": {
