@@ -492,9 +492,12 @@ a fresh project red on its own release preflight. The gate tier's `spellcheck` s
 list is one static list, like the framework names already in it, not a per-answer one: a word no file
 of this project uses costs nothing, and a missing one fails the project. `GitHub` advisory ids
 (`GHSA-xxxx-xxxx-xxxx`) are skipped by `ignoreRegExpList` rather than listed, because their fragments are
-random and change with every advisory `pinned-versions.json` cites. The two identity words, the author's
-`GitHub` name and `mnaoumov` (the `@mnaoumov` package scope), come from `getCspellIdentityWords`
-(`src/templates.ts`), which lists an author named `mnaoumov` once. `ignorePaths` names `coverage`, which
+random and change with every advisory `pinned-versions.json` cites. The identity words, the author's
+`GitHub` name, the words of the author's name and `mnaoumov` (the `@mnaoumov` package scope), come from
+`getCspellIdentityWords` (`src/templates.ts`), which lists each word once, case-insensitively. The name's words are there
+because `LICENSE` and the README's `## License` line carry it, and a surname no dictionary knows (`Naumov`) failed the
+first commit's spellcheck; a word shorter than `cspell`'s default `minWordLength` of 4 is left out, since `cspell` never
+checks one. `ignorePaths` names `coverage`, which
 `test:coverage` writes after the gate's spellcheck, and `.create-obsidian-plugin.json`, which the pre-commit hook
 hands `cspell` as a staged dotfile although `spellcheck` skips dotfiles. The gate tier re-runs `spellcheck` after
 `test:coverage` and then takes a first commit through the hooks, which is what sees both. The list was measured by rendering

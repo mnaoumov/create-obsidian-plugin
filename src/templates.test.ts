@@ -2626,6 +2626,25 @@ describe('copyTemplates', () => {
     }
   });
 
+  // `LICENSE` and the README's `## License` line carry the author's name. A surname no dictionary knows failed the
+  // First commit's spellcheck until its words were listed.
+  it('lists the words of the author name in cspell, once each', () => {
+    copyTemplates(
+      makeAnswers({ authorGitHubName: 'naumov', authorName: 'Michael Naumov-O\'Brien Li', spellChecker: 'cspell' }),
+      targetDir,
+      '1.0.0',
+      null
+    );
+    const { words } = JSON.parse(readFileSync(join(targetDir, 'cspell.json'), 'utf-8')) as CspellConfig;
+    const lowered = words.map((word) => word.toLowerCase());
+    expect(new Set(lowered).size).toBe(lowered.length);
+    expect(words).toContain('Michael');
+    expect(words).toContain('O\'Brien');
+    expect(lowered).toContain('naumov');
+    // Shorter than cspell's default minWordLength, so cspell never checks it.
+    expect(words).not.toContain('Li');
+  });
+
   // The coverage report is written after the gate's spellcheck, so neither the gate nor CI ever sees it.
   it('keeps the coverage report out of git and out of cspell', () => {
     copyTemplates(makeAnswers({ spellChecker: 'cspell', testRunner: 'vitest' }), targetDir, '1.0.0', null);

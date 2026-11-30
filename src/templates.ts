@@ -760,13 +760,20 @@ function getBuiltInTemplateIndex(templatesDir: string): ReadonlyMap<string, stri
   return index;
 }
 
+const CSPELL_MIN_WORD_LENGTH = 4;
+
 /**
- * The `cspell.json` words that name people rather than tools: the author's GitHub name, and `mnaoumov`, the scope of
- * the `@mnaoumov` packages the templates import and link. cspell compares words case-insensitively, so an author named
- * `mnaoumov` would otherwise list the same word twice.
+ * The `cspell.json` words that name people rather than tools: the author's GitHub name, the words of the author's
+ * name, which `LICENSE` and the README's `## License` line carry, and `mnaoumov`, the scope of the `@mnaoumov` packages
+ * the templates import and link. A surname no dictionary knows would otherwise fail the first commit's spellcheck. The
+ * name is split where cspell splits a word, and a word shorter than cspell's default `minWordLength` of 4 is left out,
+ * because cspell never checks one. cspell compares words case-insensitively, so each word is listed once.
  */
 function getCspellIdentityWords(answers: Answers): string[] {
-  const words = [answers.authorGitHubName, 'mnaoumov'];
+  const nameWords = answers.authorName.split(/[^\p{L}\p{M}']+/u)
+    .map((word) => word.replace(/^'+|'+$/gu, ''))
+    .filter((word) => word.length >= CSPELL_MIN_WORD_LENGTH);
+  const words = [answers.authorGitHubName, ...nameWords, 'mnaoumov'];
   return words.filter((word, index) => words.findIndex((other) => other.toLowerCase() === word.toLowerCase()) === index);
 }
 
