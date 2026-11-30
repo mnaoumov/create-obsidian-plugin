@@ -22,8 +22,27 @@ import {
   findUnbundledRequires,
   findUnshippedFiles,
   readCollectedTestCount,
-  runGate
+  runGate,
+  truncateOutput
 } from './generated-project-checks.ts';
+
+describe('truncateOutput', () => {
+  const LONG_LENGTH = 10_000;
+  const LIMIT = 4000;
+
+  it('keeps a short output whole', () => {
+    expect(truncateOutput('short')).toBe('short');
+  });
+
+  it('keeps the head and the tail of a long output, where a failing hook prints its cause', () => {
+    const output = `git commit${'x'.repeat(LONG_LENGTH)}husky - pre-commit script failed (code 1)`;
+    const truncated = truncateOutput(output);
+    expect(truncated.startsWith('git commit')).toBe(true);
+    expect(truncated.endsWith('husky - pre-commit script failed (code 1)')).toBe(true);
+    expect(truncated).toContain('... (truncated) ...');
+    expect(truncated.length).toBeLessThan(LIMIT + LIMIT);
+  });
+});
 
 describe('findBlockingAdvisories', () => {
   const braces = { severity: 'high', url: 'https://github.com/advisories/GHSA-vfj7-8cjw-p6xm' };
