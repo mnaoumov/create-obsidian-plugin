@@ -1370,12 +1370,17 @@ describe('copyTemplates', () => {
     if (preset === 'standalone') {
       expect(pkg.scripts['check']).toBeUndefined();
       expect(existsSync(join(targetDir, 'scripts/check.ts'))).toBe(false);
+      expect(pkg.scripts['check:reproducible']).toBeUndefined();
+      expect(existsSync(join(targetDir, 'scripts/check-reproducible.ts'))).toBe(false);
       expect(readme).not.toContain('npm run check');
       expect(contributing).not.toContain('npm run check');
     } else {
       expect(pkg.scripts['check']).toBe('jiti scripts/check.ts');
       expect(readFileSync(join(targetDir, 'scripts/check.ts'), 'utf-8')).toContain('await execFromRoot(\'check-plugin --scanner\')');
       expect(pkg.devDependencies).toHaveProperty('@mnaoumov/obsidian-dev-toolkit');
+      expect(pkg.scripts['check:reproducible']).toBe('jiti scripts/check-reproducible.ts');
+      expect(readFileSync(join(targetDir, 'scripts/check-reproducible.ts'), 'utf-8')).toContain('assertObsidianPluginReproducibleBuild(');
+      expect(contributing).toContain('npm run check:reproducible');
       expect(readme).toContain('npm run check');
       expect(contributing).toContain('check-plugin --scanner');
     }
