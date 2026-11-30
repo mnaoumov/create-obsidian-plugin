@@ -19,7 +19,7 @@ The README and `CONTRIBUTING.md` each get a **Filing an issue (for AI agents and
 
 ## The Report a bug command
 
-On the framework presets, the forms come with a **Report a bug** command. It is [obsidian-lib](https://mnaoumov.dev/obsidian-lib/)'s `OpenBugReportCommandHandler`, registered in `src/plugin.ts`, and it opens the bug form with the plugin version, the Obsidian version and the operating system already filled in. The README tells your users about it:
+On the framework presets, the forms come with a `Report a bug` command. It is [obsidian-lib](https://mnaoumov.dev/obsidian-lib/)'s `OpenBugReportCommandHandler`, registered in `src/plugin.ts`, and it opens the bug form with the plugin version, the Obsidian version and the operating system already filled in. The README tells your users about it:
 
 > To report a bug from inside Obsidian, run the `My Tool: Report a bug` command. It opens the bug form with the plugin version, the Obsidian version and your operating system already filled in.
 
