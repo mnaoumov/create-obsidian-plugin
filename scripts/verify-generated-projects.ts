@@ -25,6 +25,7 @@ import {
   findDimension,
   makeAnswers
 } from '../src/answers/answer-space.ts';
+import { Dependency } from '../src/template-builder.ts';
 import {
   buildTemplate,
   copyTemplates
@@ -242,7 +243,7 @@ async function resolveOnce(cases: readonly Answers[], resolvedPath: string): Pro
   }
 
   const [versions, minAppVersion] = await Promise.all([
-    resolveVersions([...names].map((packageName) => ({ packageName, version: null }))),
+    resolveVersions([...names].map((packageName) => new Dependency(packageName))),
     fetchLatestObsidianVersion()
   ]);
 

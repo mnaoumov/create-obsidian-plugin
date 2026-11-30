@@ -56,7 +56,6 @@ export function createEslintConfig(tsconfigRootDir: string): Linter.Config[] {
 function getEslintCommentsConfigs(): Linter.Config[] {
   return defineConfig([
     {
-      // eslint-disable-next-line import-x/no-named-as-default-member -- This is the standard API usage.
       extends: [commentsConfigs.recommended],
       files: typeScriptFiles,
       rules: {
