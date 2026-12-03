@@ -760,7 +760,7 @@ versions: the answer's 10 at the top, and the `webdriverio` 9.27.0 that `obsidia
 under it. That is why the `@puppeteer/browsers` and `deepmerge-ts` advisory overrides read the nested `@wdio/utils` first
 and are emitted only for `obsidian-integration-testing`: `wdio` 10 declares the patched ranges itself. The same move retired
 the `puppeteer-core` and `serialize-javascript` overrides, which only `wdio` 9 needed. `wdio` 10 declares
-`node >=22.23.4 <23 || >=24.22.1 <25 || >=26.12.1`, so an older Node minor only warns `EBADENGINE` under `npm`, and the
+`node >=22.23.4 <23 || >=24.22.1 <25 || >=26.12.1`, so an older Node minor only warns `EBADENGINE` under `npm`. `yarn` 1 enforces it and fails the install, even when only a nested `@wdio/logger` carries the floor, as on every framework preset. That floor is a security release, so it is never pinned away: a `yarn` case that fails on it needs a newer Node on the machine. The
 emitted `.nvmrc` gives CI the current release of the major.
 
 ### Where the linters and the compiler disagree, the compiler wins
