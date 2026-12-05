@@ -53,6 +53,9 @@
     "verify:upstream-links": "jiti scripts/verify-upstream-links.ts"
   },
   "overrides": {
+    "@microsoft/eslint-plugin-sdl": {
+      "eslint-plugin-n": "^17.24.0"
+    },
     "eslint": "$eslint",
     "eslint-plugin-import": "npm:eslint-plugin-import-x@^4.17.1",
     "fflate@<0.7.5": "^0.7.5",
