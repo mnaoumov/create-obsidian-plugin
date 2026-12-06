@@ -52,8 +52,8 @@ describe('findUpstreamLinks', () => {
 
 describe('findDeadUpstreamLinks', () => {
   const files = new Set(['README.md', 'src/obsidian/css-class.ts', 'src/styles/main.scss']);
-  function filesAt(ref: string): ReadonlySet<string> | undefined {
-    return ref === 'main' ? files : undefined;
+  function filesAt(ref: string): null | ReadonlySet<string> {
+    return ref === 'main' ? files : null;
   }
 
   it('reports a file the tree does not have, and passes one it does', () => {

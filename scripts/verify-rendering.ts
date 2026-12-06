@@ -90,8 +90,8 @@ async function main(): Promise<void> {
 }
 
 function parseOptions(argv: readonly string[]): Options {
-  function flag(name: string): string | undefined {
-    return argv.find((argument) => argument.startsWith(`--${name}=`))?.split('=')[1];
+  function flag(name: string): null | string {
+    return argv.find((argument) => argument.startsWith(`--${name}=`))?.split('=')[1] ?? null;
   }
 
   const shardParts = flag('shard')?.split('/').map(Number);

@@ -105,9 +105,10 @@ const UNRESOLVED_VERSION = 'latest';
 const TOOLKIT_PACKAGE_NAME = '@mnaoumov/obsidian-dev-toolkit';
 
 // The release the emitted CI, release and attest callers pin when the toolkit version is not known, which is a
-// Generation with no resolution pass (offline, or a rendering test). It is the first release whose `check-plugin`
-// Reports a pin that differs from the installed toolkit, and whose `update-workflow-pins` moves it.
-const FALLBACK_TOOLKIT_WORKFLOW_REF = '13.1.0';
+// Generation with no resolution pass (offline, or a rendering test). It is the first release of the toolkit major that
+// Generated projects install, so a fresh offline project starts on it; `check-plugin` reports a pin that differs
+// From the installed toolkit (from 13.1.0), and `update-workflow-pins` moves it.
+const FALLBACK_TOOLKIT_WORKFLOW_REF = '14.0.0';
 
 // An exact, `^` or `~` spec, the forms obsidian-dev-toolkit's `check-plugin` reads the installed version from.
 const TOOLKIT_SPEC_VERSION_REGEX = /^[\^~]?(?<version>\d+\.\d+\.\d+(?:-[\w.]+)?)$/;

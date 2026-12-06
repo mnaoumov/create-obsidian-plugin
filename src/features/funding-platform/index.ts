@@ -53,6 +53,7 @@ export function resolveFunding(answers: Answers): FundingPlatformOption | null {
  * A handle is written unquoted into `FUNDING.yml` and appended to a URL, so it may hold nothing that
  * either would read as syntax. `/` stays allowed: a thanks.dev handle is `u/gh/<GitHub username>`.
  */
+// eslint-disable-next-line typescript-dev-toolkit/no-undefined-return-type -- A clack `validate` callback, whose contract is `undefined` for a valid value.
 export function validateFundingUsername(value: string | undefined): string | undefined {
   if (!value) {
     return 'Should not be empty';

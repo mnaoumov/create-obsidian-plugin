@@ -46,16 +46,16 @@ export interface DeadUpstreamLink {
  * The links that name nothing in the tree they read from.
  *
  * @param links - What {@link findUpstreamLinks} found.
- * @param filesAt - The files tracked at a ref, or `undefined` when the ref cannot be resolved -- which is
+ * @param filesAt - The files tracked at a ref, or `null` when the ref cannot be resolved -- which is
  * reported against every link reading from it, because a link that could not be checked was not checked.
  */
-export function findDeadUpstreamLinks(links: readonly UpstreamLink[], filesAt: (ref: string) => ReadonlySet<string> | undefined): DeadUpstreamLink[] {
+export function findDeadUpstreamLinks(links: readonly UpstreamLink[], filesAt: (ref: string) => null | ReadonlySet<string>): DeadUpstreamLink[] {
   const dead: DeadUpstreamLink[] = [];
   const directoriesByRef = new Map<string, Set<string>>();
 
   for (const link of links) {
     const files = filesAt(link.ref);
-    if (files === undefined) {
+    if (files === null) {
       dead.push({ link, reason: `ref ${link.ref} does not exist in the checkout` });
       continue;
     }

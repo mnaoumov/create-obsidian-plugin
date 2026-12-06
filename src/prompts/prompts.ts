@@ -243,6 +243,7 @@ export async function promptAnswers(defaults?: Partial<Answers>, supplied: Parti
   return buildAnswers(answers, defaultTooling);
 }
 
+// eslint-disable-next-line typescript-dev-toolkit/no-undefined-return-type -- A clack `validate` callback, whose contract is `undefined` for a valid value.
 export function validateNotEmpty(value: string | undefined): string | undefined {
   if (!value) {
     return 'Should not be empty';

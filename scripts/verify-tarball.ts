@@ -98,10 +98,10 @@ function main(): void {
 /**
  * `npm pack --json` prints an array of results through npm 11, and from npm 12 an object keyed by package name.
  */
-function parsePackResult(packOutput: string): PackResult | undefined {
+function parsePackResult(packOutput: string): null | PackResult {
   const parsed = JSON.parse(packOutput) as PackResult[] | Record<string, PackResult>;
   const results = Array.isArray(parsed) ? parsed : Object.values(parsed);
-  return results[0];
+  return results[0] ?? null;
 }
 
 function run(command: string, cwd: string): void {

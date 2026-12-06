@@ -2849,9 +2849,9 @@ describe('copyTemplates', () => {
     expect(getToolkitWorkflowRef('13.2.0')).toBe('13.2.0');
     expect(getToolkitWorkflowRef('^13.2.0')).toBe('13.2.0');
     expect(getToolkitWorkflowRef('~14.0.0-beta.1')).toBe('14.0.0-beta.1');
-    expect(getToolkitWorkflowRef('latest')).toBe('13.1.0');
-    expect(getToolkitWorkflowRef('>=13.0.0 <15.0.0')).toBe('13.1.0');
-    expect(getToolkitWorkflowRef(undefined)).toBe('13.1.0');
+    expect(getToolkitWorkflowRef('latest')).toBe('14.0.0');
+    expect(getToolkitWorkflowRef('>=13.0.0 <15.0.0')).toBe('14.0.0');
+    expect(getToolkitWorkflowRef(undefined)).toBe('14.0.0');
   });
 
   // The badge is measured where the toolkit's CI workflow can measure it, and is the `coverage: 100%` claim elsewhere.
