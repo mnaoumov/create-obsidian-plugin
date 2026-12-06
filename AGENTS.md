@@ -1290,7 +1290,8 @@ Researched all major `create-*` packages. Only create-vue and create-nuxt-app us
 ## Workflow
 
 - Commit after each logical step. Do not batch unrelated changes into a single commit.
-- `.github/workflows/ci.yml` runs `lint`, `format:check` and `spellcheck` on every push to `main` and every pull request. Run the three before pushing: before it existed no workflow ran them, and a `dprint` finding and an unknown word sat on `main` unnoticed.
+- `.github/workflows/ci.yml` runs `check:dependencies`, `lint`, `format:check` and `spellcheck` on every push to `main` and every pull request. Run the four before pushing: before it existed no workflow ran them, and a `dprint` finding and an unknown word sat on `main` unnoticed.
+- `check:dependencies` is `typescript-dev-toolkit`'s dependency check: it fails on any `npm audit` advisory and any `npm warn` from `npm ci --dry-run`, such as an install script that `allowScripts` does not cover. `package.json`'s `allowScripts` denies the install scripts of `@parcel/watcher`, `dprint` and `esbuild`, because each runs from its prebuilt platform package. A finding with no fix yet goes in `dependency-check-exceptions.json` with its reason and an expiry date.
 
 ## Code Style
 
