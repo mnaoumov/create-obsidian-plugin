@@ -1,3 +1,9 @@
+/** One `allowScripts` entry of the emitted `package.json`: whether npm may run that package's install script. */
+export interface AllowScript {
+  readonly isAllowed: boolean;
+  readonly packageName: string;
+}
+
 /** One option of the obsidian-dev-toolkit bundler adapters, with its value as TypeScript source. */
 export interface BuildOption {
   readonly key: string;
@@ -63,6 +69,13 @@ export class Dependency {
 const FRAMEWORKS_ESBUILD_COMPILES_UNASKED = new Set(['preact', 'react', 'svelte']);
 
 export class TemplateBuilder {
+  /** The emitted `allowScripts` entries, sorted by package name. */
+  public get allowScripts(): AllowScript[] {
+    return [...this._allowScripts.entries()]
+      .map(([packageName, isAllowed]) => ({ isAllowed, packageName }))
+      .sort((a, b) => a.packageName.localeCompare(b.packageName));
+  }
+
   public get badges(): string[] {
     return [...this._badges];
   }
@@ -140,6 +153,8 @@ export class TemplateBuilder {
     return [...this._tsconfigExtends];
   }
 
+  private readonly _allowScripts = new Map<string, boolean>();
+
   private readonly _badges: string[] = [];
 
   private readonly _buildFrameworks = new Set<string>();
@@ -165,6 +180,17 @@ export class TemplateBuilder {
   private readonly _templateFiles = new Set<string>();
 
   private readonly _tsconfigExtends = new Set<string>();
+
+  /**
+   * Approves or denies one package's install script in the emitted `package.json`'s `allowScripts`.
+   *
+   * Collected here rather than concatenated from template partials for the same reason as
+   * {@link addLintStagedCommand}: the last entry's trailing comma would be invalid JSON.
+   */
+  public addAllowScript(packageName: string, isAllowed: boolean): this {
+    this._allowScripts.set(packageName, isAllowed);
+    return this;
+  }
 
   /**
    * Registers a README badge, rendered in registration order on the line under the title.

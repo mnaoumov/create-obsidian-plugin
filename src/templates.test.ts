@@ -34,6 +34,7 @@ import {
   ANSWER_SPACE,
   makeAnswers as makeSpaceAnswers
 } from './answers/answer-space.ts';
+import { DENIED_INSTALL_SCRIPTS } from './features/preset/dependency-check.ts';
 import { Dependency } from './template-builder.ts';
 import {
   buildTemplate,
@@ -48,7 +49,8 @@ import { PLUGIN_SHAPED_ANSWERS } from './verification/plugin-drift-checks.ts';
 import {
   ADVISORY_OVERRIDES,
   buildPinnedVersionsJson,
-  PINNED_VERSIONS
+  PINNED_VERSIONS,
+  UNPATCHED_ADVISORIES
 } from './versions.ts';
 
 describe('buildTemplate', () => {
@@ -1283,7 +1285,14 @@ describe('copyTemplates', () => {
     readonly ignores: string[];
   }
 
+  interface DependencyCheckException {
+    readonly advisory: string;
+    readonly expires: string;
+    readonly reason: string;
+  }
+
   interface ParsedPackageJson {
+    readonly allowScripts?: Record<string, boolean>;
     readonly devDependencies?: Record<string, string>;
     readonly scripts: Record<string, string>;
   }
@@ -1384,6 +1393,34 @@ describe('copyTemplates', () => {
       expect(contributing).toContain('npm run check:reproducible');
       expect(readme).toContain('npm run check');
       expect(contributing).toContain('check-plugin --scanner');
+    }
+  });
+
+  it.each(['all-in-one', 'demo', 'docs-showcase', 'standalone'] as const)('opts in to the dependency check only with the toolkit on %s', (preset) => {
+    copyTemplates(makeAnswers({ preset }), targetDir, '1.0.0', null);
+    const pkg = JSON.parse(readFileSync(join(targetDir, 'package.json'), 'utf-8')) as ParsedPackageJson;
+    if (preset === 'standalone') {
+      expect(pkg.scripts['check:dependencies']).toBeUndefined();
+      expect(pkg.allowScripts).toEqual({});
+      expect(existsSync(join(targetDir, 'scripts/check-dependencies.ts'))).toBe(false);
+      expect(existsSync(join(targetDir, 'dependency-check-exceptions.json'))).toBe(false);
+      return;
+    }
+
+    expect(pkg.scripts['check:dependencies']).toBe('jiti scripts/check-dependencies.ts');
+    expect(readFileSync(join(targetDir, 'scripts/check-dependencies.ts'), 'utf-8')).toContain('await wrapCliTask(() => assertCleanDependencies());');
+    expect(Object.keys(pkg.allowScripts ?? {})).toEqual([...DENIED_INSTALL_SCRIPTS.keys()].sort((a, b) => a.localeCompare(b)));
+    expect(Object.values(pkg.allowScripts ?? {}).every((isAllowed) => !isAllowed)).toBe(true);
+    const exceptions = JSON.parse(readFileSync(join(targetDir, 'dependency-check-exceptions.json'), 'utf-8')) as DependencyCheckException[];
+    const devDependencies = Object.keys(pkg.devDependencies ?? {});
+    const reached = Object.entries(UNPATCHED_ADVISORIES)
+      .filter(([, unpatched]) => unpatched.requires.some((packageName) => devDependencies.includes(packageName)))
+      .map(([advisory]) => advisory);
+    expect(exceptions.map((exception) => exception.advisory)).toEqual(reached);
+    for (const exception of exceptions) {
+      expect(exception.expires).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(Date.parse(exception.expires)).toBeGreaterThan(Date.now());
+      expect(exception.reason).toBe(UNPATCHED_ADVISORIES[exception.advisory]?.reason);
     }
   });
 

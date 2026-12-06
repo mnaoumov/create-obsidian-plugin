@@ -170,18 +170,19 @@ export interface MissingPackage {
 /**
  * Overrides that clear an advisory reached only transitively, keyed by package name.
  *
- * Both hang off the webdriverio 9.27.0 that `obsidian-integration-testing` pins exactly. The `wdio-obsidian`
- * end-to-end answer brings its own wdio 10 tree, and wdio 10 needs none of them: its @wdio/utils declares
- * `@puppeteer/browsers ^3.2.1` and `deepmerge-ts ^8.0.0`. The same move retired the `puppeteer-core` and
- * `serialize-javascript` overrides that wdio 9 needed, because webdriverio 10's optional `puppeteer-core` peer
- * admits 25 and @wdio/mocha-framework 10's mocha 12 declares `serialize-javascript ^7.1.1`. A project without
- * `obsidian-integration-testing` gets none of them, and audits clean without.
+ * `@puppeteer/browsers`, `deepmerge-ts` and `glob` hang off the webdriverio 9.27.0 that `obsidian-integration-testing`
+ * pins exactly. The `wdio-obsidian` end-to-end answer brings its own wdio 10 tree, and wdio 10 needs none of them: its
+ * @wdio/utils declares `@puppeteer/browsers ^3.2.1` and `deepmerge-ts ^8.0.0`. The same move retired the
+ * `puppeteer-core` and `serialize-javascript` overrides that wdio 9 needed, because webdriverio 10's optional
+ * `puppeteer-core` peer admits 25 and @wdio/mocha-framework 10's mocha 12 declares `serialize-javascript ^7.1.1`.
  *
- * Three advisories in the same trees are deliberately NOT overridden. `braces` GHSA-vfj7-8cjw-p6xm has no
- * patched release to force. `katex` GHSA-238p-pmpm-9mq7 is `low`, and its fix is 0.18.2 while
- * `micromark-extension-math` declares `^0.16.0`, a breaking range on a 0.x package, for a renderer markdownlint
- * never calls: it uses only the math syntax extension. `moment` GHSA-4p3w-j4w9-5jqw is reported against the
- * project's own `moment`, which {@link PINNED_VERSIONS} holds on 2.29.4 because Obsidian bundles that version;
+ * `eslint-plugin-n` and `katex` hang off the linters: the first off `eslint-plugin-obsidianmd`, the second off
+ * `markdownlint`, each declared by the matching answer and by `obsidian-dev-toolkit`. The real plugins carry all
+ * five, and a framework project needs them because its `check:dependencies` fails on an advisory at any severity,
+ * where the gate's own `npm audit` stops at `high`.
+ *
+ * One advisory in the same trees is deliberately NOT overridden: `moment` GHSA-4p3w-j4w9-5jqw is reported against
+ * the project's own `moment`, which {@link PINNED_VERSIONS} holds on 2.29.4 because Obsidian bundles that version;
  * the fix is 2.31.0, and the copy that matters at runtime is the app's, not this types-only one.
  */
 export const ADVISORY_OVERRIDES: Record<string, AdvisoryOverride> = {
@@ -200,21 +201,86 @@ export const ADVISORY_OVERRIDES: Record<string, AdvisoryOverride> = {
     requires: ['obsidian-integration-testing'],
     spec: '^8.0.2',
     why: 'Clears GHSA-ggr8-5vv4-36mx (stack exhaustion merging recursive object graphs), patched in 8.0.0. @wdio/utils declares ^7.0.3 up to 9.30, and obsidian-integration-testing pins webdriverio 9.27.0, so no direct bump reaches it and `npm audit fix --force` only offers a downgrade of obsidian-integration-testing to 1.1.2. The forced major is safe for these consumers: 8.0.0 breaks by renaming the mergeInfo system and aligning the customization shorthand, and both surfaces were measured to behave identically on 7.1.6 and 8.0.1 in the exact shapes the tree uses -- @wdio/config\'s `deepmergeCustom` with a `mergeArrays` handler reading `meta.key` and returning `utils.actions.defaultMerge`, and webdriver\'s `deepmergeCustom({ mergeArrays: false })`. A scan of the whole installed tree found no other binding than `deepmerge` and `deepmergeCustom`.'
+  },
+  'eslint-plugin-n': {
+    check: 'node -e "const fs=require(\'node:fs\');const path=[\'node_modules/eslint-plugin-obsidianmd/node_modules/@microsoft/eslint-plugin-sdl/package.json\',\'node_modules/@microsoft/eslint-plugin-sdl/package.json\'].find((candidate)=>fs.existsSync(candidate));process.stdout.write(JSON.parse(fs.readFileSync(path,\'utf8\')).dependencies[\'eslint-plugin-n\'])"',
+    expect: '17.10.3',
+    manualCheck: 'The check reads the exact eslint-plugin-n version that @microsoft/eslint-plugin-sdl pins, which is what forces the override. When it reaches 17.24.0 or later, the override and this entry can go.',
+    requires: ['@mnaoumov/obsidian-dev-toolkit', 'eslint-plugin-obsidianmd'],
+    spec: '^17.24.0',
+    why: 'Clears GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4 (minimatch regular expression denial of service) on the minimatch 9 that eslint-plugin-n 17.10.3 reaches. eslint-plugin-obsidianmd depends on @microsoft/eslint-plugin-sdl, which pins eslint-plugin-n 17.10.3 exactly, so no direct bump reaches it. eslint-plugin-n 17.24.0 is the same major and no longer depends on minimatch, and the real plugins carry the same override.'
+  },
+  'glob': {
+    check: 'node -e "const fs=require(\'node:fs\');const path=[\'node_modules/obsidian-integration-testing/node_modules/@wdio/config/package.json\',\'node_modules/@wdio/config/package.json\'].find((candidate)=>fs.existsSync(candidate));process.stdout.write(JSON.parse(fs.readFileSync(path,\'utf8\')).dependencies.glob)"',
+    expect: '^10.2.2',
+    manualCheck: 'The check reads the glob range declared by the @wdio/config that obsidian-integration-testing reaches, which is what forces the override. When it moves to ^11 or later, check archiver-utils too, the other consumer still on ^10, before the override and this entry go.',
+    requires: ['obsidian-integration-testing'],
+    spec: '^15.0.0',
+    why: 'Clears GHSA-3g3m-2fjr-6pw4 and GHSA-c6wh-w8c3-cv3g in glob 10, and with them the minimatch 9 advisories that glob 10 reaches. obsidian-integration-testing pins webdriverio 9.27.0 exactly, whose @wdio/config and archiver-utils both declare glob ^10, so no direct bump reaches it. glob 15 still exports the glob and sync functions both consumers call, from a CommonJS build as well as an ES module one, and the real plugins carry the same override.'
+  },
+  'katex': {
+    check: 'node -e "const fs=require(\'node:fs\');const path=[\'node_modules/markdownlint/node_modules/micromark-extension-math/package.json\',\'node_modules/micromark-extension-math/package.json\'].find((candidate)=>fs.existsSync(candidate));process.stdout.write(JSON.parse(fs.readFileSync(path,\'utf8\')).dependencies.katex)"',
+    expect: '^0.16.0',
+    manualCheck: 'The check reads the katex range that micromark-extension-math declares, which is what forces the override. When it admits 0.19 or later, the override and this entry can go.',
+    requires: ['@mnaoumov/obsidian-dev-toolkit', 'markdownlint'],
+    spec: '^0.19.1',
+    why: 'Clears GHSA-238p-pmpm-9mq7 (low) in katex 0.16. markdownlint reaches it through micromark-extension-math, which declares ^0.16.0, a range that on a 0.x package excludes every later minor. Forcing 0.19 is safe because markdownlint uses only the math syntax extension and never calls the katex renderer, and the real plugins carry the same override.'
   }
 };
 
+/** An advisory with no patched release, which the gate lets through and a framework project lists as an exception. */
+export interface UnpatchedAdvisory {
+  /** The package with the advisory, how the project reaches it, and why nothing can clear it. */
+  readonly reason: string;
+  /**
+   * The direct dependencies whose subtree carries the advisory, as in {@link AdvisoryOverride.requires}.
+   *
+   * `typescript-dev-toolkit`'s dependency check fails a live exception that covers no finding, so an exception is
+   * emitted only into a project that reaches its advisory.
+   */
+  readonly requires: readonly string[];
+}
+
 /**
- * Advisories at or above the gate's audit threshold that no override can clear, keyed by GHSA id.
+ * Advisories that no override can clear, keyed by GHSA id.
  *
  * The gate tier fails `npm audit` at `high`, and an advisory with no patched release is high in every
- * framework project: npm then reports each package between it and the project as high too, so one
+ * project that reaches it: npm then reports each package between it and the project as high too, so one
  * advisory reads as seven. Listing it here lets the gate pass on it while still failing on any other
- * high advisory. Remove an entry once a patched release exists, and add the override for it to
- * {@link ADVISORY_OVERRIDES} instead.
+ * high advisory, and puts an exception for it in a framework project's `dependency-check-exceptions.json`.
+ * Remove an entry once a patched release exists, and add the override for it to {@link ADVISORY_OVERRIDES} instead.
+ *
+ * Empty since `braces` GHSA-vfj7-8cjw-p6xm was withdrawn on 2026-10-23.
  */
-export const UNPATCHED_ADVISORIES: Record<string, string> = {
-  'GHSA-vfj7-8cjw-p6xm': 'braces: stack-exhaustion denial of service through deeply nested patterns. Every published version is affected, so there is nothing to override it to. It is reached through the markdownlint-cli2 -> globby -> fast-glob -> micromatch chain the toolkits declare.'
-};
+export const UNPATCHED_ADVISORIES: Record<string, UnpatchedAdvisory> = {};
+
+/**
+ * How long an emitted dependency check exception covers its advisory, counted from the day the project is generated.
+ *
+ * `typescript-dev-toolkit`'s dependency check fails an expired exception's advisory again, so the date is when the
+ * project's owner re-checks whether a patched release has shipped. Ninety days is a quarter: long enough that a fresh
+ * project does not turn red within its first weeks, short enough that the advisory is not forgotten.
+ */
+const DEPENDENCY_CHECK_EXCEPTION_DAYS = 90;
+const MILLISECONDS_PER_DAY = 86_400_000;
+const ISO_DATE_LENGTH = 10;
+
+/**
+ * Builds the emitted `dependency-check-exceptions.json`: one entry per advisory in {@link UNPATCHED_ADVISORIES} that
+ * `dependencies` reach, each expiring {@link DEPENDENCY_CHECK_EXCEPTION_DAYS} days after `today`.
+ *
+ * @param dependencies - The project's declared dependencies.
+ * @param today - The day the project is generated.
+ * @returns The file's content, ending in a newline.
+ */
+export function buildDependencyCheckExceptionsJson(dependencies: readonly Dependency[], today: Date): string {
+  const expires = new Date(today.getTime() + DEPENDENCY_CHECK_EXCEPTION_DAYS * MILLISECONDS_PER_DAY).toISOString().slice(0, ISO_DATE_LENGTH);
+  const exceptions = Object.entries(UNPATCHED_ADVISORIES)
+    .filter(([, unpatched]) => unpatched.requires.some((packageName) => hasPackage(dependencies, packageName)))
+    .map(([advisory, unpatched]) => ({ advisory, expires, reason: unpatched.reason }));
+  return `${JSON.stringify(exceptions, null, JSON_INDENT_SPACES)}
+`;
+}
 
 // The same source `@mnaoumov/obsidian-dev-toolkit/version` reads when it stamps `minAppVersion` on a
 // Release, so the scaffold and the project's first `npm run version` agree on where the number comes from.

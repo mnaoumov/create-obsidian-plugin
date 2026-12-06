@@ -67,6 +67,7 @@ import {
 } from './template-builder.ts';
 import { indexTemplateDir } from './template-index.ts';
 import {
+  buildDependencyCheckExceptionsJson,
   buildOverrides,
   buildPinnedVersionsJson,
   buildResolutions,
@@ -372,6 +373,7 @@ export function copyTemplates(
   const templateContext: Record<string, unknown> = {
     ...answers,
     ...getFundingTemplateContext(answers),
+    _allowScripts: builder.allowScripts,
     _badges: builder.badges,
     _buildOptionsArgument: hasBuildOptions ? 'buildOptions' : '',
     _buildOptionsImport: hasBuildOptions ? '\nimport { buildOptions } from \'./build-options.ts\';\n' : '',
@@ -379,6 +381,7 @@ export function copyTemplates(
     _cspellIdentityWords: getCspellIdentityWords(answers),
     _depcheckIgnores: builder.depcheckIgnores,
     _dependencies: emittedDependencies,
+    _dependencyCheckExceptionsJson: buildDependencyCheckExceptionsJson(dependencies, new Date()),
     // The README's `support` seam opens `## Support` in the funding partial, so the issue-filing partial
     // After it opens the section itself only when there is no funding.
     _hasFunding: partials.has('has-funding'),

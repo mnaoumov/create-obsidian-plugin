@@ -45,7 +45,8 @@ On the framework presets the scripts call [`@mnaoumov/obsidian-dev-toolkit`](htt
 |--------|--------------|
 | `npm run dev` | Build in watch mode, and copy the plugin into the vault named in `.env` |
 | `npm run build` | Production build into `dist/` |
-| `npm run gate` | Every check the release runs: format, spelling, Markdown, build, lint and tests. Run it before committing |
+| `npm run gate` | Every check the release runs: dependencies, format, spelling, Markdown, build, lint and tests. Run it before committing |
+| `npm run check:dependencies` | Framework presets only. Fail on any `npm audit` advisory and on any `npm warn` a clean install prints, such as an install script `allowScripts` in `package.json` does not cover. `dependency-check-exceptions.json` lists the advisories that have no patched release yet, each with an expiry date. The gate runs it first, and then runs its other steps under `--throw-deprecation` |
 | `npm run check` | Framework presets only. Release checks and the Community directory scanner, through `check-plugin --scanner`. Needs network access |
 | `npm run check:reproducible` | Framework presets only. Build `main.js` and `styles.css` from the working tree and from a clean copy of the last commit, and fail unless they are identical byte for byte, as the Community directory's rebuild of a release tag requires. Commit first. `--no-build` reuses the working tree's existing build |
 | `npm run lint`, `npm run lint:fix` | Lint, or lint and fix |

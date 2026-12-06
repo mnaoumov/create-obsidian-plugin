@@ -1,3 +1,4 @@
-- `npm run gate` — Run every check the release runs (format, spelling, Markdown, build, lint, tests), before committing
+- `npm run gate` — Run every check the release runs (dependencies, format, spelling, Markdown, build, lint, tests), before committing
+- `npm run check:dependencies` — Fail on any `npm audit` advisory and any `npm warn` from a clean install. An advisory with no patched release goes in `dependency-check-exceptions.json` with its reason and an expiry date
 - `npm run check` — Run release checks and the Community directory scanner locally through `check-plugin --scanner`. Review its findings before submitting or releasing the plugin; the scanner needs network access and installs its linters on each run, which can take a few minutes.
 - `npm run check:reproducible` — Build `main.js` and `styles.css` from the working tree and from a clean copy of the last commit, and require both builds to be identical byte for byte, as the Community directory's rebuild of a release tag does. Commit first: an uncommitted change makes the two builds differ. Pass `--no-build` to compare against the working tree's existing build.

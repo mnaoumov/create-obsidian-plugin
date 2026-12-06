@@ -405,12 +405,25 @@ declared spec for `npm`'s `$<name>` shorthand to reuse. Each entry names the dir
 subtree carries the advisory, so a project gets only the entries its tree needs. `standalone` never
 reaches `webdriverio`. Each entry still
 emits a `pinned-versions.json` entry with a runnable check. An advisory left un-overridden on purpose
-(`braces`, `katex`, `moment`) is recorded with its reason in the doc comment above the table, so the next
-sweep does not re-measure it. The gate fails `npm audit` only at `high`, and `braces` stays the one
-`high` until it has a patched release. So the gate tier reads `npm audit --json` and lets through an
-advisory listed in `UNPATCHED_ADVISORIES` (`src/versions.ts`), by its GHSA id rather than by the package
-count: `npm` marks every package between the advisory and the project `high` too, so `braces` alone reads
-as seven. Any other `high` still fails. When a patched release ships, the entry moves to an override.
+(`moment`) is recorded with its reason in the doc comment above the table, so the next sweep does not
+re-measure it. The gate's `audit` step fails only at `high`, so it reads `npm audit --json` and lets through an
+advisory listed in `UNPATCHED_ADVISORIES` (`src/versions.ts`), one with no patched release, by its GHSA id rather
+than by the package count: `npm` marks every package between the advisory and the project `high` too, so one
+advisory reads as seven. Any other `high` still fails. When a patched release ships, the entry moves to an
+override. The table is empty since `braces` GHSA-vfj7-8cjw-p6xm was withdrawn on 2026-10-23.
+
+### Framework projects are born opted in to the dependency check
+
+`configureDependencyCheck` (`src/features/preset/dependency-check.ts`) gives every framework preset
+`typescript-dev-toolkit`'s `check:dependencies`, which the toolkit's `gate()` runs first. It fails on an advisory at
+ANY severity and on any `npm warn` a clean install prints, so three things make a fresh project pass it. The
+overrides above cover the moderate and low advisories too (`glob`, `katex`, `eslint-plugin-n`, as the real plugins
+do). `allowScripts` denies the install scripts the tree never needs (`DENIED_INSTALL_SCRIPTS`, collected through
+`addAllowScript`). `dependency-check-exceptions.json` lists each `UNPATCHED_ADVISORIES` entry the project reaches,
+expiring 90 days after generation, and only those it reaches, because the check fails a live exception that covers
+no finding: that is what each entry's `requires` is for. The gate tier's `dependencies` step runs the generated
+project's own `check:dependencies` under `npm`, so `verify:projects` measures the whole answer space against the
+check rather than one case.
 
 ### `minAppVersion` is fetched, not hardcoded — from the same place the release flow reads it
 
