@@ -1,3 +1,5 @@
+import type { SpawnSyncReturns } from 'node:child_process';
+
 import { spawnSync } from 'node:child_process';
 import {
   existsSync,
@@ -384,7 +386,7 @@ export function runGate(targetDir: string, answers: Answers): GateResult {
 
   // Probed first because a missing manager otherwise fails `install` with a bare `bun: not found`, which reads as the
   // Case being broken. That is how the docs-showcase sync PR reported a runner that simply had no bun.
-  if (!run(`${answers.packageManager} --version`, targetDir).ok) {
+  if (!runGateCommand(`${answers.packageManager} --version`, targetDir).ok) {
     return {
       couldNotRun: `${answers.packageManager} not installed`,
       durationMs: Date.now() - started,
@@ -394,7 +396,7 @@ export function runGate(targetDir: string, answers: Answers): GateResult {
     };
   }
 
-  const install = run(installCommand(answers.packageManager), targetDir);
+  const install = runGateCommand(installCommand(answers.packageManager), targetDir);
   if (!install.ok) {
     violations.push({ detail: install.output, kind: 'step-failed', step: 'install' });
     return {
@@ -409,7 +411,7 @@ export function runGate(targetDir: string, answers: Answers): GateResult {
   violations.push(...checkAudit(targetDir, answers, skipped, passed));
   violations.push(...checkPins(targetDir, answers, skipped, passed));
 
-  const compile = run(`${execCommand(answers.packageManager)} tsc --noEmit`, targetDir);
+  const compile = runGateCommand(`${execCommand(answers.packageManager)} tsc --noEmit`, targetDir);
   if (compile.ok) {
     passed.push('compile');
   } else {
@@ -443,6 +445,25 @@ export function runGate(targetDir: string, answers: Answers): GateResult {
 }
 
 /**
+ * Runs one gate command line in a folder, and reports whether it exited 0 and what it wrote, truncated for a report.
+ *
+ * @param command - The whole command line.
+ * @param cwd - The folder to run it in.
+ * @returns Whether it passed, and its output.
+ */
+export function runGateCommand(command: string, cwd: string): CommandResult {
+  const result = spawnShellCommand(command, cwd);
+
+  // The spawn error matters as much as the streams: a command that never started leaves both empty and
+  // A null status, which would otherwise be reported as a failure with no explanation at all.
+  const output = [result.stdout, result.stderr, result.error?.message].filter(Boolean).join('').trim();
+  return {
+    ok: result.status === 0,
+    output: truncateOutput(output)
+  };
+}
+
+/**
  * Keeps the head and the tail of a long output and drops its middle. The head names the command; the tail is
  * where a failing tool reports why: a pre-commit hook prints every task's command line first and the failing
  * task's findings last, so keeping only the head cut every commit failure off before its cause.
@@ -469,14 +490,14 @@ function checkAudit(targetDir: string, answers: Answers, skipped: GateStep[], pa
     return [];
   }
 
-  const audit = run(`npm audit --audit-level=${AUDIT_LEVEL}`, targetDir);
+  const audit = runGateCommand(`npm audit --audit-level=${AUDIT_LEVEL}`, targetDir);
   if (audit.ok) {
     passed.push('audit');
     return [];
   }
 
   // The text report is truncated for printing, so the decision reads the JSON one, which is not.
-  const json = spawnSync('npm audit --json', { cwd: targetDir, encoding: 'utf-8', shell: true, timeout: COMMAND_TIMEOUT_MS });
+  const json = spawnShellCommand('npm audit --json', targetDir);
   let blocking: null | string[] = null;
   try {
     blocking = findBlockingAdvisories(JSON.parse(json.stdout), new Set(Object.keys(UNPATCHED_ADVISORIES)));
@@ -581,13 +602,13 @@ function checkCommit(targetDir: string, answers: Answers, scripts: Readonly<Reco
     `git -c user.name=create-obsidian-plugin -c user.email=gate@create-obsidian-plugin.invalid commit -m "${INITIAL_COMMIT_MESSAGE}"`
   ];
   for (const command of commands) {
-    const result = run(command, targetDir);
+    const result = runGateCommand(command, targetDir);
     if (!result.ok) {
       return [{ detail: `${command}\n${result.output}`, kind: 'step-failed', step: 'commit' }];
     }
   }
 
-  const committedOutputs = run(`git ls-files -- ${COMMITTED_OUTPUT_FOLDERS.join(' ')}`, targetDir).output;
+  const committedOutputs = runGateCommand(`git ls-files -- ${COMMITTED_OUTPUT_FOLDERS.join(' ')}`, targetDir).output;
   if (committedOutputs) {
     return [{
       detail: `The first commit took in files the project's own steps wrote, which .gitignore does not name:\n${committedOutputs}`,
@@ -620,7 +641,7 @@ function checkFormat(targetDir: string, answers: Answers, scripts: Readonly<Reco
   // An installed project, and a `--yes` run's `Next steps` tell the user to run it. Formatting first under
   // Dprint too hid a template it rejects -- and a `--yes` project failed its own `format:check` on day one.
   if (needsInitialFormat(answers.formatter) && Object.hasOwn(scripts, 'format')) {
-    const format = run(runScriptCommand(answers, 'format'), targetDir);
+    const format = runGateCommand(runScriptCommand(answers, 'format'), targetDir);
     if (!format.ok) {
       return [{ detail: format.output, kind: 'step-failed', step: 'format' }];
     }
@@ -645,7 +666,7 @@ function checkPins(targetDir: string, answers: Answers, skipped: GateStep[], pas
   }
 
   const stale = findStalePins(readFileSync(pinsPath, 'utf-8'), (command) => {
-    const result = run(command, targetDir);
+    const result = runGateCommand(command, targetDir);
     return { ok: result.ok, output: result.output.trim() };
   });
   if (stale.length === 0) {
@@ -769,7 +790,7 @@ function checkTests(targetDir: string, answers: Answers, scripts: Readonly<Recor
     return [];
   }
 
-  const result = run(runScriptCommand(answers, 'test'), targetDir);
+  const result = runGateCommand(runScriptCommand(answers, 'test'), targetDir);
   if (!result.ok) {
     return [{ detail: result.output, kind: 'step-failed', step: 'test' }];
   }
@@ -935,26 +956,6 @@ function readScripts(targetDir: string): Record<string, string> {
   }
 }
 
-function run(command: string, cwd: string): CommandResult {
-  const result = spawnSync(command, {
-    cwd,
-    encoding: 'utf-8',
-    // The default 1 MiB is not enough: `nano-staged` redraws its spinner for every task while the hook runs.
-    // A commit through it overran the buffer with ENOBUFS although the hook itself passed.
-    maxBuffer: MAX_OUTPUT_BUFFER_BYTES,
-    shell: true,
-    timeout: COMMAND_TIMEOUT_MS
-  });
-
-  // The spawn error matters as much as the streams: a command that never started leaves both empty and
-  // A null status, which would otherwise be reported as a failure with no explanation at all.
-  const output = [result.stdout, result.stderr, result.error?.message].filter(Boolean).join('').trim();
-  return {
-    ok: result.status === 0,
-    output: truncateOutput(output)
-  };
-}
-
 function runScriptCommand(answers: Answers, scriptName: string): string {
   return answers.packageManager === 'npm' ? `npm run ${scriptName}` : `${answers.packageManager} run ${scriptName}`;
 }
@@ -983,7 +984,7 @@ function runScriptStep(
     return [];
   }
 
-  const result = run(runScriptCommand(answers, scriptName), targetDir);
+  const result = runGateCommand(runScriptCommand(answers, scriptName), targetDir);
   if (!result.ok) {
     return [{ detail: result.output, kind: 'step-failed', step }];
   }
@@ -1015,4 +1016,23 @@ function skipAuthorProfileLink(targetDir: string, answers: Answers): void {
   }
   config.skip = skip;
   writeFileSync(configPath, `${JSON.stringify(config, null, JSON_INDENT_SPACES)}\n`);
+}
+
+/**
+ * Runs one gate command line through the shell, synchronously, and returns what it wrote.
+ *
+ * The one place the gate tier spawns. The shared `exec` of `typescript-dev-toolkit` is asynchronous and has neither a
+ * timeout nor a buffer limit, and every gate step needs both, run one after the other.
+ */
+function spawnShellCommand(command: string, cwd: string): SpawnSyncReturns<string> {
+  return spawnSync(command, {
+    cwd,
+    encoding: 'utf-8',
+    // The default 1 MiB is not enough: `nano-staged` redraws its spinner for every task while the hook runs.
+    // A commit through it overran the buffer with ENOBUFS although the hook itself passed.
+    maxBuffer: MAX_OUTPUT_BUFFER_BYTES,
+    // eslint-disable-next-line typescript-dev-toolkit/no-child-process-shell -- Every gate command is a whole command line, `npm run <script>` among them, and `npm` is a `.cmd` shim on Windows that only a shell can start. Each line is built here from fixed text and the answer space, so there is nothing a user typed to quote.
+    shell: true,
+    timeout: COMMAND_TIMEOUT_MS
+  });
 }

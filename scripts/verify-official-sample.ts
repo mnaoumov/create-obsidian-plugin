@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { exec } from '@mnaoumov/typescript-dev-toolkit/exec';
 import {
   mkdirSync,
   mkdtempSync,
@@ -44,14 +44,14 @@ interface EslintMessage {
 await main();
 
 /** Installs and builds the project, then returns its lint findings, each as one comparable line. */
-function buildAndLint(projectDir: string): string[] {
-  run('npm ci --no-audit --no-fund', projectDir);
-  run('npm run build', projectDir);
+async function buildAndLint(projectDir: string): Promise<string[]> {
+  await run(['npm', 'ci', '--no-audit', '--no-fund'], projectDir);
+  await run(['npm', 'run', 'build'], projectDir);
 
   const reportPath = join(projectDir, 'eslint-report.json');
   // The exit code is not the verdict here: upstream's own lint fails, and the findings are what is compared.
   process.stdout.write(`\n> npx eslint . --format json  (in ${projectDir})\n`);
-  spawnSync(`npx eslint . --format json --output-file "${reportPath}"`, { cwd: projectDir, shell: true, stdio: 'inherit' });
+  await exec(['npx', 'eslint', '.', '--format', 'json', '--output-file', reportPath], { cwd: projectDir, shouldIgnoreExitCode: true });
   const report = JSON.parse(readFileSync(reportPath, 'utf-8')) as EslintFileResult[];
   rmSync(reportPath);
 
@@ -100,8 +100,8 @@ async function main(): Promise<void> {
       snapshot
     );
 
-    const upstreamLint = buildAndLint(upstreamDir);
-    const generatedLint = buildAndLint(generatedDir);
+    const upstreamLint = await buildAndLint(upstreamDir);
+    const generatedLint = await buildAndLint(generatedDir);
 
     const added = generatedLint.filter((finding) => !upstreamLint.includes(finding));
     const missing = upstreamLint.filter((finding) => !generatedLint.includes(finding));
@@ -128,10 +128,7 @@ async function main(): Promise<void> {
   process.exitCode = failed ? 1 : 0;
 }
 
-function run(command: string, cwd: string): void {
-  process.stdout.write(`\n> ${command}  (in ${cwd})\n`);
-  const result = spawnSync(command, { cwd, shell: true, stdio: 'inherit' });
-  if (result.status !== 0) {
-    throw new Error(`Failed (${String(result.status)}): ${command}\n  in ${cwd}`);
-  }
+async function run(command: readonly string[], cwd: string): Promise<void> {
+  process.stdout.write(`\n> ${command.join(' ')}  (in ${cwd})\n`);
+  await exec([...command], { cwd });
 }

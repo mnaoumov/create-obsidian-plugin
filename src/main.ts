@@ -276,6 +276,7 @@ function execAsync(command: string, cwd: string): Promise<ExecResult> {
   return new Promise((resolve, reject) => {
     const child = spawn(command, [], {
       cwd,
+      // eslint-disable-next-line typescript-dev-toolkit/no-child-process-shell -- The published CLI cannot use the shared `exec`: `typescript-dev-toolkit` is a dev dependency, and the generator's runtime takes no `@mnaoumov` package. This is its one spawn. It runs the package manager, which is a `.cmd` shim on Windows that only a shell can start, `git` and `gh`, each as one command line built in this file.
       shell: true,
       stdio: 'pipe'
     });
