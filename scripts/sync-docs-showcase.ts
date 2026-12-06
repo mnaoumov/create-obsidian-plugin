@@ -1,3 +1,4 @@
+import { exec } from '@mnaoumov/typescript-dev-toolkit/exec';
 import { execFileSync } from 'node:child_process';
 import {
   cpSync,
@@ -85,7 +86,7 @@ const MAX_TYPE_CHECK_ROUNDS = 10;
 
 const DIAGNOSTIC_PATTERN = /^(?<File>.+?)\((?<Line>\d+),(?<Column>\d+)\): error (?<Code>TS\d+): (?<Message>.*)$/;
 
-main();
+process.exitCode = await main();
 
 /**
  * Says why a module failed, in terms of the block rather than the wrapper: the first diagnostic, with its line
@@ -119,7 +120,7 @@ function git(cwd: string, ...args: string[]): string {
   return execFileSync('git', args, { cwd, encoding: 'utf-8' });
 }
 
-function installCheckPackages(dir: string, obsidianVersion: string): void {
+async function installCheckPackages(dir: string, obsidianVersion: string): Promise<void> {
   mkdirSync(dir, { recursive: true });
   const language = PINNED_VERSIONS['@codemirror/language']?.version ?? 'latest';
   const typescriptVersion = (JSON.parse(readFileSync(join(getPackageRoot(), 'package.json'), 'utf-8')) as PackageManifest).devDependencies['typescript'] ?? 'latest';
@@ -142,7 +143,7 @@ function installCheckPackages(dir: string, obsidianVersion: string): void {
       )
     }\n`
   );
-  execFileSync('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error'], { cwd: dir, shell: true, stdio: 'inherit' });
+  await exec(['npm', 'install', '--no-audit', '--no-fund', '--loglevel=error'], { cwd: dir });
 }
 
 /** Translates a diagnostic's line in the wrapped module back to the block, and to the docs page. */
@@ -176,7 +177,8 @@ function locateInBlock(diagnostic: string, entry: ShowcaseEntry): string {
  * latest `obsidian`, which is what the `obsidian` entry's handler runs when a new `obsidian` is released, so that PR
  * carries the API change alone and leaves the docs to their own entry.
  */
-function main(): void {
+/** Regenerates or checks the showcase, and resolves with the process exit code. */
+async function main(): Promise<number> {
   const isCheck = process.argv.includes('--check');
   const isPinnedDocs = process.argv.includes('--pinned-docs');
   const packageRoot = getPackageRoot();
@@ -194,9 +196,9 @@ function main(): void {
       fetchCommit(upstream.repo, upstream.commit, docsDir);
     }
 
-    const obsidianVersion = isCheck && committedReport ? committedReport.obsidianVersion : resolveLatestVersion('obsidian');
+    const obsidianVersion = isCheck && committedReport ? committedReport.obsidianVersion : await resolveLatestVersion('obsidian');
     const checkDir = join(workDir, 'check');
-    installCheckPackages(checkDir, obsidianVersion);
+    await installCheckPackages(checkDir, obsidianVersion);
 
     const source: ShowcaseSource = {
       commit,
@@ -244,14 +246,13 @@ function main(): void {
       const isPinCurrent = headCommit === upstream.commit;
       if (changed.length === 0 && removed.length === 0 && isReportCurrent && isPinCurrent) {
         process.stdout.write(`The showcase matches ${upstream.repo}@${commit} and obsidian ${obsidianVersion}.\n`);
-        return;
+        return 0;
       }
       if (!isPinCurrent) {
         process.stdout.write(`${upstream.repo}@${upstream.ref} moved: pinned ${upstream.commit}, upstream ${headCommit}.\n`);
       }
       reportSnapshotChanges(changed, removed, isReportCurrent, committedFiles);
-      process.exitCode = 1;
-      return;
+      return 1;
     }
 
     rmSync(filesDir, { force: true, recursive: true });
@@ -268,6 +269,7 @@ function main(): void {
     }
     writeFileSync(upstreamsPath, `${JSON.stringify(upstreams, null, JSON_INDENT_SPACES)}\n`);
     process.stdout.write(`Regenerated the showcase from ${upstream.repo}@${commit} against obsidian ${obsidianVersion}: ${String(changed.length)} file(s) changed, ${String(removed.length)} removed.\n`);
+    return 0;
   } finally {
     rmSync(workDir, { force: true, recursive: true });
   }
@@ -375,8 +377,8 @@ function reportSnapshotChanges(changed: readonly string[], removed: readonly str
   process.stdout.write('Run `npm run sync:docs-showcase` to regenerate the showcase.\n');
 }
 
-function resolveLatestVersion(packageName: string): string {
-  return execFileSync('npm', ['view', packageName, 'version'], { encoding: 'utf-8', shell: true }).trim();
+async function resolveLatestVersion(packageName: string): Promise<string> {
+  return (await exec(['npm', 'view', packageName, 'version'], { isQuiet: true })).trim();
 }
 
 /** Runs `tsc` over the showcase folder and groups its errors by module, relative to the folder. */

@@ -1,4 +1,3 @@
-import { spawn } from 'node:child_process';
 import {
   mkdirSync,
   mkdtempSync,
@@ -20,6 +19,10 @@ import {
 } from '../src/answers/answer-space.ts';
 import { buildCoveringArray } from '../src/verification/covering-array.ts';
 import { renderAndCheck } from '../src/verification/render-checks.ts';
+import {
+  SHARD_RESULT_MARKER,
+  spawnVerificationShard
+} from '../src/verification/shard.ts';
 
 const CLI_ARGUMENT_OFFSET = 2;
 const RESERVED_CORES = 2;
@@ -39,7 +42,6 @@ const SAMPLES_PER_KIND = 5;
 const MILLISECONDS_PER_SECOND = 1000;
 
 /** The line a shard prints its result on, so the coordinator can ignore everything else it writes. */
-const RESULT_MARKER = '__SHARD_RESULT__ ';
 
 interface Options {
   readonly keepFailures: boolean;
@@ -188,34 +190,16 @@ function runShard(options: Options, shard: ShardSpec): void {
     }
   }
 
-  process.stdout.write(`${RESULT_MARKER}${JSON.stringify({ casesChecked, violations } satisfies ShardResult)}\n`);
+  process.stdout.write(`${SHARD_RESULT_MARKER}${JSON.stringify({ casesChecked, violations } satisfies ShardResult)}\n`);
 }
 
 function spawnShard(options: Options, index: number): Promise<ShardResult> {
-  return new Promise((resolve, reject) => {
-    // One command string rather than an args array: `jiti` is a `.cmd` shim on Windows and so needs the
-    // Shell, and passing a separate args array alongside `shell: true` is deprecated (DEP0190).
-    const keep = options.keepFailures ? ' --keep' : '';
-    const child = spawn(`jiti scripts/verify-rendering.ts --shard=${String(index)}/${String(options.workers)} --strength=${String(options.strength)} --out=${options.outRoot}${keep}`, {
-      shell: true,
-      stdio: ['ignore', 'pipe', 'inherit']
-    });
-
-    let stdout = '';
-    child.stdout.on('data', (chunk: Buffer) => {
-      stdout += chunk.toString('utf-8');
-    });
-
-    child.on('error', reject);
-    child.on('close', (code) => {
-      const line = stdout.split('\n').find((candidate) => candidate.startsWith(RESULT_MARKER));
-      if (!line) {
-        reject(new Error(`Shard ${String(index)} exited with code ${String(code)} without reporting a result.`));
-        return;
-      }
-      resolve(JSON.parse(line.slice(RESULT_MARKER.length)) as ShardResult);
-    });
-  });
+  return spawnVerificationShard<ShardResult>('scripts/verify-rendering.ts', [
+    `--shard=${String(index)}/${String(options.workers)}`,
+    `--strength=${String(options.strength)}`,
+    `--out=${options.outRoot}`,
+    ...(options.keepFailures ? ['--keep'] : [])
+  ], index);
 }
 
 function spawnShards(options: Options): Promise<ShardResult>[] {

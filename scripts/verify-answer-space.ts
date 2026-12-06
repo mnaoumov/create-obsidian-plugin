@@ -1,4 +1,3 @@
-import { spawn } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import process from 'node:process';
 
@@ -22,6 +21,10 @@ import {
   loadTemplateInventory,
   newUsage
 } from '../src/verification/plan-checks.ts';
+import {
+  SHARD_RESULT_MARKER,
+  spawnVerificationShard
+} from '../src/verification/shard.ts';
 import { findMissingPackages } from '../src/versions.ts';
 
 const CLI_ARGUMENT_OFFSET = 2;
@@ -62,7 +65,6 @@ const PERCENT = 100;
 const PROGRESS_INTERVAL = 2_000_000;
 
 /** The line a shard prints its result on, so the coordinator can ignore everything else it writes. */
-const RESULT_MARKER = '__SHARD_RESULT__ ';
 
 interface Options {
   readonly checkRegistry: boolean;
@@ -352,7 +354,7 @@ function runShard(options: Options, shard: ShardSpec): void {
     signaturesTruncated: signatures.size >= MAX_SIGNATURES,
     violations
   };
-  process.stdout.write(`${RESULT_MARKER}${JSON.stringify(result)}\n`);
+  process.stdout.write(`${SHARD_RESULT_MARKER}${JSON.stringify(result)}\n`);
 }
 
 /** Builds one case's dependency key, treating a plan that cannot be built as its own distinct outcome. */
@@ -365,30 +367,7 @@ function safeDependencyKey(valueIndices: readonly number[]): string {
 }
 
 function spawnShard(options: Options, index: number): Promise<ShardResult> {
-  return new Promise((resolve, reject) => {
-    // One command string rather than an args array: `jiti` is a `.cmd` shim on Windows and so needs the
-    // Shell, and passing a separate args array alongside `shell: true` is deprecated (DEP0190). Every
-    // Interpolated value here is a number this process computed, so there is nothing to escape.
-    const child = spawn(`jiti scripts/verify-answer-space.ts --shard=${String(index)}/${String(options.workers)} --sample=${String(options.sampleSize)}`, {
-      shell: true,
-      stdio: ['ignore', 'pipe', 'inherit']
-    });
-
-    let stdout = '';
-    child.stdout.on('data', (chunk: Buffer) => {
-      stdout += chunk.toString('utf-8');
-    });
-
-    child.on('error', reject);
-    child.on('close', (code) => {
-      const line = stdout.split('\n').find((candidate) => candidate.startsWith(RESULT_MARKER));
-      if (!line) {
-        reject(new Error(`Shard ${String(index)} exited with code ${String(code)} without reporting a result.`));
-        return;
-      }
-      resolve(JSON.parse(line.slice(RESULT_MARKER.length)) as ShardResult);
-    });
-  });
+  return spawnVerificationShard<ShardResult>('scripts/verify-answer-space.ts', [`--shard=${String(index)}/${String(options.workers)}`, `--sample=${String(options.sampleSize)}`], index);
 }
 
 function spawnShards(options: Options): Promise<ShardResult>[] {
