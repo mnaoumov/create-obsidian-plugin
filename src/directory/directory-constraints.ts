@@ -156,6 +156,7 @@ export function findUnlistableManifestAnswers(answers: ManifestAnswers): Manifes
  * Reports what the Community directory would reject about a plugin description, or `undefined` if it
  * would accept it.
  */
+// eslint-disable-next-line typescript-dev-toolkit/no-undefined-return-type -- A clack `validate` callback, whose contract is `undefined` for a valid value.
 export function validatePluginDescription(input: string | undefined): string | undefined {
   if (!input) {
     return 'Should not be empty';
@@ -199,6 +200,7 @@ export function validatePluginDescription(input: string | undefined): string | u
  * The first two checks are the generator's own: the directory says nothing about which character an id
  * starts or ends on, but a leading or trailing hyphen is a typo every time.
  */
+// eslint-disable-next-line typescript-dev-toolkit/no-undefined-return-type -- A clack `validate` callback, whose contract is `undefined` for a valid value.
 export function validatePluginId(input: string | undefined): string | undefined {
   if (!input) {
     return 'Should not be empty';
@@ -231,6 +233,7 @@ export function validatePluginId(input: string | undefined): string | undefined 
  * Reports what the Community directory would reject about a plugin display name, or `undefined` if it
  * would accept it.
  */
+// eslint-disable-next-line typescript-dev-toolkit/no-undefined-return-type -- A clack `validate` callback, whose contract is `undefined` for a valid value.
 export function validatePluginName(input: string | undefined): string | undefined {
   if (!input) {
     return 'Should not be empty';
@@ -245,7 +248,7 @@ export function validatePluginName(input: string | undefined): string | undefine
   }
 
   const coreName = findCoreFeatureName(input);
-  if (coreName !== undefined) {
+  if (coreName !== null) {
     return `Should not be the name of an Obsidian core plugin or core feature -- "${coreName}" is one, and the Community directory rejects a name that takes it`;
   }
 
@@ -256,8 +259,8 @@ export function validatePluginName(input: string | undefined): string | undefine
   return undefined;
 }
 
-/** The core plugin or feature a name collides with, in its own spelling, or `undefined` if none does. */
-function findCoreFeatureName(name: string): string | undefined {
+/** The core plugin or feature a name collides with, in its own spelling, or `null` if none does. */
+function findCoreFeatureName(name: string): null | string {
   const normalized = name.trim().toLowerCase();
-  return CORE_FEATURE_NAMES.find((candidate) => candidate.toLowerCase() === normalized);
+  return CORE_FEATURE_NAMES.find((candidate) => candidate.toLowerCase() === normalized) ?? null;
 }

@@ -22,6 +22,7 @@ interface TextWithCompletionOptions {
   readonly defaultValue?: string | undefined;
   readonly message: string;
   readonly placeholder?: string | undefined;
+  // eslint-disable-next-line typescript-dev-toolkit/no-undefined-return-type -- Mirrors clack's `TextOptions.validate`, which returns `undefined` for a valid value.
   readonly validate?: ((value: string | undefined) => Error | string | undefined) | undefined;
 }
 

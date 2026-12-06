@@ -27,7 +27,7 @@ const MAX_GIT_OUTPUT = 67_108_864;
 
 main();
 
-function listFilesAt(libDir: string, ref: string): ReadonlySet<string> | undefined {
+function listFilesAt(libDir: string, ref: string): null | ReadonlySet<string> {
   // The remote-tracking branch first: it is as fresh as the checkout's last fetch, where a local branch is
   // As fresh as its last pull. Nothing here fetches, so the answer is only ever as current as the checkout.
   for (const rev of [`origin/${ref}`, ref]) {
@@ -37,7 +37,7 @@ function listFilesAt(libDir: string, ref: string): ReadonlySet<string> | undefin
     }
   }
 
-  return undefined;
+  return null;
 }
 
 function listOwnFiles(repoRoot: string): string[] {
@@ -79,12 +79,12 @@ function main(): void {
     process.exit(1);
   }
 
-  const filesByRef = new Map<string, ReadonlySet<string> | undefined>();
+  const filesByRef = new Map<string, null | ReadonlySet<string>>();
   const dead = findDeadUpstreamLinks(links, (ref) => {
     if (!filesByRef.has(ref)) {
       filesByRef.set(ref, listFilesAt(libDir, ref));
     }
-    return filesByRef.get(ref);
+    return filesByRef.get(ref) ?? null;
   });
 
   process.stdout.write(`Checked ${String(links.length)} obsidian-lib link(s) against ${libDir}\n`);

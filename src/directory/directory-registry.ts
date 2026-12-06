@@ -45,6 +45,7 @@ export async function fetchCommunityPluginIds(): Promise<null | ReadonlySet<stri
 /**
  * The prompt validator for a re-entered id: every check {@link validatePluginId} makes, then the collision.
  */
+// eslint-disable-next-line typescript-dev-toolkit/no-undefined-return-type -- Builds a clack `validate` callback, whose contract is `undefined` for a valid value.
 export function makeUnlistedPluginIdValidator(listedIds: ReadonlySet<string>): (input: string | undefined) => string | undefined {
   return (input) => validatePluginId(input) ?? validatePluginIdIsUnlisted(input ?? '', listedIds);
 }
@@ -73,6 +74,7 @@ export function parseCommunityPluginIds(json: unknown): null | ReadonlySet<strin
 /**
  * Reports that `pluginId` is already taken in the directory, or `undefined` when it is free.
  */
+// eslint-disable-next-line typescript-dev-toolkit/no-undefined-return-type -- Chained with `??` into a clack `validate` callback, whose contract is `undefined` for a valid value.
 export function validatePluginIdIsUnlisted(pluginId: string, listedIds: ReadonlySet<string>): string | undefined {
   if (!listedIds.has(pluginId.toLowerCase())) {
     return undefined;

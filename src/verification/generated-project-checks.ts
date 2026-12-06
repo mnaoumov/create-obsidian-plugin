@@ -715,7 +715,7 @@ function checkStyles(targetDir: string, passed: GateStep[], skipped: GateStep[])
   }
 
   const importingModule = findStylesheetImportingModule(targetDir);
-  if (importingModule === undefined) {
+  if (importingModule === null) {
     skipped.push('styles');
     return [];
   }
@@ -892,10 +892,10 @@ function execCommand(packageManager: string): string {
 
 /**
  * The first emitted `src/` TypeScript module that imports a stylesheet, as a `/`-separated path, or
- * `undefined` when none does. `src/main.ts` is read first, since that is where every styling answer but
+ * `null` when none does. `src/main.ts` is read first, since that is where every styling answer but
  * css-modules imports its stylesheet.
  */
-function findStylesheetImportingModule(targetDir: string): string | undefined {
+function findStylesheetImportingModule(targetDir: string): null | string {
   let modules: string[];
   try {
     modules = readdirSync(join(targetDir, 'src'), { recursive: true, withFileTypes: true })
@@ -903,13 +903,13 @@ function findStylesheetImportingModule(targetDir: string): string | undefined {
       .map((entry) => relative(targetDir, join(entry.parentPath, entry.name)))
       .filter((path) => !path.startsWith(DOCS_SHOWCASE_FOLDER + sep));
   } catch {
-    return undefined;
+    return null;
   }
 
   const mainTs = join('src', 'main.ts');
   modules.sort((a, b) => Number(b === mainTs) - Number(a === mainTs));
   const found = modules.find((path) => STYLESHEET_IMPORT_PATTERN.test(readFileSync(join(targetDir, path), 'utf-8')));
-  return found?.replaceAll('\\', '/');
+  return found?.replaceAll('\\', '/') ?? null;
 }
 
 /**

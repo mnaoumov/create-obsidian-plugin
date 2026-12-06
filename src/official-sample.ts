@@ -189,19 +189,19 @@ function editJson(files: Map<string, Buffer>, path: string, edit: (json: JsonObj
   files.set(path, Buffer.from(`${JSON.stringify(edited, null, indent)}${finalNewline}`, 'utf-8'));
 }
 
-function readUpstreamPackageName(files: ReadonlyMap<string, Buffer>): string | undefined {
+function readUpstreamPackageName(files: ReadonlyMap<string, Buffer>): null | string {
   const content = files.get('package.json');
   if (!content) {
-    return undefined;
+    return null;
   }
   const name = (JSON.parse(content.toString('utf-8')) as JsonObject)['name'];
-  return typeof name === 'string' ? name : undefined;
+  return typeof name === 'string' ? name : null;
 }
 
 /**
  * The lockfile with upstream's package name replaced: once at the top, once on the root package entry (`""`).
  */
-function renamePackageInLock(lock: JsonObject, upstreamName: string | undefined, packageName: string): JsonObject {
+function renamePackageInLock(lock: JsonObject, upstreamName: null | string, packageName: string): JsonObject {
   const renamed: JsonObject = { ...lock };
   if (renamed['name'] === upstreamName) {
     renamed['name'] = packageName;
