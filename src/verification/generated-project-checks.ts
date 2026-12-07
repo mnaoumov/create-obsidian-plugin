@@ -53,6 +53,7 @@ export type GateStep =
   | 'commit'
   | 'compile'
   | 'coverage'
+  | 'dependencies'
   | 'format'
   | 'install'
   | 'lint'
@@ -410,6 +411,7 @@ export function runGate(targetDir: string, answers: Answers): GateResult {
 
   violations.push(...checkAudit(targetDir, answers, skipped, passed));
   violations.push(...checkPins(targetDir, answers, skipped, passed));
+  violations.push(...checkDependencies(targetDir, answers, readScripts(targetDir), passed, skipped));
 
   const compile = runGateCommand(`${execCommand(answers.packageManager)} tsc --noEmit`, targetDir);
   if (compile.ok) {
@@ -619,6 +621,29 @@ function checkCommit(targetDir: string, answers: Answers, scripts: Readonly<Reco
 
   passed.push('commit');
   return [];
+}
+
+/**
+ * Runs the project's own `check:dependencies`, which a framework project's `gate` and release run first.
+ *
+ * The `audit` step stops at `high`, and `typescript-dev-toolkit`'s dependency check fails on an advisory at any
+ * severity and on any `npm warn` a clean install prints. So a moderate advisory the generator did not override, or an
+ * install script `allowScripts` does not decide, left the gate tier green and the generated project red on its own
+ * first `npm run gate`. Only under npm, because the check runs `npm audit` and `npm ci --dry-run` whatever installed
+ * the tree.
+ */
+function checkDependencies(
+  targetDir: string,
+  answers: Answers,
+  scripts: Readonly<Record<string, string>>,
+  passed: GateStep[],
+  skipped: GateStep[]
+): GateViolation[] {
+  if (answers.packageManager !== 'npm') {
+    skipped.push('dependencies');
+    return [];
+  }
+  return runScriptStep('dependencies', 'check:dependencies', targetDir, answers, scripts, passed, skipped);
 }
 
 /**

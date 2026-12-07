@@ -28,5 +28,10 @@
 <% _dependencies.forEach((dep, i) => { -%>
     <%- JSON.stringify(dep.packageName) %>: <%- JSON.stringify(dep.version) %><%= i < _dependencies.length - 1 ? ',' : '' %>
 <% }); -%>
+  },
+  "allowScripts": {
+<% _allowScripts.forEach((entry, i) => { -%>
+    <%- JSON.stringify(entry.packageName) %>: <%- JSON.stringify(entry.isAllowed) %><%= i < _allowScripts.length - 1 ? ',' : '' %>
+<% }); -%>
   }
 }

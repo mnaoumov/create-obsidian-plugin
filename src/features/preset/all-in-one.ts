@@ -3,6 +3,7 @@ import type { TemplateBuilder } from '../../template-builder.ts';
 
 import { FeatureOption } from '../../feature-option.ts';
 import { configureDemoVault } from './demo-vault.ts';
+import { configureDependencyCheck } from './dependency-check.ts';
 
 export class AllInOne extends FeatureOption {
   public constructor() {
@@ -65,6 +66,7 @@ export class AllInOne extends FeatureOption {
       ])
       .addPartial('framework');
     configureDemoVault(builder);
+    configureDependencyCheck(builder);
 
     // This attests the assets of a release `npm run version` published, and every plugin compared here ships it.
     // `ci-and-release` publishes from a tag push with obsidian-dev-toolkit's release workflow instead, which attests

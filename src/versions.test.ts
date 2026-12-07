@@ -12,6 +12,7 @@ import type { VersionNote } from './versions.ts';
 import { Dependency } from './template-builder.ts';
 import {
   ADVISORY_OVERRIDES,
+  buildDependencyCheckExceptionsJson,
   buildOverrides,
   buildPinnedVersionsJson,
   buildResolutions,
@@ -272,6 +273,21 @@ describe('buildOverrides', () => {
     const overrides = buildOverrides([new Dependency('typescript'), new Dependency('obsidian-integration-testing')]);
     expect(overrides['@puppeteer/browsers']).toBe('^3.2.1');
     expect(overrides['deepmerge-ts']).toBe('^8.0.2');
+  });
+
+  // A framework project's `check:dependencies` fails on an advisory at any severity, so the moderate and low ones the
+  // Linters reach are overridden wherever the toolkit or the linter answer brings them.
+  it('overrides the linters\' advisories wherever the toolkit or the linter answer reaches them', () => {
+    for (const dependency of ['@mnaoumov/obsidian-dev-toolkit', 'eslint-plugin-obsidianmd', 'markdownlint']) {
+      const overrides = buildOverrides([new Dependency(dependency)]);
+      expect(dependency === 'markdownlint' ? overrides['eslint-plugin-n'] : overrides['eslint-plugin-n']).toBe(dependency === 'markdownlint' ? undefined : '^17.24.0');
+      expect(overrides['katex']).toBe(dependency === 'eslint-plugin-obsidianmd' ? undefined : '^0.19.1');
+    }
+    expect(buildOverrides([new Dependency('obsidian-integration-testing')])['glob']).toBe('^15.0.0');
+  });
+
+  it('emits no dependency check exception for an advisory the project does not reach', () => {
+    expect(buildDependencyCheckExceptionsJson([new Dependency('typescript')], new Date('2026-12-06'))).toBe('[]\n');
   });
 
   it('leaves a project without obsidian-integration-testing free of advisory overrides', () => {
