@@ -2385,6 +2385,10 @@ describe('copyTemplates', () => {
     // Have to be in dprint's style. Three escaped: the typesafe-i18n test without its final newline, the docs-showcase
     // Exclude pushing biome.jsonc's `includes` past the line width, and the demo plugin test's `expect(await ...)`.
     const dprintBin = join(process.cwd(), 'node_modules/dprint/bin.cjs');
+    // Every run starts from an empty plugin cache, as a CI runner does. dprint then prints a `Compiling <plugin.wasm>`
+    // Line per plugin to stderr: progress, not a finding. Its findings go to stdout. Judging the combined output on a
+    // Warm local cache is how this test passed here and failed on every cold-cache `Sync Upstreams` run.
+    const dprintCacheDir = mkdtempSync(join(tmpdir(), 'dprint-cache-'));
     const cases: Partial<Answers>[] = [];
     for (const preset of ['standalone', 'all-in-one', 'demo', 'docs-showcase']) {
       cases.push(
@@ -2399,13 +2403,17 @@ describe('copyTemplates', () => {
       symlinkSync(join(process.cwd(), 'node_modules'), join(targetDir, 'node_modules'), 'junction');
       const result = spawnSync(process.execPath, [dprintBin, 'check', '--config', 'dprint.json'], {
         cwd: targetDir,
-        encoding: 'utf-8'
+        encoding: 'utf-8',
+        env: { ...process.env, DPRINT_CACHE_DIR: dprintCacheDir }
       });
       const label = JSON.stringify(overrides);
-      expect(`${result.stdout}${result.stderr}`, label).toBe('');
+      const stderrWithoutProgress = result.stderr.split(/\r?\n/).filter((line) => line !== '' && !line.startsWith('Compiling ')).join('\n');
+      expect(result.stdout, label).toBe('');
+      expect(stderrWithoutProgress, label).toBe('');
       expect(result.status, label).toBe(0);
       rmSync(join(targetDir, 'node_modules'), { force: true });
     }
+    rmSync(dprintCacheDir, { force: true, recursive: true });
   });
 
   it('formats staged files with biome when biome is the formatter but not the linter', () => {
