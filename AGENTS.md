@@ -412,6 +412,16 @@ than by the package count: `npm` marks every package between the advisory and th
 advisory reads as seven. Any other `high` still fails. When a patched release ships, the entry moves to an
 override. The table is empty since `braces` GHSA-vfj7-8cjw-p6xm was withdrawn on 2026-10-23.
 
+`PEER_OVERRIDES` is the third table, for an override that clears no advisory but a `npm warn ERESOLVE overriding peer
+dependency`: a nested package peering on an older major than the project resolves. `eslint-plugin-obsidianmd`'s
+`eslint-plugin-import`, `@microsoft/eslint-plugin-sdl` and `eslint-plugin-react` peer on `eslint` 9 at most, and the
+project has `eslint` 10, so every framework project's `check:dependencies` failed on the warnings. Each entry is
+emitted as npm's `$<name>` shorthand, which points those peer edges at the project's own spec, and only when the
+project declares that package itself, because npm refuses the shorthand otherwise. It is left out of `resolutions`,
+since `yarn` reads no `$<name>` and neither `yarn` nor `pnpm` warns this way. Each entry also writes a
+`pinned-versions.json` entry whose check reads the stale peer range, so the override retires once the range widens.
+The real plugins carry the same `"eslint": "$eslint"`.
+
 ### Framework projects are born opted in to the dependency check
 
 `configureDependencyCheck` (`src/features/preset/dependency-check.ts`) gives every framework preset

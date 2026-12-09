@@ -49,6 +49,7 @@ import { PLUGIN_SHAPED_ANSWERS } from './verification/plugin-drift-checks.ts';
 import {
   ADVISORY_OVERRIDES,
   buildPinnedVersionsJson,
+  PEER_OVERRIDES,
   PINNED_VERSIONS,
   UNPATCHED_ADVISORIES
 } from './versions.ts';
@@ -2726,7 +2727,9 @@ describe('copyTemplates', () => {
     copyTemplates(makeAnswers({ preset: 'all-in-one', spellChecker: 'cspell' }), targetDir, '1.0.0', null);
     const packageNames = new Set([
       ...Object.keys(PINNED_VERSIONS),
-      ...Object.values(ADVISORY_OVERRIDES).flatMap((advisoryOverride) => advisoryOverride.requires)
+      ...Object.values(ADVISORY_OVERRIDES).flatMap((advisoryOverride) => advisoryOverride.requires),
+      ...Object.keys(PEER_OVERRIDES),
+      ...Object.values(PEER_OVERRIDES).flatMap((peerOverride) => peerOverride.requires)
     ]);
     const dependencies = [...packageNames].map((packageName) => new Dependency(packageName));
     // Together every check can run. Alone, a pin whose check reads another package emits its `manualCheck` instead.
