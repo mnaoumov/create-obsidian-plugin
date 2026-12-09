@@ -167,11 +167,11 @@ The blocks come from a snapshot this release ships, pinned to an upstream commit
 
 ## GitHub Actions
 
-| Option       | Description                          |
-|--------------|--------------------------------------|
-| (none)       | No `GitHub Actions` workflows        |
-| CI + Release | CI + automated release on tag push   |
-| CI           | CI workflow only (lint, test, build) |
+| Option       | Description                                     |
+|--------------|-------------------------------------------------|
+| (none)       | No `GitHub Actions` workflows                   |
+| CI + Release | CI + release from the Actions tab or a tag push |
+| CI           | CI workflow only (lint, test, build)            |
 
 ## GitHub issue templates
 

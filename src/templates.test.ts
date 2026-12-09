@@ -100,7 +100,8 @@ describe('buildTemplate', () => {
       const scripts = builder.scripts;
       expect(scripts['dev']).toBe('jiti scripts/dev.ts');
       expect(scripts['build']).toBe('jiti scripts/build.ts');
-      expect(scripts['version']).toBe('jiti scripts/version.ts');
+      expect(scripts['release']).toBe('jiti scripts/version.ts');
+      expect(scripts['version']).toBeUndefined();
     });
 
     it('always includes base dependencies', () => {
@@ -1271,7 +1272,9 @@ describe('buildTemplate', () => {
       for (const overrides of configs) {
         const builder = buildTemplate(makeAnswers(overrides));
         for (const [name, command] of Object.entries(builder.scripts)) {
-          const expectedScriptName = name.replaceAll(':', '-');
+          // The one exception: `release` runs `scripts/version.ts`, as in every real plugin, which renamed the script
+          // And kept the file.
+          const expectedScriptName = name === 'release' ? 'version' : name.replaceAll(':', '-');
           expect(command, `Script "${name}" should follow convention`).toBe(`jiti scripts/${expectedScriptName}.ts`);
         }
       }
@@ -2852,7 +2855,7 @@ describe('copyTemplates', () => {
 
   // On the framework presets every workflow is a caller of obsidian-dev-toolkit's reusable one, which runs the gate,
   // Releases from the tag and attests. The release workflow attests its own assets, so the separate attest workflow is
-  // Emitted only where the project releases with `npm run version`.
+  // Emitted only where the project releases with `npm run release`.
   it('calls obsidian-dev-toolkit\'s reusable workflows on the framework presets', () => {
     copyTemplates(makeAnswers({ gitHubActions: 'ci-and-release', packageManager: 'pnpm', preset: 'all-in-one' }), targetDir, '1.0.0', null);
     const workflows = join(targetDir, '.github/workflows');
@@ -2860,8 +2863,24 @@ describe('copyTemplates', () => {
     expect(ci).toContain('uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/obsidian-plugin-ci.yml@');
     expect(ci).toContain('package-manager: pnpm');
     expect(ci).not.toContain('coverage-badge');
-    expect(readFileSync(join(workflows, 'release.yml'), 'utf-8')).toContain('uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/obsidian-plugin-release.yml@');
+    const release = readFileSync(join(workflows, 'release.yml'), 'utf-8');
+    expect(release).toContain('uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/obsidian-plugin-release.yml@');
+    // Both of the reusable workflow's modes: a tag push from a local `npm run release`, and a dispatch that cuts the
+    // Release on CI.
+    expect(release).toContain('  push:\n    tags:');
+    expect(release).toContain('  workflow_dispatch:\n    inputs:\n      bump:');
+    expect(release).toContain(['bump: $', '{{ inputs.bump || \'\' }}'].join(''));
+    expect(release).toContain(['dry-run: $', '{{ inputs.dry-run == true }}'].join(''));
     expect(existsSync(join(workflows, 'attest-release-assets.yml'))).toBe(false);
+    const pkg = JSON.parse(readFileSync(join(targetDir, 'package.json'), 'utf-8')) as ParsedPackageJson;
+    expect(pkg.scripts['release']).toBe('jiti scripts/version.ts');
+    expect(pkg.scripts['release:ci']).toBe('jiti scripts/release-ci.ts');
+    expect(pkg.scripts['version']).toBeUndefined();
+    expect(readFileSync(join(targetDir, 'scripts/release-ci.ts'), 'utf-8')).toContain('@mnaoumov/obsidian-dev-toolkit/release-ci-cli');
+    rmSync(targetDir, { force: true, recursive: true });
+
+    copyTemplates(makeAnswers({ gitHubActions: 'ci-and-release', preset: 'standalone' }), targetDir, '1.0.0', null);
+    expect(existsSync(join(targetDir, 'scripts/release-ci.ts'))).toBe(false);
     rmSync(targetDir, { force: true, recursive: true });
 
     copyTemplates(makeAnswers({ gitHubActions: 'ci', preset: 'demo' }), targetDir, '1.0.0', null);
@@ -2894,9 +2913,9 @@ describe('copyTemplates', () => {
     expect(getToolkitWorkflowRef('13.2.0')).toBe('13.2.0');
     expect(getToolkitWorkflowRef('^13.2.0')).toBe('13.2.0');
     expect(getToolkitWorkflowRef('~14.0.0-beta.1')).toBe('14.0.0-beta.1');
-    expect(getToolkitWorkflowRef('latest')).toBe('14.0.0');
-    expect(getToolkitWorkflowRef('>=13.0.0 <15.0.0')).toBe('14.0.0');
-    expect(getToolkitWorkflowRef(undefined)).toBe('14.0.0');
+    expect(getToolkitWorkflowRef('latest')).toBe('15.1.0');
+    expect(getToolkitWorkflowRef('>=13.0.0 <15.0.0')).toBe('15.1.0');
+    expect(getToolkitWorkflowRef(undefined)).toBe('15.1.0');
   });
 
   // The badge is measured where the toolkit's CI workflow can measure it, and is the `coverage: 100%` claim elsewhere.

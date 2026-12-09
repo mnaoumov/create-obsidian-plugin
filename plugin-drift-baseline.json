@@ -109,7 +109,7 @@
     },
     "demo/layout/partial/CHANGELOG.md": {
       "pluginCount": 31,
-      "why": "Written by the release flow at the first `npm run version`, not by the scaffold. A generated project has no releases, and an empty changelog is not a smaller version of a real one."
+      "why": "Written by the release flow at the first `npm run release`, not by the scaffold. A generated project has no releases, and an empty changelog is not a smaller version of a real one."
     },
     "demo/layout/partial/images/screenshots/screenshot-desktop-1.png": {
       "pluginCount": 30,
@@ -201,7 +201,7 @@
     },
     "all-in-one/layout/partial/CHANGELOG.md": {
       "pluginCount": 31,
-      "why": "Written by the release flow at the first `npm run version`, not by the scaffold. A generated project has no releases, and an empty changelog is not a smaller version of a real one."
+      "why": "Written by the release flow at the first `npm run release`, not by the scaffold. A generated project has no releases, and an empty changelog is not a smaller version of a real one."
     },
     "all-in-one/layout/partial/images/screenshots/screenshot-desktop-1.png": {
       "pluginCount": 30,
