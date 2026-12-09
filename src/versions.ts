@@ -228,6 +228,46 @@ export const ADVISORY_OVERRIDES: Record<string, AdvisoryOverride> = {
   }
 };
 
+/** An `overrides` entry that points a package's peer edges at the project's own copy, with npm's `$<name>` shorthand. */
+export interface PeerOverride {
+  /** Command whose trimmed stdout is compared against `expect`, or `null` when no mechanical test exists. */
+  readonly check: null | string;
+  /** The value `check` is expected to print while the override is still required. */
+  readonly expect: null | string;
+  /** How to read the `check` result, and what would make the override droppable. */
+  readonly manualCheck: null | string;
+  /**
+   * The direct dependencies whose subtree carries the stale peer range, as in {@link AdvisoryOverride.requires}.
+   *
+   * The override is emitted only when the project also declares the overridden package itself, because `$<name>`
+   * names the project's own spec and npm refuses the shorthand for a package the project does not declare.
+   */
+  readonly requires: readonly string[];
+  /** The stale peer range, why no direct bump clears it, and why the project's own version is safe there. */
+  readonly why: string;
+}
+
+/**
+ * Overrides that make a nested package accept the project's own copy of a peer, keyed by the peer's name.
+ *
+ * Unlike {@link ADVISORY_OVERRIDES}, these clear no advisory: they clear the `npm warn ERESOLVE overriding peer
+ * dependency` lines that `npm ci` prints when a nested package peers on an older major than the project resolves.
+ * A framework project's `check:dependencies` fails on any `npm warn` from `npm ci --dry-run`, so each of those
+ * warnings is a red gate on a fresh project. The real plugins carry the same `$eslint` override.
+ *
+ * Yarn and pnpm do not warn about a peer range this way, and the `$<name>` shorthand means nothing to yarn, so these
+ * are not restated in `resolutions`.
+ */
+export const PEER_OVERRIDES: Record<string, PeerOverride> = {
+  eslint: {
+    check: 'node -e "const fs=require(\'node:fs\');const path=[\'node_modules/eslint-plugin-obsidianmd/node_modules/@microsoft/eslint-plugin-sdl/package.json\',\'node_modules/@microsoft/eslint-plugin-sdl/package.json\'].find((candidate)=>fs.existsSync(candidate));process.stdout.write(JSON.parse(fs.readFileSync(path,\'utf8\')).peerDependencies.eslint)"',
+    expect: '^9',
+    manualCheck: 'The check reads the eslint peer range of the @microsoft/eslint-plugin-sdl that eslint-plugin-obsidianmd reaches. When it admits the project\'s eslint major, check the eslint peer ranges of eslint-plugin-import and eslint-plugin-react in the same subtree too, and then the override and this entry can go.',
+    requires: ['@mnaoumov/obsidian-dev-toolkit', 'eslint-plugin-obsidianmd'],
+    why: 'eslint-plugin-obsidianmd 0.6.0 depends on eslint-plugin-import 2.32.0 and @microsoft/eslint-plugin-sdl 1.1.0, which brings eslint-plugin-react 7.37.3, and all three peer on eslint 9 at most, while the project resolves eslint 10. npm installs them anyway and prints an ERESOLVE warning per edge, which fails check:dependencies. No release of the three admits eslint 10, so the override points their peer edge at the project\'s own eslint. The shared ESLint config loads all three under eslint 10 in every real plugin, and the real plugins carry the same override.'
+  }
+};
+
 /** An advisory with no patched release, which the gate lets through and a framework project lists as an exception. */
 export interface UnpatchedAdvisory {
   /** The package with the advisory, how the project reaches it, and why nothing can clear it. */
@@ -388,6 +428,9 @@ export function buildOverrides(dependencies: readonly Dependency[]): Record<stri
     // Reason these cannot go in the pin table.
     overrides[packageName] = advisoryOverride.spec;
   }
+  for (const [packageName] of getPeerOverrides(dependencies)) {
+    overrides[packageName] = `$${packageName}`;
+  }
   return overrides;
 }
 
@@ -431,6 +474,16 @@ export function buildPinnedVersionsJson(dependencies: readonly Dependency[]): st
     };
   }
 
+  for (const [packageName, peerOverride] of getPeerOverrides(dependencies)) {
+    pins[packageName] = {
+      check: peerOverride.check,
+      expect: peerOverride.expect,
+      manualCheck: peerOverride.manualCheck,
+      section: 'overrides',
+      why: peerOverride.why
+    };
+  }
+
   const content = {
     comment: [
       'Release conditions for every exact-pinned version in package.json (dependencies, devDependencies and',
@@ -464,6 +517,9 @@ export function buildPinnedVersionsJson(dependencies: readonly Dependency[]): st
 export function buildResolutions(dependencies: readonly Dependency[]): Record<string, string> {
   const resolutions: Record<string, string> = {};
   for (const [packageName, spec] of Object.entries(buildOverrides(dependencies))) {
+    if (packageName in PEER_OVERRIDES) {
+      continue;
+    }
     resolutions[packageName] = spec.startsWith('$') ? PINNED_VERSIONS[spec.slice(1)]?.version ?? spec : spec;
   }
   return resolutions;
@@ -648,6 +704,12 @@ async function fetchPublishedVersions(packageName: string): Promise<null | strin
 function getAdvisoryOverrides(dependencies: readonly Dependency[]): [string, AdvisoryOverride][] {
   return Object.entries(ADVISORY_OVERRIDES)
     .filter(([, advisoryOverride]) => advisoryOverride.requires.some((packageName) => hasPackage(dependencies, packageName)))
+    .sort(([a], [b]) => a.localeCompare(b));
+}
+
+function getPeerOverrides(dependencies: readonly Dependency[]): [string, PeerOverride][] {
+  return Object.entries(PEER_OVERRIDES)
+    .filter(([packageName, peerOverride]) => hasPackage(dependencies, packageName) && peerOverride.requires.some((required) => hasPackage(dependencies, required)))
     .sort(([a], [b]) => a.localeCompare(b));
 }
 

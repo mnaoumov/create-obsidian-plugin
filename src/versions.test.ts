@@ -16,6 +16,7 @@ import {
   buildOverrides,
   buildPinnedVersionsJson,
   buildResolutions,
+  PEER_OVERRIDES,
   PINNED_VERSIONS,
   resolveVersions
 } from './versions.ts';
@@ -286,6 +287,27 @@ describe('buildOverrides', () => {
     expect(buildOverrides([new Dependency('obsidian-integration-testing')])['glob']).toBe('^15.0.0');
   });
 
+  // eslint-plugin-obsidianmd's nested plugins peer on eslint 9 while the project resolves 10, and every such edge is an
+  // `npm warn` that fails a framework project's `check:dependencies`.
+  it('points the linter plugins\' eslint peer at the project\'s own eslint wherever the toolkit or the answer reaches them', () => {
+    for (const dependency of ['@mnaoumov/obsidian-dev-toolkit', 'eslint-plugin-obsidianmd']) {
+      expect(buildOverrides([new Dependency('eslint'), new Dependency(dependency)])['eslint']).toBe('$eslint');
+    }
+  });
+
+  it('never writes the $eslint shorthand into a project that does not declare eslint', () => {
+    // The npm CLI refuses `$<name>` for a package the root does not declare, so the whole install would fail.
+    expect(buildOverrides([new Dependency('@mnaoumov/obsidian-dev-toolkit')])).not.toHaveProperty('eslint');
+    expect(buildOverrides([new Dependency('eslint')])).not.toHaveProperty('eslint');
+  });
+
+  it('records each peer override in pinned-versions.json and leaves it out of resolutions', () => {
+    const dependencies = [new Dependency('eslint'), new Dependency('eslint-plugin-obsidianmd')];
+    const parsed = JSON.parse(buildPinnedVersionsJson(dependencies)) as ParsedPinnedVersions;
+    expect(parsed.pins['eslint']).toMatchObject({ expect: PEER_OVERRIDES['eslint']?.expect, section: 'overrides' });
+    expect(buildResolutions(dependencies)).not.toHaveProperty('eslint');
+  });
+
   it('emits no dependency check exception for an advisory the project does not reach', () => {
     expect(buildDependencyCheckExceptionsJson([new Dependency('typescript')], new Date('2026-12-06'))).toBe('[]\n');
   });
@@ -308,7 +330,7 @@ describe('buildOverrides', () => {
     const resolutions = buildResolutions(dependencies);
     expect(resolutions['@codemirror/state']).toBe(PINNED_VERSIONS['@codemirror/state']?.version);
     expect(resolutions['deepmerge-ts']).toBe('^8.0.2');
-    expect(Object.keys(resolutions)).toEqual(Object.keys(buildOverrides(dependencies)));
+    expect(Object.keys(resolutions)).toEqual(Object.keys(buildOverrides(dependencies)).filter((packageName) => !(packageName in PEER_OVERRIDES)));
   });
 
   it('resolves npm\'s $-shorthand, which means nothing to yarn', () => {
