@@ -109,7 +109,7 @@ const TOOLKIT_PACKAGE_NAME = '@mnaoumov/obsidian-dev-toolkit';
 // Generation with no resolution pass (offline, or a rendering test). It is the first release of the toolkit major that
 // Generated projects install, so a fresh offline project starts on it; `check-plugin` reports a pin that differs
 // From the installed toolkit (from 13.1.0), and `update-workflow-pins` moves it.
-const FALLBACK_TOOLKIT_WORKFLOW_REF = '14.0.0';
+const FALLBACK_TOOLKIT_WORKFLOW_REF = '15.1.0';
 
 // An exact, `^` or `~` spec, the forms obsidian-dev-toolkit's `check-plugin` reads the installed version from.
 const TOOLKIT_SPEC_VERSION_REGEX = /^[\^~]?(?<version>\d+\.\d+\.\d+(?:-[\w.]+)?)$/;

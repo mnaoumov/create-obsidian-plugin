@@ -42,7 +42,7 @@ export class Demo extends FeatureOption {
       // Members exported more widely than anything imports them, so it needs no configuration here.
       .addScript('find-overexposed')
       .addScript('find-overexposed:fix')
-      .addScript('version')
+      .addScript('release', 'jiti scripts/version.ts')
       // The release preflight's checks, reachable before committing. typescript-dev-toolkit's `gate()` requires only
       // `build`, which this preset always registers, and skips every other check the project has no script for.
       .addScript('gate')
@@ -71,7 +71,7 @@ export class Demo extends FeatureOption {
     configureDemoVault(builder);
     configureDependencyCheck(builder);
 
-    // This attests the assets of a release `npm run version` published, and every plugin compared here ships it.
+    // This attests the assets of a release `npm run release` published, and every plugin compared here ships it.
     // `ci-and-release` publishes from a tag push with obsidian-dev-toolkit's release workflow instead, which attests
     // Its own assets.
     if (answers.gitHubActions !== 'ci-and-release') {

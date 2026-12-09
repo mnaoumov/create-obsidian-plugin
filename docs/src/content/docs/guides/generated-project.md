@@ -15,7 +15,7 @@ obsidian-my-tool/
   .github/
     FUNDING.yml                  # with a funding platform
     ISSUE_TEMPLATE/              # with the issue forms
-    workflows/                   # CI, release on tag push, and the yearly LICENSE bump
+    workflows/                   # CI, release (dispatched or on a tag push), and the yearly LICENSE bump
   .husky/                        # commit-msg and pre-commit hooks, with commit linting
   demo-vault/                    # the plugin's documentation, as a real vault
   scripts/                       # one small script per npm script
@@ -55,7 +55,8 @@ On the framework presets the scripts call [`@mnaoumov/obsidian-dev-toolkit`](htt
 | `npm run lint:md`, `npm run lint:md:fix` | Lint Markdown files |
 | `npm test`, `npm run test:watch`, `npm run test:coverage` | Run the unit tests once, on every change, or with coverage |
 | `npm run test:integration` | Run the integration suites a fresh machine can run: the demo-vault checks. `test:integration:desktop` and `test:integration:android` each run on their own, once a desktop Obsidian or an Android emulator is set up |
-| `npm run version` | Bump the version, update `manifest.json` and `versions.json`, and archive the demo vault into the release |
+| `npm run release` | Bump the version, update `manifest.json` and `versions.json`, and archive the demo vault into the release |
+| `npm run release:ci <bump>` | Framework presets with CI + Release only. Cut the release on CI instead: start the `Release` workflow with that bump, follow the run, and close the issues the release carries once it is green |
 | `npm run commit` | Commit with a guided Conventional Commits prompt |
 
 Which of them a project has follows the answers: a project with no spell checker has no `spellcheck`, and `npm run gate` skips the checks a project does not have.
@@ -70,7 +71,7 @@ The screenshot harness of the real plugins is left out, and `npm run test:integr
 
 On the framework presets, `demo-vault/` is the plugin's documentation: a real Obsidian vault whose notes explain each feature and demonstrate it with buttons run by [CodeScript Toolkit](https://github.com/mnaoumov/obsidian-codescript-toolkit). Start at `demo-vault/00 Start.md`.
 
-`npm run version` archives it into each `GitHub` release, with the freshly built plugin added, and the plugin's `Open demo vault` command downloads and opens that copy. Two suites check it: `npm run test:integration:no-app` reads the notes without launching Obsidian, and `npm run test:integration:demo-vault` clicks every button in a real one.
+`npm run release` archives it into each `GitHub` release, with the freshly built plugin added, and the plugin's `Open demo vault` command downloads and opens that copy. Two suites check it: `npm run test:integration:no-app` reads the notes without launching Obsidian, and `npm run test:integration:demo-vault` clicks every button in a real one.
 
 The Standalone preset has no release flow to archive the vault into, so it has no demo vault.
 

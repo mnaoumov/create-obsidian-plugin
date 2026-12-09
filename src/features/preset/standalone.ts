@@ -11,7 +11,7 @@ export class Standalone extends FeatureOption {
     builder
       .addScript('dev')
       .addScript('build')
-      .addScript('version')
+      .addScript('release', 'jiti scripts/version.ts')
       .addFiles([
         'scripts/build.ts',
         'scripts/dev.ts',

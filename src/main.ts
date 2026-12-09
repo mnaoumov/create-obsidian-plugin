@@ -742,7 +742,7 @@ Run without --yes to answer them again.`);
     return;
   }
 
-  // A project that has already released carries a `manifest.json` its own `npm run version` rewrote, so its
+  // A project that has already released carries a `manifest.json` its own `npm run release` rewrote, so its
   // Hash no longer matches the recorded one and the updater skips it -- the freshly looked-up
   // `minAppVersion` only ever reaches a manifest nobody has touched.
   const { minAppVersion, resolvedVersions } = await resolveExternalVersions(answers, overlay);

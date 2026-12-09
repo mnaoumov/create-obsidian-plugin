@@ -283,14 +283,14 @@ export function buildDependencyCheckExceptionsJson(dependencies: readonly Depend
 }
 
 // The same source `@mnaoumov/obsidian-dev-toolkit/version` reads when it stamps `minAppVersion` on a
-// Release, so the scaffold and the project's first `npm run version` agree on where the number comes from.
+// Release, so the scaffold and the project's first `npm run release` agree on where the number comes from.
 const DESKTOP_RELEASES_JSON_URL = 'https://raw.githubusercontent.com/obsidianmd/obsidian-releases/master/desktop-releases.json';
 /**
  * The `minAppVersion` used when the lookup below fails, which is the offline path.
  *
  * `1.13.0` is the lowest version the scaffolded code runs on: the `standalone` settings tab is built from
  * `getSettingDefinitions()` alone, which that release introduced. Claiming less would install the plugin where
- * its settings tab renders empty; claiming more would invent a number. The project's first `npm run version`
+ * its settings tab renders empty; claiming more would invent a number. The project's first `npm run release`
  * overwrites it with the real latest.
  */
 export const FALLBACK_MIN_APP_VERSION = '1.13.0';
