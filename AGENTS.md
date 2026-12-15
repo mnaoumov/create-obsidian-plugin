@@ -349,7 +349,7 @@ All actual logic lives in `scripts/`. Root config files (`eslint.config.mts`, `c
 
 The one exception is `standalone`'s `eslint.config.mts`, which inlines the whole config. That preset may not depend on anything from the ecosystem, so it has no shared config to wrap. The framework presets emit a one-line root `eslint.config.mts` that re-exports `scripts/eslint-config.ts`, and that file wraps `obsidian-dev-toolkit`'s `defineEslintConfigs` the way every real plugin does.
 
-`scripts/markdownlint-cli2-config.ts` splits the same way. The framework presets spread `obsidian-dev-toolkit`'s `obsidianMarkdownlintCli2Config` and turn `no-soft-break-in-paragraph` on, byte for byte what the real plugins carry; `standalone` inlines its rules and is the only preset that declares `markdownlint` and `markdownlint-rule-relative-links`.
+`scripts/markdownlint-cli2-config.ts` splits the same way. The framework presets spread `obsidian-dev-toolkit`'s `obsidianMarkdownlintCli2Config` and turn `no-soft-break-in-paragraph` on, as the real plugins do. One key differs from theirs: `plugin-readme-shape`, default-on from `obsidian-dev-toolkit` 15, takes `requiresSkeleton: false`. Its four-audience skeleton wants a hero picture, a feature tour with demo films and a docs site at `mnaoumov.dev/<repo>/`, which no fresh project of any author has, so every generated README failed its own `lint:md`. The demo-film markup is still checked once a film appears. `standalone` inlines its rules and is the only preset that declares `markdownlint` and `markdownlint-rule-relative-links`.
 
 **The shared config is much stricter than the inlined one.** It adds unicorn, perfectionist, `@stylistic`, import-x, eslint-comments and the two toolkits' own rules (`typescript-dev-toolkit/*`, `obsidian-dev-toolkit/*`), and the templates are written to pass it. A sample that is red under its own `npm run lint` means the project has not really adopted the config. Two things were structural:
 
@@ -416,8 +416,8 @@ override. The table is empty since `braces` GHSA-vfj7-8cjw-p6xm was withdrawn on
 dependency`: a nested package peering on an older major than the project resolves. `eslint-plugin-obsidianmd`'s
 `eslint-plugin-import`, `@microsoft/eslint-plugin-sdl` and `eslint-plugin-react` peer on `eslint` 9 at most, and the
 project has `eslint` 10, so every framework project's `check:dependencies` failed on the warnings. Each entry is
-emitted as npm's `$<name>` shorthand, which points those peer edges at the project's own spec, and only when the
-project declares that package itself, because npm refuses the shorthand otherwise. It is left out of `resolutions`,
+emitted as `npm`'s `$<name>` shorthand, which points those peer edges at the project's own spec, and only when the
+project declares that package itself, because `npm` refuses the shorthand otherwise. It is left out of `resolutions`,
 since `yarn` reads no `$<name>` and neither `yarn` nor `pnpm` warns this way. Each entry also writes a
 `pinned-versions.json` entry whose check reads the stale peer range, so the override retires once the range widens.
 The real plugins carry the same `"eslint": "$eslint"`.

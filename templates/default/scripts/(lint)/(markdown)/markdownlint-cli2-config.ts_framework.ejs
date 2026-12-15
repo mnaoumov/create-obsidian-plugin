@@ -9,6 +9,11 @@ export const config: MarkdownlintCli2ConfigurationSchema = {
     // Turned on here, against the shared default of off: every paragraph in this repo's markdown is one
     // physical line, and this is what stops hard wrapping from coming back. The key has to live inside
     // `config` - the spread above replaces the whole object, so a key beside it would be silently ignored.
-    'no-soft-break-in-paragraph': true
+    'no-soft-break-in-paragraph': true,
+    // The four-audience README skeleton is not required of a fresh project: it asks for a hero picture, a demo-film
+    // tour and a docs site the project has not got yet. The demo-film markup is still checked once a film is added.
+    'plugin-readme-shape': {
+      requiresSkeleton: false
+    }
   }
 };
