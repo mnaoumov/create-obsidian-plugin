@@ -39,6 +39,7 @@ export function createEslintConfig(tsconfigRootDir: string): Linter.Config[] {
       rules: {
         'typescript-dev-toolkit/no-child-process-shell': 'error',
         'typescript-dev-toolkit/no-keyword-identifiers': 'error',
+        'typescript-dev-toolkit/no-top-level-global': 'error',
         'typescript-dev-toolkit/no-undefined-return-type': 'error',
         'typescript-dev-toolkit/readonly-interface-members': 'error'
       }
