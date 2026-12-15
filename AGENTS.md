@@ -416,8 +416,8 @@ override. The table is empty since `braces` GHSA-vfj7-8cjw-p6xm was withdrawn on
 dependency`: a nested package peering on an older major than the project resolves. `eslint-plugin-obsidianmd`'s
 `eslint-plugin-import`, `@microsoft/eslint-plugin-sdl` and `eslint-plugin-react` peer on `eslint` 9 at most, and the
 project has `eslint` 10, so every framework project's `check:dependencies` failed on the warnings. Each entry is
-emitted as npm's `$<name>` shorthand, which points those peer edges at the project's own spec, and only when the
-project declares that package itself, because npm refuses the shorthand otherwise. It is left out of `resolutions`,
+emitted as `npm`'s `$<name>` shorthand, which points those peer edges at the project's own spec, and only when the
+project declares that package itself, because `npm` refuses the shorthand otherwise. It is left out of `resolutions`,
 since `yarn` reads no `$<name>` and neither `yarn` nor `pnpm` warns this way. Each entry also writes a
 `pinned-versions.json` entry whose check reads the stale peer range, so the override retires once the range widens.
 The real plugins carry the same `"eslint": "$eslint"`.

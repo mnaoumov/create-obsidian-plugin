@@ -391,6 +391,9 @@ export function copyTemplates(
     _overrides: Object.entries(buildOverrides(dependencies)).map(([packageName, spec]) => ({ packageName, spec })),
     _ownRepoLinkPattern: getOwnRepoLinkPattern(answers),
     _pinnedVersionsJson: buildPinnedVersionsJson(dependencies),
+    // The repository the README badges link, in `npm`'s form. `obsidian-dev-toolkit`'s `plugin-readme-shape` reads the
+    // `<owner>/<repo>` slug from it, so `lint:md` cannot check the README without it.
+    _repositoryUrl: `git+https://github.com/${answers.authorGitHubName}/obsidian-${answers.pluginId}.git`,
     _resolutions: Object.entries(buildResolutions(dependencies)).map(([packageName, spec]) => ({ packageName, spec })),
     _scripts: builder.scripts,
     _sentenceCaseBrands: builder.sentenceCaseBrands,
