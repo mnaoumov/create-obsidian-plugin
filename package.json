@@ -57,6 +57,7 @@
     "@microsoft/eslint-plugin-sdl": {
       "eslint-plugin-n": "^17.24.0"
     },
+    "css-select": "^7.0.0",
     "css-what": "^8.1.0",
     "eslint": "$eslint",
     "eslint-plugin-import": "npm:eslint-plugin-import-x@^4.17.1",
@@ -80,7 +81,7 @@
     "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
     "@eslint/js": "^10.0.1",
     "@mnaoumov/obsidian-dev-toolkit": "^15.5.0",
-    "@mnaoumov/typescript-dev-toolkit": "^15.1.0",
+    "@mnaoumov/typescript-dev-toolkit": "^15.7.0",
     "@resvg/resvg-js": "^2.6.2",
     "@stylistic/eslint-plugin": "^6.0.1",
     "@total-typescript/ts-reset": "^0.6.1",
@@ -92,7 +93,7 @@
     "better-typescript-lib": "^2.12.0",
     "cspell": "^10.7.0",
     "czg": "^1.14.1",
-    "dprint": "^0.66.1",
+    "dprint": "^0.67.2",
     "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
     "eslint-import-resolver-typescript": "^4.4.6",

@@ -40,6 +40,13 @@
       "manualCheck": "The check reads the eslint-plugin-n version @microsoft/eslint-plugin-sdl pins. When it is 17.22.0 or later the override and this entry can go.",
       "section": "overrides",
       "why": "Clears minimatch GHSA-c859-jr93-m5j4 (and GHSA-g3hv-75wg-m249): @microsoft/eslint-plugin-sdl 1.1.0, its newest release, exact-pins eslint-plugin-n 17.10.3, which depends on minimatch 9, and minimatch has no 9.x fix. eslint-plugin-n 17.24.0 is the same major and depends on no minimatch at all."
+    },
+    "css-select": {
+      "section": "overrides",
+      "why": "Clears the six domutils advisories of 2026-12-22 (GHSA-42h4-gpjh-8xhf, GHSA-5pwf-qwq7-cwxj, GHSA-67qx-9g9r-35qr, GHSA-f3vc-4w2g-4762, GHSA-pvqx-4ghw-x6gp, GHSA-qx47-vpjg-465w; domutils <=4.0.2, patched in 4.1.0). Reached only through the docs site: astro -> svgo -> css-select 6, which declares domutils ^3.2.2; css-select 7 declares domutils ^4. css-select 7 is an ES module only, which svgo 4 loads, and svgo passes its own adapter, so nothing calls the isTag that domutils 4 removed. A repository that holds cheerio (webdriverio) must not copy this as a domutils override: cheerio-select breaks on domutils 4.",
+      "check": "npm view svgo@latest dependencies.css-select",
+      "expect": "^6.0.0",
+      "manualCheck": "When the newest svgo declares css-select ^7 and astro takes that svgo, drop the override and this entry, and re-run `npm audit` and `npm run docs:build`."
     }
   }
 }
