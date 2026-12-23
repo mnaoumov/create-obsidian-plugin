@@ -99,9 +99,9 @@ describe('buildTemplate', () => {
     it('always includes base scripts', () => {
       const builder = buildTemplate(makeAnswers());
       const scripts = builder.scripts;
-      expect(scripts['dev']).toBe('jiti scripts/dev.ts');
-      expect(scripts['build']).toBe('jiti scripts/build.ts');
-      expect(scripts['release']).toBe('jiti scripts/version.ts');
+      expect(scripts['dev']).toBe('node scripts/dev.ts');
+      expect(scripts['build']).toBe('node scripts/build.ts');
+      expect(scripts['release']).toBe('node scripts/version.ts');
       expect(scripts['version']).toBeUndefined();
     });
 
@@ -109,7 +109,7 @@ describe('buildTemplate', () => {
       const builder = buildTemplate(makeAnswers());
       const depNames = builder.dependencies.map((d) => d.packageName);
       expect(depNames).toContain('typescript');
-      expect(depNames).toContain('jiti');
+      expect(depNames).not.toContain('jiti');
       expect(depNames).toContain('obsidian');
       expect(depNames).toContain('tslib');
       expect(depNames).toContain('@types/node');
@@ -181,8 +181,8 @@ describe('buildTemplate', () => {
   describe('eslint feature', () => {
     it('adds eslint scripts and files', () => {
       const builder = buildTemplate(makeAnswers({ linter: 'eslint' }));
-      expect(builder.scripts['lint']).toBe('jiti scripts/lint.ts');
-      expect(builder.scripts['lint:fix']).toBe('jiti scripts/lint-fix.ts');
+      expect(builder.scripts['lint']).toBe('node scripts/lint.ts');
+      expect(builder.scripts['lint:fix']).toBe('node scripts/lint-fix.ts');
       expect([...builder.templateFiles]).toContain('eslint.config.mts');
       expect([...builder.templateFiles]).toContain('scripts/lint.ts');
       expect([...builder.templateFiles]).toContain('scripts/lint-fix.ts');
@@ -219,8 +219,8 @@ describe('buildTemplate', () => {
 
     it('adds biome scripts and files', () => {
       const builder = buildTemplate(makeAnswers({ linter: 'biome' }));
-      expect(builder.scripts['lint']).toBe('jiti scripts/lint.ts');
-      expect(builder.scripts['lint:fix']).toBe('jiti scripts/lint-fix.ts');
+      expect(builder.scripts['lint']).toBe('node scripts/lint.ts');
+      expect(builder.scripts['lint:fix']).toBe('node scripts/lint-fix.ts');
       expect([...builder.templateFiles]).toContain('biome.jsonc');
       const depNames = builder.dependencies.map((d) => d.packageName);
       expect(depNames).toContain('@biomejs/biome');
@@ -236,16 +236,16 @@ describe('buildTemplate', () => {
   describe('formatter feature', () => {
     it('adds prettier scripts and files', () => {
       const builder = buildTemplate(makeAnswers({ formatter: 'prettier' }));
-      expect(builder.scripts['format']).toBe('jiti scripts/format.ts');
-      expect(builder.scripts['format:check']).toBe('jiti scripts/format-check.ts');
+      expect(builder.scripts['format']).toBe('node scripts/format.ts');
+      expect(builder.scripts['format:check']).toBe('node scripts/format-check.ts');
       expect([...builder.templateFiles]).toContain('scripts/format.ts');
       expect([...builder.templateFiles]).toContain('scripts/format-check.ts');
     });
 
     it('adds dprint scripts and files', () => {
       const builder = buildTemplate(makeAnswers({ formatter: 'dprint' }));
-      expect(builder.scripts['format']).toBe('jiti scripts/format.ts');
-      expect(builder.scripts['format:check']).toBe('jiti scripts/format-check.ts');
+      expect(builder.scripts['format']).toBe('node scripts/format.ts');
+      expect(builder.scripts['format:check']).toBe('node scripts/format-check.ts');
       const depNames = builder.dependencies.map((d) => d.packageName);
       expect(depNames).toContain('dprint');
       expect(depNames).not.toContain('prettier');
@@ -253,8 +253,8 @@ describe('buildTemplate', () => {
 
     it('adds biome formatter scripts and files', () => {
       const builder = buildTemplate(makeAnswers({ formatter: 'biome' }));
-      expect(builder.scripts['format']).toBe('jiti scripts/format.ts');
-      expect(builder.scripts['format:check']).toBe('jiti scripts/format-check.ts');
+      expect(builder.scripts['format']).toBe('node scripts/format.ts');
+      expect(builder.scripts['format:check']).toBe('node scripts/format-check.ts');
       expect([...builder.templateFiles]).toContain('biome.jsonc');
       const depNames = builder.dependencies.map((d) => d.packageName);
       expect(depNames).toContain('@biomejs/biome');
@@ -264,15 +264,15 @@ describe('buildTemplate', () => {
   describe('test runner feature', () => {
     it('adds vitest scripts including test:watch', () => {
       const builder = buildTemplate(makeAnswers({ testRunner: 'vitest' }));
-      expect(builder.scripts['test']).toBe('jiti scripts/test.ts');
-      expect(builder.scripts['test:watch']).toBe('jiti scripts/test-watch.ts');
+      expect(builder.scripts['test']).toBe('node scripts/test.ts');
+      expect(builder.scripts['test:watch']).toBe('node scripts/test-watch.ts');
       expect([...builder.templateFiles]).toContain('scripts/test-watch.ts');
     });
 
     it('adds jest scripts with test:watch', () => {
       const builder = buildTemplate(makeAnswers({ testRunner: 'jest' }));
-      expect(builder.scripts['test']).toBe('jiti scripts/test.ts');
-      expect(builder.scripts['test:watch']).toBe('jiti scripts/test-watch.ts');
+      expect(builder.scripts['test']).toBe('node scripts/test.ts');
+      expect(builder.scripts['test:watch']).toBe('node scripts/test-watch.ts');
     });
 
     it('does not add test scripts when none', () => {
@@ -301,7 +301,7 @@ describe('buildTemplate', () => {
   describe('e2e test runner feature', () => {
     it('adds test:e2e script for wdio-obsidian', () => {
       const builder = buildTemplate(makeAnswers({ e2eTestRunner: 'wdio-obsidian', preset: 'standalone' }));
-      expect(builder.scripts['test:e2e']).toBe('jiti scripts/test-e2e.ts');
+      expect(builder.scripts['test:e2e']).toBe('node scripts/test-e2e.ts');
       expect([...builder.templateFiles]).toContain('wdio.conf.ts');
       // The framework presets' config imports obsidian-dev-toolkit's ESM build, so it is an `.mts` file.
       expect([...buildTemplate(makeAnswers({ e2eTestRunner: 'wdio-obsidian', preset: 'all-in-one' })).templateFiles]).toContain('wdio.conf.mts');
@@ -309,7 +309,7 @@ describe('buildTemplate', () => {
 
     it('adds test:e2e script for obsidian-test', () => {
       const builder = buildTemplate(makeAnswers({ e2eTestRunner: 'obsidian-test' }));
-      expect(builder.scripts['test:e2e']).toBe('jiti scripts/test-e2e.ts');
+      expect(builder.scripts['test:e2e']).toBe('node scripts/test-e2e.ts');
     });
   });
 
@@ -663,7 +663,7 @@ describe('buildTemplate', () => {
     it('emits the branch gate on both toolkit presets and not on standalone', () => {
       for (const preset of ['all-in-one', 'demo']) {
         const builder = buildTemplate(makeAnswers({ preset }));
-        expect(builder.scripts['gate'], preset).toBe('jiti scripts/gate.ts');
+        expect(builder.scripts['gate'], preset).toBe('node scripts/gate.ts');
         expect([...builder.templateFiles], preset).toContain('scripts/gate.ts');
       }
 
@@ -687,7 +687,7 @@ describe('buildTemplate', () => {
         for (const overrides of noneAnswers) {
           const builder = buildTemplate(makeAnswers({ preset, ...overrides }));
           const label = `${preset} ${JSON.stringify(overrides)}`;
-          expect(builder.scripts['gate'], label).toBe('jiti scripts/gate.ts');
+          expect(builder.scripts['gate'], label).toBe('node scripts/gate.ts');
           expect([...builder.templateFiles], label).toContain('scripts/gate.ts');
         }
       }
@@ -798,8 +798,8 @@ describe('buildTemplate', () => {
   describe('markdownLinter feature', () => {
     it('adds markdownlint scripts and files', () => {
       const builder = buildTemplate(makeAnswers({ markdownLinter: 'markdownlint' }));
-      expect(builder.scripts['lint:md']).toBe('jiti scripts/lint-md.ts');
-      expect(builder.scripts['lint:md:fix']).toBe('jiti scripts/lint-md-fix.ts');
+      expect(builder.scripts['lint:md']).toBe('node scripts/lint-md.ts');
+      expect(builder.scripts['lint:md:fix']).toBe('node scripts/lint-md-fix.ts');
       // `markdownlint-cli2` discovers no config named `.mts`; the `.mjs` wrapper plus a `scripts/` config
       // Is the shape both it and the toolkit runner read.
       expect([...builder.templateFiles]).toContain('.markdownlint-cli2.mjs');
@@ -836,7 +836,7 @@ describe('buildTemplate', () => {
   describe('spellChecker feature', () => {
     it('adds cspell script and files', () => {
       const builder = buildTemplate(makeAnswers({ spellChecker: 'cspell' }));
-      expect(builder.scripts['spellcheck']).toBe('jiti scripts/spellcheck.ts');
+      expect(builder.scripts['spellcheck']).toBe('node scripts/spellcheck.ts');
       expect([...builder.templateFiles]).toContain('cspell.json');
       expect([...builder.templateFiles]).toContain('scripts/spellcheck.ts');
     });
@@ -1263,7 +1263,7 @@ describe('buildTemplate', () => {
   });
 
   describe('all scripts use default convention', () => {
-    it('every script follows jiti scripts/{name}.ts pattern', () => {
+    it('every script follows node scripts/{name}.ts pattern', () => {
       const configs: Partial<Answers>[] = [
         {},
         { e2eTestRunner: 'wdio-obsidian', testRunner: 'vitest' },
@@ -1276,7 +1276,7 @@ describe('buildTemplate', () => {
           // The one exception: `release` runs `scripts/version.ts`, as in every real plugin, which renamed the script
           // And kept the file.
           const expectedScriptName = name === 'release' ? 'version' : name.replaceAll(':', '-');
-          expect(command, `Script "${name}" should follow convention`).toBe(`jiti scripts/${expectedScriptName}.ts`);
+          expect(command, `Script "${name}" should follow convention`).toBe(`node scripts/${expectedScriptName}.ts`);
         }
       }
     });
@@ -1299,6 +1299,10 @@ describe('copyTemplates', () => {
     readonly allowScripts?: Record<string, boolean>;
     readonly devDependencies?: Record<string, string>;
     readonly scripts: Record<string, string>;
+  }
+
+  interface ParsedDevEnginesPackageJson {
+    readonly devEngines?: unknown;
   }
 
   interface ParcelResolverConfig {
@@ -1389,10 +1393,10 @@ describe('copyTemplates', () => {
       expect(readme).not.toContain('npm run check');
       expect(contributing).not.toContain('npm run check');
     } else {
-      expect(pkg.scripts['check']).toBe('jiti scripts/check.ts');
+      expect(pkg.scripts['check']).toBe('node scripts/check.ts');
       expect(readFileSync(join(targetDir, 'scripts/check.ts'), 'utf-8')).toContain('await execFromRoot(\'check-plugin --scanner\')');
       expect(pkg.devDependencies).toHaveProperty('@mnaoumov/obsidian-dev-toolkit');
-      expect(pkg.scripts['check:reproducible']).toBe('jiti scripts/check-reproducible.ts');
+      expect(pkg.scripts['check:reproducible']).toBe('node scripts/check-reproducible.ts');
       expect(readFileSync(join(targetDir, 'scripts/check-reproducible.ts'), 'utf-8')).toContain('assertObsidianPluginReproducibleBuild(');
       expect(contributing).toContain('npm run check:reproducible');
       expect(readme).toContain('npm run check');
@@ -1411,7 +1415,7 @@ describe('copyTemplates', () => {
       return;
     }
 
-    expect(pkg.scripts['check:dependencies']).toBe('jiti scripts/check-dependencies.ts');
+    expect(pkg.scripts['check:dependencies']).toBe('node scripts/check-dependencies.ts');
     expect(readFileSync(join(targetDir, 'scripts/check-dependencies.ts'), 'utf-8')).toContain('await wrapCliTask(() => assertCleanDependencies());');
     expect(Object.keys(pkg.allowScripts ?? {})).toEqual([...DENIED_INSTALL_SCRIPTS.keys()].sort((a, b) => a.localeCompare(b)));
     expect(Object.values(pkg.allowScripts ?? {}).every((isAllowed) => !isAllowed)).toBe(true);
@@ -1597,7 +1601,7 @@ describe('copyTemplates', () => {
   it('adds the commit script only when commit linting is on', () => {
     copyTemplates(makeAnswers({ commitLinting: 'conventional-commits' }), targetDir, '1.0.0', null);
     const withLinting = JSON.parse(readFileSync(join(targetDir, 'package.json'), 'utf-8')) as ParsedPackageJson;
-    expect(withLinting.scripts['commit']).toBe('jiti scripts/commit.ts');
+    expect(withLinting.scripts['commit']).toBe('node scripts/commit.ts');
     expect(existsSync(join(targetDir, 'scripts', 'commit.ts'))).toBe(true);
 
     rmSync(targetDir, { force: true, recursive: true });
@@ -2158,20 +2162,20 @@ describe('copyTemplates', () => {
   it('renders EJS templates in package.json scripts', () => {
     copyTemplates(makeAnswers({ linter: 'eslint' }), targetDir, '1.0.0', null);
     const pkg = JSON.parse(readFileSync(join(targetDir, 'package.json'), 'utf-8')) as ParsedPackageJson;
-    expect(pkg.scripts['lint']).toBe('jiti scripts/lint.ts');
-    expect(pkg.scripts['lint:fix']).toBe('jiti scripts/lint-fix.ts');
+    expect(pkg.scripts['lint']).toBe('node scripts/lint.ts');
+    expect(pkg.scripts['lint:fix']).toBe('node scripts/lint-fix.ts');
   });
 
   it('creates eslint config when eslint is selected', () => {
     copyTemplates(makeAnswers({ linter: 'eslint' }), targetDir, '1.0.0', null);
-    expect(existsSync(join(targetDir, 'eslint.config.mts'))).toBe(true);
+    expect(existsSync(join(targetDir, 'eslint.config.mjs'))).toBe(true);
     expect(existsSync(join(targetDir, 'scripts/lint.ts'))).toBe(true);
     expect(existsSync(join(targetDir, 'scripts/lint-fix.ts'))).toBe(true);
   });
 
   it('does not create eslint config when eslint is not selected', () => {
     copyTemplates(makeAnswers({ linter: 'none' }), targetDir, '1.0.0', null);
-    expect(existsSync(join(targetDir, 'eslint.config.mts'))).toBe(false);
+    expect(existsSync(join(targetDir, 'eslint.config.mjs'))).toBe(false);
     expect(existsSync(join(targetDir, 'scripts/lint.ts'))).toBe(false);
   });
 
@@ -2876,8 +2880,8 @@ describe('copyTemplates', () => {
     expect(release).toContain(['dry-run: $', '{{ inputs.dry-run == true }}'].join(''));
     expect(existsSync(join(workflows, 'attest-release-assets.yml'))).toBe(false);
     const pkg = JSON.parse(readFileSync(join(targetDir, 'package.json'), 'utf-8')) as ParsedPackageJson;
-    expect(pkg.scripts['release']).toBe('jiti scripts/version.ts');
-    expect(pkg.scripts['release:ci']).toBe('jiti scripts/release-ci.ts');
+    expect(pkg.scripts['release']).toBe('node scripts/version.ts');
+    expect(pkg.scripts['release:ci']).toBe('node scripts/release-ci.ts');
     expect(pkg.scripts['version']).toBeUndefined();
     expect(readFileSync(join(targetDir, 'scripts/release-ci.ts'), 'utf-8')).toContain('@mnaoumov/obsidian-dev-toolkit/release-ci-cli');
     rmSync(targetDir, { force: true, recursive: true });
@@ -2930,7 +2934,7 @@ describe('copyTemplates', () => {
     expect(readFileSync(join(targetDir, 'README.md'), 'utf-8')).toContain('/badges/coverage.svg)');
     // The gate runs `test:coverage` in place of `test`, and that run writes the report the badge is drawn from.
     const pkg = JSON.parse(readFileSync(join(targetDir, 'package.json'), 'utf-8')) as ParsedPackageJson;
-    expect(pkg.scripts['test:coverage']).toBe('jiti scripts/test-coverage.ts');
+    expect(pkg.scripts['test:coverage']).toBe('node scripts/test-coverage.ts');
     expect(readFileSync(join(targetDir, 'scripts/test-coverage.ts'), 'utf-8')).toContain('test-runners/jest');
     rmSync(targetDir, { force: true, recursive: true });
 
@@ -3208,7 +3212,7 @@ describe('copyTemplates', () => {
   it('puts e2e in the tsconfig include and the ESLint file list on the standalone preset', () => {
     copyTemplates(makeAnswers({ e2eTestRunner: 'wdio-obsidian', linter: 'eslint', preset: 'standalone' }), targetDir, '1.0.0', null);
     expect(readFileSync(join(targetDir, 'tsconfig.json'), 'utf-8')).toContain('e2e/**/*.ts');
-    expect(readFileSync(join(targetDir, 'eslint.config.mts'), 'utf-8')).toContain('e2e/**/*.ts');
+    expect(readFileSync(join(targetDir, 'eslint.config.mjs'), 'utf-8')).toContain('e2e/**/*.ts');
   });
 
   // On a framework preset the ESLint file list lives in `scripts/eslint-config.ts`, which the root
@@ -3225,7 +3229,7 @@ describe('copyTemplates', () => {
     // The entry, not the substring: both templates carry a comment naming `e2e/` and explaining why the
     // Two lists must agree.
     expect(readFileSync(join(targetDir, 'tsconfig.json'), 'utf-8')).not.toContain('"./e2e/**/*.ts"');
-    expect(readFileSync(join(targetDir, 'eslint.config.mts'), 'utf-8')).not.toContain('\'e2e/**/*.ts\'');
+    expect(readFileSync(join(targetDir, 'eslint.config.mjs'), 'utf-8')).not.toContain('\'e2e/**/*.ts\'');
   });
 
   it('names neither list an e2e directory that was not emitted, on the all-in-one preset', () => {
@@ -3274,9 +3278,21 @@ describe('copyTemplates', () => {
   it('inlines the whole config on the standalone preset, which depends on nothing from the ecosystem', () => {
     copyTemplates(makeAnswers({ linter: 'eslint', preset: 'standalone' }), targetDir, '1.0.0', null);
     expect(existsSync(join(targetDir, 'scripts/eslint-config.ts'))).toBe(false);
-    const config = readFileSync(join(targetDir, 'eslint.config.mts'), 'utf-8');
+    expect(existsSync(join(targetDir, 'eslint.config.mts'))).toBe(false);
+    const config = readFileSync(join(targetDir, 'eslint.config.mjs'), 'utf-8');
     expect(config).toContain('from \'typescript-eslint\'');
     expect(config).not.toContain('from \'@mnaoumov/');
+  });
+
+  // Every script and config loader runs on plain `node`, which strips types without a flag from 24.12.0 on, so `npm`
+  // Refuses an older one rather than letting a script die on a syntax error.
+  it.each(['all-in-one', 'demo', 'docs-showcase', 'standalone'] as const)('requires a Node that runs TypeScript itself, and never jiti, on the %s preset', (preset) => {
+    const answers = makeAnswers({ bundler: 'rollup', formatter: 'prettier', linter: 'eslint', markdownLinter: 'markdownlint', preset, styling: 'postcss', uiFramework: 'react' });
+    copyTemplates(answers, targetDir, '1.0.0', null);
+    const packageJson = JSON.parse(readFileSync(join(targetDir, 'package.json'), 'utf-8')) as ParsedDevEnginesPackageJson;
+    expect(packageJson.devEngines).toStrictEqual({ runtime: { name: 'node', onFail: 'error', version: '>=24.12.0' } });
+    const files = readdirSync(targetDir, { encoding: 'utf-8', recursive: true }).filter((file) => /\.(?:[cm]?[jt]s|json)$/.test(file) && !file.startsWith('demo-vault'));
+    expect(files.filter((file) => readFileSync(join(targetDir, file), 'utf-8').includes('jiti'))).toStrictEqual([]);
   });
 
   // The per-plugin brands are the whole of what a real plugin's wrapper overrides, so they have to

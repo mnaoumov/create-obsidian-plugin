@@ -32,7 +32,7 @@ The generator's runtime must NOT depend on `obsidian`, `obsidian-typings` or the
 - **All-in-one/demo presets**: thin wrapper scripts that call the matching toolkit module — `@mnaoumov/obsidian-dev-toolkit/bundlers/esbuild`, `.../linters/eslint`, `.../version`, `@mnaoumov/typescript-dev-toolkit/test-runners/vitest`, `.../gate`, and so on, each wrapped in `typescript-dev-toolkit`'s `wrapCliTask`. The plugin code imports `@mnaoumov/obsidian-lib` (and `@mnaoumov/typescript-lib` where it needs a generic helper). Updates propagate via `npm update`. Every command has its own module.
 - **Standalone preset**: fully inlined self-contained scripts with no `@mnaoumov` package dependency.
 
-The `ESLint` *config* follows the same split. The framework presets wrap `defineEslintConfigs` in `scripts/eslint-config.ts`, and `standalone` inlines its config in the root `eslint.config.mts`. See "Root configs are thin wrappers".
+The `ESLint` *config* follows the same split. The framework presets wrap `defineEslintConfigs` in `scripts/eslint-config.ts`, and `standalone` inlines its config in the root `eslint.config.mjs`. See "Root configs are thin wrappers".
 
 **Four scripts are the documented exceptions: they split on the TOOL first, not the preset.**
 
@@ -345,9 +345,9 @@ config files and scripts, rather than treating this binding check as an equivale
 
 The generator registers `typescript-dev-toolkit/no-keyword-identifiers` from the generic toolkit in that local config. Owned bindings use the `$`-prefixed spelling while import names and property keys keep their contracts. The docs showcase's upstream code blocks remain verbatim under the existing template exclusion; its hand-written host follows the rule in both `host/` and the synchronized `files/` copy.
 
-All actual logic lives in `scripts/`. Root config files (`eslint.config.mts`, `commitlint.config.ts`, `vitest.config.ts`) are minimal re-exports from `scripts/`. Root `package.json` scripts all use `jiti scripts/*.ts`.
+All actual logic lives in `scripts/`. Root config files (`eslint.config.mts`, `commitlint.config.ts`, `vitest.config.ts`) are minimal re-exports from `scripts/`. Root `package.json` scripts all use `node scripts/*.ts`, here and in every generated project: Node 24.12 or newer strips the types itself, and `devEngines.runtime` makes `npm` refuse an older one. So whatever a script runs, the `src/` files it imports included, uses erasable syntax only: no `enum`, parameter property or value `namespace`. A root `.mjs` or `.cjs` loader imports or requires its `scripts/*.ts` directly.
 
-The one exception is `standalone`'s `eslint.config.mts`, which inlines the whole config. That preset may not depend on anything from the ecosystem, so it has no shared config to wrap. The framework presets emit a one-line root `eslint.config.mts` that re-exports `scripts/eslint-config.ts`, and that file wraps `obsidian-dev-toolkit`'s `defineEslintConfigs` the way every real plugin does.
+The one exception is `standalone`'s `eslint.config.mjs`, which inlines the whole config. It is plain JavaScript because `ESLint` loads a TypeScript config through `jiti` unless an unstable flag is set, and an editor sets no flag; the framework presets' `.mts` is loaded by the toolkit's lint, which sets it. That preset may not depend on anything from the ecosystem, so it has no shared config to wrap. The framework presets emit a one-line root `eslint.config.mts` that re-exports `scripts/eslint-config.ts`, and that file wraps `obsidian-dev-toolkit`'s `defineEslintConfigs` the way every real plugin does.
 
 `scripts/markdownlint-cli2-config.ts` splits the same way. The framework presets spread `obsidian-dev-toolkit`'s `obsidianMarkdownlintCli2Config` and turn `no-soft-break-in-paragraph` on, as the real plugins do. One key differs from theirs: `plugin-readme-shape`, default-on from `obsidian-dev-toolkit` 15, takes `requiresSkeleton: false`. Its four-audience skeleton wants a hero picture, a feature tour with demo films and a docs site at `mnaoumov.dev/<repo>/`, which no fresh project of any author has, so every generated README failed its own `lint:md`. The demo-film markup is still checked once a film appears. `standalone` inlines its rules and is the only preset that declares `markdownlint` and `markdownlint-rule-relative-links`.
 
@@ -368,7 +368,7 @@ Two options come before adding a section: change the code so that neither config
 
 ### addScript single-arg convention
 
-`addScript(name)` defaults to `jiti scripts/{name.replaceAll(':', '-')}.ts`. Each `npm` script maps 1:1 to a script file. Only pass a second arg for non-standard commands.
+`addScript(name)` defaults to `node scripts/{name.replaceAll(':', '-')}.ts`. Each `npm` script maps 1:1 to a script file. Only pass a second arg for non-standard commands.
 
 ### Dependency versions are resolved at generation time
 
@@ -760,7 +760,7 @@ plugin's own saved id matches itself.
 
 Typed `ESLint` rules need every file `ESLint` reaches to be in the tsconfig `include`, so the `ESLint` file
 list, the emitted `tsconfig.json`'s `include`, and the set of files actually written have to say the
-same thing. The `ESLint` file list is `typeScriptFiles` in `standalone`'s inlined `eslint.config.mts`, and
+same thing. The `ESLint` file list is `typeScriptFiles` in `standalone`'s inlined `eslint.config.mjs`, and
 on the framework presets it is `obsidian-dev-toolkit`'s own context, which `scripts/eslint-config.ts` widens through
 `editContext` — the root wrappers for `jest`, `vite` and `webpack`, and `e2e/`. `e2e/` was in neither list while
 `obsidianmd.configs.recommended` still linted it, which is the whole of "You have used a rule which
@@ -811,7 +811,7 @@ copy `esbuild-postcss` bundles is v3, whose search places stop at `postcss.confi
 matched nothing — and finding nothing is not an error there, it just runs with no plugins — so on
 `standalone` + `esbuild` neither `autoprefixer` nor `Tailwind` had ever run, with the build green
 throughout. `.cjs` is the one name every version of the loader, plus `parcel`, `vite`, `webpack` and `rollup`,
-agree on; it still loads the real config from `scripts/postcss.config.ts` through `jiti`.
+agree on; it still loads the real config from `scripts/postcss.config.ts`, with a plain `require`.
 
 `Tailwind` is configured for **4**, which is what gets installed: the `PostCSS` plugin is
 `@tailwindcss/postcss`, the stylesheet says `@import "tailwindcss"` rather than the three `@tailwind`

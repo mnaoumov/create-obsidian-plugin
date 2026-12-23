@@ -234,7 +234,6 @@ export function buildTemplate(givenAnswers: Answers, overlay: null | Overlay = n
   builder
     .addFiles(BASE_TEMPLATE_FILES)
     .addPackage('@types/node')
-    .addPackage('jiti')
     .addPackage('obsidian')
     .addPackage('tslib')
     .addDepcheckIgnore('tslib', 'never imported by name: `importHelpers: true` in `tsconfig.json` makes the compiled output import it.')

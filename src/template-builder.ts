@@ -309,7 +309,7 @@ export class TemplateBuilder {
   public addScript(name: string, command?: string): this {
     if (!command) {
       const scriptName = name.replaceAll(':', '-');
-      command = `jiti scripts/${scriptName}.ts`;
+      command = `node scripts/${scriptName}.ts`;
     }
     this._scripts[name] = command;
     return this;

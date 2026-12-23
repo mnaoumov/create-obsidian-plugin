@@ -294,19 +294,19 @@ describe('checkRenderedProject', () => {
   });
 
   it('flags a package.json script whose file was not emitted', () => {
-    put('package.json', JSON.stringify({ scripts: { build: 'jiti scripts/build.ts' } }));
+    put('package.json', JSON.stringify({ scripts: { build: 'node scripts/build.ts' } }));
     expect(kindsFor('scripts/build.ts')).toContain('script-file-missing');
   });
 
   it('accepts a package.json script whose file was emitted', () => {
-    put('package.json', JSON.stringify({ scripts: { build: 'jiti scripts/build.ts' } }));
+    put('package.json', JSON.stringify({ scripts: { build: 'node scripts/build.ts' } }));
     put('scripts/build.ts', 'export const build = 1;\n');
     expect(kindsFor('scripts/build.ts')).toEqual([]);
   });
 
   it('flags an emitted script that disagrees with the plan', () => {
-    put('package.json', JSON.stringify({ scripts: { build: 'jiti scripts/wrong.ts' } }));
-    expect(detailFor('package.json scripts.build')).toContain('jiti scripts/build.ts');
+    put('package.json', JSON.stringify({ scripts: { build: 'node scripts/wrong.ts' } }));
+    expect(detailFor('package.json scripts.build')).toContain('node scripts/build.ts');
   });
 });
 

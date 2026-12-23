@@ -35,7 +35,9 @@ obsidian-my-tool/
   versions.json
 ```
 
-Beside them sit the configuration files of the tools you chose: `tsconfig.json`, `eslint.config.mts`, `dprint.json`, `cspell.json`, `.markdownlint-cli2.mjs`, `vitest.config.ts`, `commitlint.config.ts`, `.nano-staged.mjs` and so on. Each root config is a thin wrapper; the logic it needs lives in `scripts/`.
+Beside them sit the configuration files of the tools you chose: `tsconfig.json`, `eslint.config.mts` (`eslint.config.mjs` on the Standalone preset), `dprint.json`, `cspell.json`, `.markdownlint-cli2.mjs`, `vitest.config.ts`, `commitlint.config.ts`, `.nano-staged.mjs` and so on. Each root config is a thin wrapper; the logic it needs lives in `scripts/`.
+
+The scripts are TypeScript files that Node runs directly, so developing the plugin needs Node 24.12 or newer. `package.json` states it as `devEngines.runtime`, and `npm` refuses an older version.
 
 On the framework presets the scripts call [`@mnaoumov/obsidian-dev-toolkit`](https://github.com/mnaoumov/obsidian-dev-toolkit) and [`@mnaoumov/typescript-dev-toolkit`](https://github.com/mnaoumov/typescript-dev-toolkit), and the plugin code builds on [`@mnaoumov/obsidian-lib`](https://mnaoumov.dev/obsidian-lib/). So `npm update` brings improvements to the build, lint, test and release steps without regenerating anything. The workflows under `.github/workflows/` call the toolkit's reusable workflows pinned at the toolkit version `package.json` installs. When `npm update` moves the toolkit, run `npx update-workflow-pins` to move the pins with it; `npm run check` reports a pin left behind. The Standalone preset inlines every script instead and depends on no `@mnaoumov` package.
 

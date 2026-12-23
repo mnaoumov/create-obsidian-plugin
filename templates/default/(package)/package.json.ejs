@@ -30,6 +30,13 @@
     <%- JSON.stringify(dep.packageName) %>: <%- JSON.stringify(dep.version) %><%= i < _dependencies.length - 1 ? ',' : '' %>
 <% }); -%>
   },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": ">=24.12.0",
+      "onFail": "error"
+    }
+  },
   "allowScripts": {
 <% _allowScripts.forEach((entry, i) => { -%>
     <%- JSON.stringify(entry.packageName) %>: <%- JSON.stringify(entry.isAllowed) %><%= i < _allowScripts.length - 1 ? ',' : '' %>

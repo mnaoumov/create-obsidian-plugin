@@ -28,7 +28,7 @@ interface PackageLockJson {
 const versionUpdateType = process.argv[2];
 
 if (!versionUpdateType) {
-  throw new Error('Usage: jiti scripts/version.ts <major|minor|patch|beta|x.y.z>');
+  throw new Error('Usage: node scripts/version.ts <major|minor|patch|beta|x.y.z>');
 }
 
 validate(versionUpdateType);

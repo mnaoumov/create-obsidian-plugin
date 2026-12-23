@@ -109,7 +109,7 @@ export interface TemplateUsage {
 const EJS_SUFFIX = '.ejs';
 
 /** The `addScript` default command shape, whose tail is the `scripts/<name>.ts` the script needs. */
-const JITI_SCRIPT_PREFIX = 'jiti scripts/';
+const NODE_SCRIPT_PREFIX = 'node scripts/';
 
 /**
  * Matches `<%- render(...) %>` and the `${render(...)}` a `sortImports` template literal holds, so
@@ -437,7 +437,7 @@ function checkRenderSites(usage: TemplateUsage, inventory: TemplateInventory): P
 /**
  * Checks that every script following the `addScript` convention has its file registered.
  *
- * `addScript(name)` defaults the command to `jiti scripts/<name>.ts` without registering that file, so a
+ * `addScript(name)` defaults the command to `node scripts/<name>.ts` without registering that file, so a
  * script and its file are two separate declarations that can drift apart -- and the result is a
  * `package.json` entry pointing at a path the generated project does not contain.
  */
@@ -447,10 +447,10 @@ function checkScriptFiles(scripts: Readonly<Record<string, string>>, files: Read
   for (const [name, command] of Object.entries(scripts)) {
     // Prefix and suffix tests rather than a regex: this runs per script per case, and a regex here cost
     // More than every other check in this function put together.
-    if (!command.startsWith(JITI_SCRIPT_PREFIX) || !command.endsWith('.ts')) {
+    if (!command.startsWith(NODE_SCRIPT_PREFIX) || !command.endsWith('.ts')) {
       continue;
     }
-    const scriptPath = command.slice(JITI_SCRIPT_PREFIX.length - 'scripts/'.length);
+    const scriptPath = command.slice(NODE_SCRIPT_PREFIX.length - 'scripts/'.length);
     if (!files.has(scriptPath)) {
       violations.push({
         detail: `Script "${name}" runs "${command}", but "${scriptPath}" is not a registered file.`,
