@@ -417,7 +417,10 @@ re-measure it. The gate's `audit` step fails only at `high`, so it reads `npm au
 advisory listed in `UNPATCHED_ADVISORIES` (`src/versions.ts`), one with no patched release, by its GHSA id rather
 than by the package count: `npm` marks every package between the advisory and the project `high` too, so one
 advisory reads as seven. Any other `high` still fails. When a patched release ships, the entry moves to an
-override. The table is empty since `braces` GHSA-vfj7-8cjw-p6xm was withdrawn on 2026-10-23.
+override. The table holds the six
+`domutils` 3 advisories of 2026-12-22: `cheerio-select` 2.1.0 calls an `isTag` that `domutils` 4 removed, so forcing 4 breaks
+`cheerio` on every framework preset. A `standalone` project reaches them only through `rollup-plugin-postcss`, and there
+forcing `css-select` 7 clears them, because `svgo` passes it an adapter of its own.
 
 `REGRESSION_OVERRIDES` has the same shape for an override that steps back from a broken release of a package the project
 never declares. Its one entry holds `@lezer/lr` on 1.4.13 for every `parcel` project: 1.4.14 throws on a dialect the grammar

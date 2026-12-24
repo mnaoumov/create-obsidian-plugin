@@ -214,6 +214,22 @@ export const ADVISORY_OVERRIDES: Record<string, TransitiveOverride> = {
     spec: '^3.2.1',
     why: 'Clears GHSA-jmr9-qjv8-65gv (extract-zip unvalidated symlink path traversal). extract-zip is vulnerable at every published version, so there is nothing to override it to, and the direct dependency cannot be bumped either: obsidian-integration-testing pins webdriverio 9.27.0 exactly, whose @wdio/utils reaches extract-zip through @puppeteer/browsers ^2.x. @puppeteer/browsers@3 replaced extract-zip with modern-tar, so forcing 3.x on @wdio/utils, the only consumer left on 2.x, removes the subtree. @wdio/utils imports only install, canDownload, resolveBuildId, detectBrowserPlatform, Browser, ChromeReleaseChannel, computeExecutablePath and the InstallOptions type, all still exported by 3.x, and both packages are ESM-only. Never take the `npm audit fix --force` remedy: it downgrades obsidian-integration-testing to 1.1.2.'
   },
+  'css-select': {
+    check: 'node -e "const fs=require(\'node:fs\');process.stdout.write(JSON.parse(fs.readFileSync(\'node_modules/svgo/package.json\',\'utf8\')).dependencies[\'css-select\'])"',
+    expect: '^4.1.3',
+    manualCheck: 'The check reads the css-select range declared by the svgo that rollup-plugin-postcss reaches, which is what forces the override. When it moves to ^7 or later, or rollup-plugin-postcss drops cssnano, the override and this entry can go.',
+    requires: ['rollup-plugin-postcss'],
+    spec: '^7.0.0',
+    why: 'Clears GHSA-42h4-gpjh-8xhf and the other domutils advisories of 2026-12-22, patched only in domutils 4.1, and the css-what ones patched in 8.1. rollup-plugin-postcss 4.0.2, its latest release, reaches both through cssnano 5 and svgo 2, whose css-select 4 declares domutils ^2 and css-what ^6, so no direct bump reaches them. css-select 7 declares the patched majors. svgo passes css-select its own adapter, so nothing calls the isTag function that domutils 4 removed: svgo 2.8.4 inlines the styles of an SVG with class and child selectors correctly under it.'
+  },
+  'css-what': {
+    check: 'node -e "const fs=require(\'node:fs\');process.stdout.write(JSON.parse(fs.readFileSync(\'node_modules/cheerio-select/package.json\',\'utf8\')).dependencies[\'css-what\'])"',
+    expect: '^6.1.0',
+    manualCheck: 'The check reads the css-what range declared by the cheerio-select that obsidian-integration-testing reaches through webdriverio. When it moves to ^8.1 or later, the override and this entry can go.',
+    requires: ['obsidian-integration-testing'],
+    spec: '^8.1.0',
+    why: 'Clears GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942 and GHSA-9j36-46c5-8qff in css-what before 8.1. obsidian-integration-testing pins webdriverio 9.27.0 exactly, whose cheerio reaches css-what ^6.1.0 through cheerio-select, so no direct bump reaches it. css-what 8 is an ES module only, which Node loads through require, and the real plugins carry the same override.'
+  },
   'deepmerge-ts': {
     check: 'node -e "const fs=require(\'node:fs\');const path=[\'node_modules/obsidian-integration-testing/node_modules/@wdio/utils/package.json\',\'node_modules/@wdio/utils/package.json\'].find((candidate)=>fs.existsSync(candidate));process.stdout.write(JSON.parse(fs.readFileSync(path,\'utf8\')).dependencies[\'deepmerge-ts\'])"',
     expect: '^7.0.3',
@@ -245,6 +261,14 @@ export const ADVISORY_OVERRIDES: Record<string, TransitiveOverride> = {
     requires: ['@mnaoumov/obsidian-dev-toolkit', 'markdownlint'],
     spec: '^0.19.1',
     why: 'Clears GHSA-238p-pmpm-9mq7 (low) in katex 0.16. markdownlint reaches it through micromark-extension-math, which declares ^0.16.0, a range that on a 0.x package excludes every later minor. Forcing 0.19 is safe because markdownlint uses only the math syntax extension and never calls the katex renderer, and the real plugins carry the same override.'
+  },
+  'parse5': {
+    check: 'node -e "const fs=require(\'node:fs\');const path=[\'node_modules/cheerio/package.json\',\'node_modules/babel-plugin-jsx-dom-expressions/package.json\',\'node_modules/jest-environment-jsdom/node_modules/jsdom/package.json\',\'node_modules/jsdom/package.json\'].find((candidate)=>fs.existsSync(candidate));process.stdout.write(JSON.parse(fs.readFileSync(path,\'utf8\')).dependencies.parse5.match(/[0-9]+/)[0])"',
+    expect: '7',
+    manualCheck: 'The check reads the parse5 major declared by the first consumer the project has: the cheerio that obsidian-integration-testing reaches, the JSX compiler of babel-preset-solid, or the jsdom of jest-environment-jsdom. When it reads 8, check the other two, and then the override and this entry can go.',
+    requires: ['jest-environment-jsdom', 'obsidian-integration-testing', 'solid-js'],
+    spec: '^8.1.1',
+    why: 'Clears GHSA-wp8c-jm64-5g84 (high, denial of service through incorrect low-surrogate pairing) in parse5 7, patched in 8.1.1. Every consumer declares parse5 ^7 in its latest usable release, so no direct bump reaches it. parse5 8 is an ES module only, which Node loads through require, and it keeps the parse, parseFragment and serialize functions they call. The real plugins carry the same override.'
   }
 };
 
@@ -318,6 +342,11 @@ export interface UnpatchedAdvisory {
   readonly requires: readonly string[];
 }
 
+const UNPATCHED_DOMUTILS: UnpatchedAdvisory = {
+  reason: 'domutils 3 has no patched release; the fix is only in 4.1.0. The copies come from a dev dependency alone (obsidian-integration-testing -> webdriverio -> cheerio). Overriding them to 4 breaks cheerio: cheerio-select 2.1.0, its latest, calls isTag, which 4.0.0 removed.',
+  requires: ['obsidian-integration-testing']
+};
+
 /**
  * Advisories that no override can clear, keyed by GHSA id.
  *
@@ -327,9 +356,16 @@ export interface UnpatchedAdvisory {
  * high advisory, and puts an exception for it in a framework project's `dependency-check-exceptions.json`.
  * Remove an entry once a patched release exists, and add the override for it to {@link ADVISORY_OVERRIDES} instead.
  *
- * Empty since `braces` GHSA-vfj7-8cjw-p6xm was withdrawn on 2026-10-23.
+ * The six are the `domutils` advisories of 2026-12-22, which share one cause and one way out.
  */
-export const UNPATCHED_ADVISORIES: Record<string, UnpatchedAdvisory> = {};
+export const UNPATCHED_ADVISORIES: Record<string, UnpatchedAdvisory> = {
+  'GHSA-42h4-gpjh-8xhf': UNPATCHED_DOMUTILS,
+  'GHSA-5pwf-qwq7-cwxj': UNPATCHED_DOMUTILS,
+  'GHSA-67qx-9g9r-35qr': UNPATCHED_DOMUTILS,
+  'GHSA-f3vc-4w2g-4762': UNPATCHED_DOMUTILS,
+  'GHSA-pvqx-4ghw-x6gp': UNPATCHED_DOMUTILS,
+  'GHSA-qx47-vpjg-465w': UNPATCHED_DOMUTILS
+};
 
 /**
  * How long an emitted dependency check exception covers its advisory, counted from the day the project is generated.
