@@ -106,6 +106,9 @@ export default defineConfig(
     }
   },
   {
+    // The plugin registers `depend` for these files only, and it also lints `manifest.json` and `LICENSE`, where
+    // An unscoped entry would name a plugin that is not there and stop ESLint from starting.
+    files: [...typeScriptFiles, 'package.json'],
     rules: {
       // `moment` is banned for bundle size, which does not apply here: Obsidian bundles it and
       // Re-exports it, so it is imported from `'obsidian'` and the dependency exists only so

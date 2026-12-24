@@ -201,7 +201,7 @@ considered and refused, because "as is" is the ask.
 
 `npm run sync:upstreams` (the `sync-upstreams` bin of `@mnaoumov/typescript-dev-toolkit`, from 3.3.0) compares each pin with its upstream. A `git` entry is compared through `GitHub`'s compare API, filtered by `paths`, so a move that touches no watched path opens nothing and the pin stays where it is. A moved entry gets one PR on `upstream/<name>`. The job resets that branch from the base, runs the handler with `UPSTREAM_NAME` and `UPSTREAM_TARGET` set, writes the pin when the handler did not, and runs `verify`. It then commits everything, force-pushes, and opens or edits the PR. The PR body carries the compare link, the watched files that changed, both commands' results and the diff stat. **A failed handler or verify still opens the PR, as a draft with the output in the body**, and an open PR is turned back into a draft when a later run fails. A branch that already holds the same tree is not pushed again. `--dry-run` prints each PR and runs nothing. `.github/workflows/sync-upstreams.yml` runs it daily and on dispatch, by calling the toolkit's reusable `sync-upstreams.yml` workflow, pinned to its release tag; the caller keeps only the schedule, the dispatch inputs and the permissions, plus a `setup-command` that installs `bun`, `pnpm` and `yarn`. A verify's `gate:case` fills every unset answer with the question's first value, and the first package manager is `bun`, which a runner does not have; pinning the verify to `npm` was refused because the gate would then never prove the other three. A package manager the machine lacks is reported by the gate as `could not run: <pm> not installed` (`GateResult.couldNotRun`), never as a failed install. **Nothing auto-merges.** The owner reviews every PR, and whether a green snapshot-only PR may merge itself stays undecided until the job has a track record.
 
-The handlers are `sync:official-sample`, `sync:docs-showcase` and `sync:obsidian`. Generated projects resolve `obsidian` at generation time, so `sync:obsidian` moves what is held to it: the `PINNED_VERSIONS` whose `check` reads one of obsidian's peer dependencies (`src/obsidian-peer-pins.ts`), and the docs showcase, regenerated against the new `obsidian` from the pinned docs commit (`sync:docs-showcase --pinned-docs`), so that PR carries the API move alone.
+The handlers are `sync:official-sample`, `sync:docs-showcase` and `sync:obsidian`. Generated projects resolve `obsidian` at generation time, so `sync:obsidian` moves what is held to it: the `PINNED_VERSIONS` whose `check` reads one of obsidian's peer dependencies or, for `moment`, a dependency (`src/obsidian-peer-pins.ts`), and the docs showcase, regenerated against the new `obsidian` from the pinned docs commit (`sync:docs-showcase --pinned-docs`), so that PR carries the API move alone.
 
 The sync was built here and moved to `typescript-dev-toolkit`, so this repo keeps no copy of it; a change to how PRs are planned or opened is made there. The toolkit is a dev dependency only, and is not an obsidian ecosystem package. A new upstream is one more entry and a handler, never a second job.
 
@@ -287,9 +287,9 @@ template takes from a `test-imports` section.
 `answer-tests` section, and imports the extra mocks it needs through a `mock-names` section inside the `framework`
 mock import. Notices and modals are recorded by pointing the mocks' `constructor__` hooks at two lists for the whole
 file. The ribbon icon's callback and the interval's handler are kept by nothing the mocks expose, so one test loads a
-second plugin into its own app with `addRibbonIcon` and `window.setInterval` replaced. It runs that plugin's recorded
-cleanups itself, because a plugin loaded through an awaited `onload` rather than `load` is one the mock's `unload`
-skips. The `alert` / `confirm` / `prompt` / `selectItem` commands return before their modal closes, which the mocks
+second plugin into its own app with `addRibbonIcon` and `window.setInterval` replaced. The unload test marks the plugin
+loaded before it calls `unload`, because a plugin loaded through an awaited `onload` rather than `load` is one the mock's
+`unload` skips. The `alert` / `confirm` / `prompt` / `selectItem` commands return before their modal closes, which the mocks
 do on a zero-delay timeout, so the tests wait one more timeout before asserting.
 
 **On the framework presets those tests hold the generated `test:coverage` at its 100% threshold.** Both
@@ -349,6 +349,13 @@ All actual logic lives in `scripts/`. Root config files (`eslint.config.mts`, `c
 
 The one exception is `standalone`'s `eslint.config.mjs`, which inlines the whole config. It is plain JavaScript because `ESLint` loads a TypeScript config through `jiti` unless an unstable flag is set, and an editor sets no flag; the framework presets' `.mts` is loaded by the toolkit's lint, which sets it. That preset may not depend on anything from the ecosystem, so it has no shared config to wrap. The framework presets emit a one-line root `eslint.config.mts` that re-exports `scripts/eslint-config.ts`, and that file wraps `obsidian-dev-toolkit`'s `defineEslintConfigs` the way every real plugin does.
 
+**An entry for another plugin's rule names its `files`, on `standalone` too.** `eslint-plugin-obsidianmd` 0.6.0 lints
+`manifest.json` and `LICENSE` and registers `depend` only for JavaScript, TypeScript and `package.json`, so the unscoped
+`depend/ban-dependencies` entry stopped `ESLint` from starting on every `standalone` project.
+
+**`package.json` carries no `description`, on any preset.** A plugin is never published to `npm`, so the one description is
+`manifest.json`'s, and the toolkit's `plugin-package-json-description` rule refuses a second copy.
+
 `scripts/markdownlint-cli2-config.ts` splits the same way. The framework presets spread `obsidian-dev-toolkit`'s `obsidianMarkdownlintCli2Config` and turn `no-soft-break-in-paragraph` on, as the real plugins do. One key differs from theirs: `plugin-readme-shape`, default-on from `obsidian-dev-toolkit` 15, takes `requiresSkeleton: false`. Its four-audience skeleton wants a hero picture, a feature tour with demo films and a docs site at `mnaoumov.dev/<repo>/`, which no fresh project of any author has, so every generated README failed its own `lint:md`. The demo-film markup is still checked once a film appears. `standalone` inlines its rules and is the only preset that declares `markdownlint` and `markdownlint-rule-relative-links`.
 
 **The shared config is much stricter than the inlined one.** It adds unicorn, perfectionist, `@stylistic`, import-x, eslint-comments and the two toolkits' own rules (`typescript-dev-toolkit/*`, `obsidian-dev-toolkit/*`), and the templates are written to pass it. A sample that is red under its own `npm run lint` means the project has not really adopted the config. Two things were structural:
@@ -404,15 +411,28 @@ advisory in a package the project never declares. The pin table cannot express t
 declared spec for `npm`'s `$<name>` shorthand to reuse. Each entry names the direct dependencies whose
 subtree carries the advisory, so a project gets only the entries its tree needs. `standalone` never
 reaches `webdriverio`. Each entry still
-emits a `pinned-versions.json` entry with a runnable check. An advisory left un-overridden on purpose
-(`moment`) is recorded with its reason in the doc comment above the table, so the next sweep does not
-re-measure it. The gate's `audit` step fails only at `high`, so it reads `npm audit --json` and lets through an
+emits a `pinned-versions.json` entry with a runnable check. The gate's `audit` step fails only at `high`, so it reads `npm audit --json` and lets through an
 advisory listed in `UNPATCHED_ADVISORIES` (`src/versions.ts`), one with no patched release, by its GHSA id rather
 than by the package count: `npm` marks every package between the advisory and the project `high` too, so one
 advisory reads as seven. Any other `high` still fails. When a patched release ships, the entry moves to an
-override. The table is empty since `braces` GHSA-vfj7-8cjw-p6xm was withdrawn on 2026-10-23.
+override. The table holds the six
+`domutils` 3 advisories of 2026-12-22: `cheerio-select` 2.1.0 calls an `isTag` that `domutils` 4 removed, so forcing 4 breaks
+`cheerio` on every framework preset. A `standalone` project reaches them only through `rollup-plugin-postcss`, and there
+forcing `css-select` 7 clears them, because `svgo` passes it an adapter of its own.
 
-`PEER_OVERRIDES` is the third table, for an override that clears no advisory but a `npm warn ERESOLVE overriding peer
+An override that must replace only one major of a package is keyed by the range its consumer declares, as
+`minimatch@^10.2.2` is. `npm` and `bun` honor it. `buildResolutions` leaves it out, because `yarn` 1 fails the install on it.
+
+`REGRESSION_OVERRIDES` has the same shape for an override that steps back from a broken release of a package the project
+never declares. Its one entry holds `@lezer/lr` on 1.4.13 for every `parcel` project: 1.4.14 throws on a dialect the grammar
+lacks, and `@mischnic/json-sourcemap` 0.1.1, which `parcel` reads `package.json` with, always passes one, so every build
+failed ([upstream issue](https://github.com/mischnic/json-sourcemap/issues/2)). A direct dependency whose new major the
+project cannot take goes in the pin table instead, as `solid-js` (its compilers still peer on `Solid` 1), `sass` and
+`sass-embedded` (`vite` and `esbuild-sass-plugin` peer on 1) and `ts-loader`
+(10 needs TypeScript 7) do. `gate:case` is what finds these: a new upstream major reaches fresh projects the day it ships,
+with no change here.
+
+`PEER_OVERRIDES` is a further table, for an override that clears no advisory but a `npm warn ERESOLVE overriding peer
 dependency`: a nested package peering on an older major than the project resolves. `eslint-plugin-obsidianmd`'s
 `eslint-plugin-import`, `@microsoft/eslint-plugin-sdl` and `eslint-plugin-react` peer on `eslint` 9 at most, and the
 project has `eslint` 10, so every framework project's `check:dependencies` failed on the warnings. Each entry is
@@ -556,15 +576,16 @@ template imports either one.
 written yet, and it is a maintained file from the moment it exists — a stub is confidently empty where
 an absent file is honestly absent. `plugin-drift-baseline.json` records that under both framework presets.
 
-### linkinator skips the plugin's own repository, and nothing else
+### linkinator skips the plugin's own pages, and nothing else
 
 `lint:md` runs `linkinator` over every Markdown file, and the README and demo vault link to
 `https://github.com/<author>/obsidian-<id>` and its `/releases`. Those links 404 until the user creates and
 pushes the repository and cuts a release, so without a skip a fresh project fails its own `lint:md`, `gate` and
 `version` for a reason nothing local can fix. The `markdownlint` answer therefore emits `linkinator.config.json`
 under every preset. Both presets' `lint:md` run `linkinator` from the project root with no `--config` or `--skip`,
-and `linkinator` reads that file by default and merges it under its flags. Its one `skip` pattern
-(`getOwnRepoLinkPattern`, `src/templates.ts`) is anchored, so the `BRAT` install link that carries the repo URL in
+and `linkinator` reads that file by default and merges it under its flags. Its second `skip` pattern is the plugin's page in the
+Community directory, which the downloads badge links and which returns 404 until the plugin is listed. Both patterns
+(`getOwnLinkPatterns`, `src/templates.ts`) are anchored, so the `BRAT` install link that carries the repo URL in
 its query is still checked. The author's profile link stays checked too, because it exists for a real author
 and is what catches a mistyped `GitHub` name. No tier runs `lint:md` as a step: it needs the network, and the fixture author
 `testuser` has no `GitHub` profile. The gate tier's `commit` step reaches it anyway, through the pre-commit hook's
@@ -1101,7 +1122,7 @@ Not always-include, not `<% if`. When `resolveFunding` finds a URL, `buildTempla
 
 ### On the framework presets every workflow calls obsidian-dev-toolkit's
 
-`ci.yml`, `release.yml` and `attest-release-assets.yml` are each one job that `uses:` the toolkit's reusable `obsidian-plugin-ci.yml`, `obsidian-plugin-release.yml` or `obsidian-plugin-attest-release-assets.yml`, pinned to the toolkit version the emitted `package.json` asks for (`getToolkitWorkflowRef`, `src/templates.ts`). The toolkit's `check-plugin` fails a pin that is not the installed toolkit (`workflow-pin-version-mismatch`), and a fixed pin went stale: the scaffold sat on 3.0.0 while the release workflow changed under every later release. A generation with no resolved version (offline, or a rendering test) pins `FALLBACK_TOOLKIT_WORKFLOW_REF`, and the user moves it with `npx update-workflow-pins`, which the docs site's generated-project page names. CI runs the project's `gate`, and the release workflow checks the tag against the manifest, archives `demo-vault/` and attests what it publishes. So `ci-and-release` emits no separate attest workflow, which exists for a release `npm run release` published. The release workflow takes both of the reusable workflow's modes: a tag push releases that tag, which is what a local `npm run release` makes, and a `workflow_dispatch` with `bump` and `dry-run` inputs cuts the release on CI, gate first. `ci-and-release` on a framework preset also emits `release:ci` (`scripts/release-ci.ts`, the toolkit's `runReleaseCiCli`), which starts that run, follows it and closes the issues the release carries. The emitted release script is named `release` and still runs `scripts/version.ts`, because `typescript-dev-toolkit`'s check refuses a leftover `version` script. `standalone` keeps its own step-by-step workflows, which depend on nothing.
+`ci.yml`, `release.yml` and `attest-release-assets.yml` are each one job that `uses:` the toolkit's reusable `obsidian-plugin-ci.yml`, `obsidian-plugin-release.yml` or `obsidian-plugin-attest-release-assets.yml`, pinned to the toolkit version the emitted `package.json` asks for (`getToolkitWorkflowRef`, `src/templates.ts`). The toolkit's `check-plugin` fails a pin that is not the installed toolkit (`workflow-pin-version-mismatch`), and a fixed pin went stale: the scaffold sat on 3.0.0 while the release workflow changed under every later release. A generation with no resolved version (offline, or a rendering test) pins `FALLBACK_TOOLKIT_WORKFLOW_REF`, and the user moves it with `npx update-workflow-pins`, which the docs site's generated-project page names. CI runs the project's `gate`. The release workflow is dispatched only, with `bump` and `dry-run` inputs, and cuts the release on CI, gate first; it archives `demo-vault/` and attests what it publishes. It has no tag-push trigger, because on a push the `inputs` context is empty and the boolean `dry-run` gets `''`, which the shared config's `obsidian-dev-toolkit/no-dispatch-input-on-other-triggers` refuses. A local `npm run release` publishes by itself, so every framework project also carries `attest-release-assets.yml` for those releases. A gate case lints the workflows only when it answers `gitHubActions`, whose first value emits none; pass `gitHubActions=ci-and-release`, which is what a `--yes` scaffold gets. `ci-and-release` on a framework preset also emits `release:ci` (`scripts/release-ci.ts`, the toolkit's `runReleaseCiCli`), which starts that run, follows it and closes the issues the release carries. The emitted release script is named `release` and still runs `scripts/version.ts`, because `typescript-dev-toolkit`'s check refuses a leftover `version` script. `standalone` keeps its own step-by-step workflows, which depend on nothing.
 
 **Every preset emits `.nvmrc`, holding this repo's own Node major, and every workflow reads it.** The toolkit's reusable workflows read `node-version-file: .nvmrc` by default and fall back to the latest LTS when the file is missing, which is what every scaffolded plugin's CI ran before the file was emitted. `standalone`'s workflows name the file in `setup-node` rather than a version. `src/templates.test.ts` requires the emitted file to equal this repo's `.nvmrc`, so raising one raises both.
 ### README badges are collected on the builder, not composed from partials

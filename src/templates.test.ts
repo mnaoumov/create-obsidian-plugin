@@ -35,6 +35,7 @@ import {
   makeAnswers as makeSpaceAnswers
 } from './answers/answer-space.ts';
 import { DENIED_INSTALL_SCRIPTS } from './features/preset/dependency-check.ts';
+import { PRESET_OPTIONS } from './features/preset/index.ts';
 import { Dependency } from './template-builder.ts';
 import {
   buildTemplate,
@@ -51,6 +52,7 @@ import {
   buildPinnedVersionsJson,
   PEER_OVERRIDES,
   PINNED_VERSIONS,
+  REGRESSION_OVERRIDES,
   UNPATCHED_ADVISORIES
 } from './versions.ts';
 
@@ -1377,7 +1379,6 @@ describe('copyTemplates', () => {
     copyTemplates(makeAnswers(), targetDir, '1.0.0', null);
     const pkg = JSON.parse(readFileSync(join(targetDir, 'package.json'), 'utf-8')) as Record<string, unknown>;
     expect(pkg['name']).toBe('my-tool');
-    expect(pkg['description']).toBe('A test plugin.');
   });
 
   it.each(['all-in-one', 'demo', 'docs-showcase', 'standalone'] as const)('exposes the local scanner only with the toolkit on %s', (preset) => {
@@ -1674,13 +1675,28 @@ describe('copyTemplates', () => {
     expect(manifest['fundingUrl']).toBe(fundingUrl);
   });
 
-  it('round-trips a free-text description through every JSON file that carries it', () => {
+  it('round-trips a free-text description through manifest.json', () => {
     const pluginDescription = 'Links notes & attachments, "quoted" <tags> and a back\\slash.';
     copyTemplates(makeAnswers({ pluginDescription }), targetDir, '1.0.0', null);
-    for (const file of ['manifest.json', 'package.json']) {
-      const json = JSON.parse(readFileSync(join(targetDir, file), 'utf-8')) as Record<string, unknown>;
-      expect(json['description'], file).toBe(pluginDescription);
+    const manifest = JSON.parse(readFileSync(join(targetDir, 'manifest.json'), 'utf-8')) as Record<string, unknown>;
+    expect(manifest['description']).toBe(pluginDescription);
+  });
+
+  // A plugin is never published to npm, and the toolkit's `plugin-package-json-description` rule refuses the copy.
+  it('leaves the description out of package.json, on every preset', () => {
+    for (const { settingValue } of PRESET_OPTIONS) {
+      const presetDir = join(targetDir, settingValue);
+      copyTemplates(makeAnswers({ preset: settingValue }), presetDir, '1.0.0', null);
+      expect(JSON.parse(readFileSync(join(presetDir, 'package.json'), 'utf-8')), settingValue).not.toHaveProperty('description');
     }
+  });
+
+  // `eslint-plugin-obsidianmd` lints manifest.json and LICENSE without registering `depend` for them, so an entry for
+  // Every file stops ESLint from starting.
+  it('scopes the standalone `depend/ban-dependencies` entry to the files the plugin registers `depend` for', () => {
+    copyTemplates(makeAnswers({ linter: 'eslint', preset: 'standalone' }), targetDir, '1.0.0', null);
+    const config = readFileSync(join(targetDir, 'eslint.config.mjs'), 'utf-8');
+    expect(config).toMatch(/files: \[\.\.\.typeScriptFiles, 'package\.json'\],\s+rules: \{[^}]*'depend\/ban-dependencies'/);
   });
 
   it('writes the vault config folder into .env verbatim, not HTML-escaped', () => {
@@ -1746,7 +1762,7 @@ describe('copyTemplates', () => {
     copyTemplates(makeAnswers(), targetDir, '1.0.0', null);
     const settings = readFileSync(join(targetDir, 'src/settings.ts'), 'utf-8');
     expect(settings).toContain('public override getSettingDefinitions(): SettingDefinitionItem[] {');
-    expect(settings).toContain('key: \'mySetting\'');
+    expect(settings).toContain('key: \'sampleText\'');
     expect(settings).not.toContain('display(');
   });
 
@@ -1827,7 +1843,7 @@ describe('copyTemplates', () => {
   // `lint:md` runs linkinator over every Markdown file, and the README and the demo vault link to the plugin's
   // Own repository and its releases. Those 404 until the user pushes, so a fresh project failed its own
   // `lint:md`, `gate` and `version` for a reason nothing local could fix.
-  it('skips exactly the plugin\'s own repository links in the linkinator config, on every preset', () => {
+  it('skips exactly the plugin\'s own repository and Community directory links in the linkinator config, on every preset', () => {
     interface ParsedLinkinatorConfig {
       readonly skip: string[];
     }
@@ -1855,6 +1871,9 @@ describe('copyTemplates', () => {
         expect(isSkipped(url), `${preset}: ${url}`).toBe(true);
       }
 
+      expect(isSkipped('https://community.obsidian.md/plugins/my-tool'), preset).toBe(true);
+      expect(isSkipped('https://community.obsidian.md/plugins/my-tool-extra'), preset).toBe(false);
+      expect(isSkipped('https://community.obsidian.md/plugins/obsidian42-brat'), preset).toBe(false);
       expect(isSkipped('https://github.com/testuser/'), preset).toBe(false);
       expect(isSkipped('https://github.com/testuser/obsidian-my-tool-extra'), preset).toBe(false);
       expect(isSkipped('https://intradeus.github.io/http-protocol-redirector?r=obsidian://brat?plugin=https://github.com/testuser/obsidian-my-tool'), preset)
@@ -2731,7 +2750,7 @@ describe('copyTemplates', () => {
     copyTemplates(makeAnswers({ preset: 'all-in-one', spellChecker: 'cspell' }), targetDir, '1.0.0', null);
     const packageNames = new Set([
       ...Object.keys(PINNED_VERSIONS),
-      ...Object.values(ADVISORY_OVERRIDES).flatMap((advisoryOverride) => advisoryOverride.requires),
+      ...Object.values({ ...ADVISORY_OVERRIDES, ...REGRESSION_OVERRIDES }).flatMap((transitiveOverride) => transitiveOverride.requires),
       ...Object.keys(PEER_OVERRIDES),
       ...Object.values(PEER_OVERRIDES).flatMap((peerOverride) => peerOverride.requires)
     ]);
@@ -2861,8 +2880,7 @@ describe('copyTemplates', () => {
   });
 
   // On the framework presets every workflow is a caller of obsidian-dev-toolkit's reusable one, which runs the gate,
-  // Releases from the tag and attests. The release workflow attests its own assets, so the separate attest workflow is
-  // Emitted only where the project releases with `npm run release`.
+  // Releases and attests. The attest workflow covers a release that a local `npm run release` published.
   it('calls obsidian-dev-toolkit\'s reusable workflows on the framework presets', () => {
     copyTemplates(makeAnswers({ gitHubActions: 'ci-and-release', packageManager: 'pnpm', preset: 'all-in-one' }), targetDir, '1.0.0', null);
     const workflows = join(targetDir, '.github/workflows');
@@ -2872,13 +2890,14 @@ describe('copyTemplates', () => {
     expect(ci).not.toContain('coverage-badge');
     const release = readFileSync(join(workflows, 'release.yml'), 'utf-8');
     expect(release).toContain('uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/obsidian-plugin-release.yml@');
-    // Both of the reusable workflow's modes: a tag push from a local `npm run release`, and a dispatch that cuts the
-    // Release on CI.
-    expect(release).toContain('  push:\n    tags:');
+    // Dispatched only: on a tag push the `inputs` context is empty, so the boolean `dry-run` would get `''`, and the
+    // Shared ESLint config's `no-dispatch-input-on-other-triggers` refuses it. A local `npm run release` publishes by
+    // Itself, and the attest workflow covers that release.
+    expect(release).not.toContain('  push:');
     expect(release).toContain('  workflow_dispatch:\n    inputs:\n      bump:');
-    expect(release).toContain(['bump: $', '{{ inputs.bump || \'\' }}'].join(''));
-    expect(release).toContain(['dry-run: $', '{{ inputs.dry-run == true }}'].join(''));
-    expect(existsSync(join(workflows, 'attest-release-assets.yml'))).toBe(false);
+    expect(release).toContain(['bump: $', '{{ inputs.bump }}'].join(''));
+    expect(release).toContain(['dry-run: $', '{{ inputs.dry-run }}'].join(''));
+    expect(existsSync(join(workflows, 'attest-release-assets.yml'))).toBe(true);
     const pkg = JSON.parse(readFileSync(join(targetDir, 'package.json'), 'utf-8')) as ParsedPackageJson;
     expect(pkg.scripts['release']).toBe('node scripts/version.ts');
     expect(pkg.scripts['release:ci']).toBe('node scripts/release-ci.ts');
@@ -2901,7 +2920,7 @@ describe('copyTemplates', () => {
     const toolkit = '@mnaoumov/obsidian-dev-toolkit';
     const workflowPinRegex = /uses: mnaoumov\/obsidian-dev-toolkit\/\.github\/workflows\/[^@\s]+@(?<ref>\S+)/gu;
     const cases = [
-      { answers: makeAnswers({ gitHubActions: 'ci-and-release', preset: 'all-in-one' }), workflows: ['ci.yml', 'release.yml'] },
+      { answers: makeAnswers({ gitHubActions: 'ci-and-release', preset: 'all-in-one' }), workflows: ['ci.yml', 'release.yml', 'attest-release-assets.yml'] },
       { answers: makeAnswers({ gitHubActions: 'ci', preset: 'demo' }), workflows: ['ci.yml', 'attest-release-assets.yml'] }
     ];
     for (const { answers, workflows } of cases) {

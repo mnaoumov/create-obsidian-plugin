@@ -7,16 +7,16 @@ export interface StalePeerPin {
   readonly pinned: string;
 }
 
-const PEER_CHECK_PATTERN = /require\('obsidian\/package\.json'\)\.peerDependencies\['(?<Name>[^']+)'\]/;
+const PEER_CHECK_PATTERN = /require\('obsidian\/package\.json'\)\.(?:peerDependencies|dependencies)\['(?<Name>[^']+)'\]/;
 
 /**
- * Lists the pins that follow a peer dependency of `obsidian` and no longer match it.
+ * Lists the pins that follow a peer dependency or, like `moment`, a dependency of `obsidian` and no longer match it.
  *
- * A pin follows a peer when its `check` prints that peer out of `obsidian/package.json`, which is what makes it
+ * A pin follows one when its `check` prints that range out of `obsidian/package.json`, which is what makes it
  * safe to move mechanically: the pin exists only to agree with that one value.
  *
  * @param pins - The pin table.
- * @param peers - The `peerDependencies` of the `obsidian` release being moved to.
+ * @param peers - The `dependencies` and `peerDependencies` of the `obsidian` release being moved to.
  * @returns The stale pins, sorted by name.
  */
 export function findStaleObsidianPeerPins(pins: Readonly<Record<string, PinnedVersion>>, peers: Readonly<Record<string, string>>): StalePeerPin[] {

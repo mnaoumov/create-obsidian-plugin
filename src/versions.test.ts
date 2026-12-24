@@ -9,7 +9,10 @@ import {
 
 import type { VersionNote } from './versions.ts';
 
+import { makeAnswers } from './answers/answer-space.ts';
+import { STYLING_OPTIONS } from './features/styling/index.ts';
 import { Dependency } from './template-builder.ts';
+import { buildTemplate } from './templates.ts';
 import {
   ADVISORY_OVERRIDES,
   buildDependencyCheckExceptionsJson,
@@ -18,7 +21,8 @@ import {
   buildResolutions,
   PEER_OVERRIDES,
   PINNED_VERSIONS,
-  resolveVersions
+  resolveVersions,
+  UNPATCHED_ADVISORIES
 } from './versions.ts';
 
 interface ParsedPin {
@@ -368,6 +372,48 @@ describe('buildPinnedVersionsJson', () => {
     for (const packageName of ['@wdio/cli', '@wdio/globals', '@wdio/local-runner', '@wdio/mocha-framework', 'expect-webdriverio']) {
       expect(PINNED_VERSIONS, packageName).not.toHaveProperty(packageName);
     }
+  });
+
+  it('clears the parse5 advisory wherever Solid, jest or the integration tests reach it', () => {
+    for (const dependency of ['jest-environment-jsdom', 'obsidian-integration-testing', 'solid-js']) {
+      expect(buildOverrides([new Dependency(dependency)])['parse5'], dependency).toBe('^8.1.1');
+    }
+  });
+
+  // Yarn 1 fails the whole install on a range in a `resolutions` key.
+  it('replaces only the minimatch 10 that jest reaches, and keeps the range key out of `resolutions`', () => {
+    const dependencies = [new Dependency('jest')];
+    expect(buildOverrides(dependencies)).toStrictEqual({ 'minimatch@^10.2.2': '^11.0.22' });
+    expect(buildResolutions(dependencies)).toStrictEqual({});
+  });
+
+  // Forcing css-select 7 brings domutils 4, which breaks the cheerio that obsidian-integration-testing reaches, so the
+  // Override belongs to the projects that build with rollup-plugin-postcss, and no framework project does.
+  it('forces css-select only for rollup-plugin-postcss, which no framework project declares', () => {
+    expect(buildOverrides([new Dependency('rollup-plugin-postcss')])['css-select']).toBe('^7.0.0');
+    expect(buildOverrides([new Dependency('obsidian-integration-testing')])).not.toHaveProperty('css-select');
+    for (const preset of ['all-in-one', 'demo', 'docs-showcase']) {
+      for (const { settingValue } of STYLING_OPTIONS) {
+        const { dependencies } = buildTemplate(makeAnswers({ bundler: 'rollup', preset, styling: settingValue }));
+        expect(dependencies.map((dependency) => dependency.packageName), `${preset} ${settingValue}`).not.toContain('rollup-plugin-postcss');
+      }
+    }
+  });
+
+  it('excepts the domutils advisories only in a project that reaches cheerio', () => {
+    const exceptions = JSON.parse(buildDependencyCheckExceptionsJson([new Dependency('obsidian-integration-testing')], new Date('2026-12-23'))) as Record<string, string>[];
+    expect(exceptions.map((exception) => exception['advisory'])).toEqual(Object.keys(UNPATCHED_ADVISORIES));
+    expect(exceptions[0]?.['expires']).toBe('2027-03-23');
+  });
+
+  // The `@lezer/lr` 1.4.14 release throws on the dialect parcel's package.json reader always passes.
+  it('holds @lezer/lr below the release that breaks parcel, on parcel projects only, and documents it', () => {
+    const dependencies = [new Dependency('@parcel/config-default')];
+    expect(buildOverrides(dependencies)).toStrictEqual({ '@lezer/lr': '1.4.13' });
+    expect(buildResolutions(dependencies)).toStrictEqual({ '@lezer/lr': '1.4.13' });
+    const parsed = JSON.parse(buildPinnedVersionsJson(dependencies)) as ParsedPinnedVersions;
+    expect(parsed.pins['@lezer/lr']).toMatchObject({ expect: '0.1.1', section: 'overrides' });
+    expect(buildOverrides([new Dependency('webpack')])).not.toHaveProperty('@lezer/lr');
   });
 
   it('documents every advisory override it emits', () => {

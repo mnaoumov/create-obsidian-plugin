@@ -112,14 +112,54 @@ export const PINNED_VERSIONS: Record<string, PinnedVersion> = {
     why: 'obsidian peers on this exact version. Anything else fails npm install with ERESOLVE, and a second copy in the tree breaks editor extensions at runtime.'
   },
   'moment': {
-    check: null,
-    checkRequires: null,
-    expect: null,
-    manualCheck: 'Must stay on the version Obsidian bundles, so the plugin and the app share one moment instance. Check Obsidian\'s bundled moment before changing it.',
+    check: 'node -e "process.stdout.write(require(\'obsidian/package.json\').dependencies[\'moment\'])"',
+    checkRequires: 'obsidian',
+    expect: '2.31.0',
+    manualCheck: null,
     needsOverride: false,
     section: 'devDependencies',
-    version: '2.29.4',
-    why: 'Obsidian bundles moment 2.29.4 and re-exports it. Type-checking against a newer moment describes an API the running app does not have.'
+    version: '2.31.0',
+    why: 'Obsidian re-exports the moment it bundles, and the obsidian package depends on this exact version. Another version adds a second copy to the tree and type-checks against an API the running app does not have.'
+  },
+  'sass': {
+    check: 'node -e "const fs=require(\'node:fs\');process.stdout.write(JSON.parse(fs.readFileSync(\'node_modules/vite/package.json\',\'utf8\')).peerDependencies.sass)"',
+    checkRequires: 'vitest',
+    expect: '^1.70.0',
+    manualCheck: 'Held for vite, which vitest brings. A project without either can take sass 2, which sass-loader already accepts.',
+    needsOverride: false,
+    section: 'devDependencies',
+    version: '^1.109.0',
+    why: 'vite, which vitest depends on, peers on sass 1 only, so sass 2 beside it fails npm install with ERESOLVE. Move it together with sass-embedded.'
+  },
+  'sass-embedded': {
+    check: 'node -e "const fs=require(\'node:fs\');const held=[\'esbuild-sass-plugin\',\'vite\'].map((name)=>\'node_modules/\'+name+\'/package.json\').filter((path)=>fs.existsSync(path)).some((path)=>!JSON.parse(fs.readFileSync(path,\'utf8\')).peerDependencies[\'sass-embedded\'].includes(\'^2.\'));process.stdout.write(held?\'sass-embedded 1 only\':\'sass-embedded 2 accepted\')"',
+    checkRequires: null,
+    expect: 'sass-embedded 1 only',
+    manualCheck: null,
+    needsOverride: false,
+    section: 'devDependencies',
+    version: '^1.109.0',
+    why: 'vite and esbuild-sass-plugin both peer on sass-embedded 1 only, so sass-embedded 2 beside either fails npm install with ERESOLVE. The check reads the peer range of whichever of the two is installed.'
+  },
+  'solid-js': {
+    check: 'node -e "const fs=require(\'node:fs\');process.stdout.write(JSON.parse(fs.readFileSync(\'node_modules/babel-preset-solid/package.json\',\'utf8\')).peerDependencies[\'solid-js\'])"',
+    checkRequires: null,
+    expect: '^1.9.16',
+    manualCheck: null,
+    needsOverride: false,
+    section: 'devDependencies',
+    version: '^1.9.21',
+    why: 'Solid 2 moved the JSX types, solid-js/web and solid-js/jsx-runtime out of the package, and the released compilers still build for Solid 1: babel-preset-solid, which every bundler path reaches, peers on the range below, and so does vite-plugin-solid. The check reads that peer range, so the pin retires itself when a babel-preset-solid for Solid 2 is released as latest.'
+  },
+  'ts-loader': {
+    check: 'node -e "process.stdout.write(require(\'typescript/package.json\').version)"',
+    checkRequires: 'typescript',
+    expect: '6.0.3',
+    manualCheck: null,
+    needsOverride: false,
+    section: 'devDependencies',
+    version: '^9.6.2',
+    why: 'ts-loader 10 runs on the native TypeScript compiler API and peers on typescript 7.1.2 or later, while this project holds typescript on 6. ts-loader 9 is the last major that supports it. Move the two pins together.'
   },
   'typescript': {
     check: 'node -e "process.stdout.write(require(\'typescript-eslint/package.json\').peerDependencies.typescript)"',
@@ -133,12 +173,18 @@ export const PINNED_VERSIONS: Record<string, PinnedVersion> = {
   }
 };
 
+/** A package name the registry does not serve, and what came back when it was asked for. */
+export interface MissingPackage {
+  readonly packageName: string;
+  readonly reason: string;
+}
+
 /**
- * An `overrides` entry that exists only to clear an npm audit advisory in a package the project never
- * declares, and cannot therefore express through {@link PINNED_VERSIONS}, which pins versions of packages
- * the project depends on directly.
+ * An `overrides` entry for a package the project never declares, which {@link PINNED_VERSIONS} cannot express
+ * because it pins versions of packages the project depends on directly. It clears an npm audit advisory
+ * ({@link ADVISORY_OVERRIDES}) or steps back from a broken release ({@link REGRESSION_OVERRIDES}).
  */
-export interface AdvisoryOverride {
+export interface TransitiveOverride {
   /** Command whose trimmed stdout is compared against `expect`, or `null` when no mechanical test exists. */
   readonly check: null | string;
   /** The value `check` is expected to print while the override is still required. */
@@ -146,7 +192,7 @@ export interface AdvisoryOverride {
   /** How to read the `check` result, and what would make the override droppable. */
   readonly manualCheck: null | string;
   /**
-   * The direct dependencies whose subtree carries the advisory; the override is emitted when the project
+   * The direct dependencies whose subtree carries the package; the override is emitted when the project
    * declares ANY of them, and omitted entirely when it declares none.
    *
    * A list, not one name, because a vulnerable subtree can be reachable through more than one direct
@@ -157,14 +203,8 @@ export interface AdvisoryOverride {
   readonly requires: readonly string[];
   /** The spec to force every copy in the tree onto. */
   readonly spec: string;
-  /** The advisory, why it cannot be fixed by bumping a direct dependency, and why this spec is safe. */
+  /** The advisory or the breakage, why it cannot be fixed by bumping a direct dependency, and why this spec is safe. */
   readonly why: string;
-}
-
-/** A package name the registry does not serve, and what came back when it was asked for. */
-export interface MissingPackage {
-  readonly packageName: string;
-  readonly reason: string;
 }
 
 /**
@@ -180,12 +220,8 @@ export interface MissingPackage {
  * `markdownlint`, each declared by the matching answer and by `obsidian-dev-toolkit`. The real plugins carry all
  * five, and a framework project needs them because its `check:dependencies` fails on an advisory at any severity,
  * where the gate's own `npm audit` stops at `high`.
- *
- * One advisory in the same trees is deliberately NOT overridden: `moment` GHSA-4p3w-j4w9-5jqw is reported against
- * the project's own `moment`, which {@link PINNED_VERSIONS} holds on 2.29.4 because Obsidian bundles that version;
- * the fix is 2.31.0, and the copy that matters at runtime is the app's, not this types-only one.
  */
-export const ADVISORY_OVERRIDES: Record<string, AdvisoryOverride> = {
+export const ADVISORY_OVERRIDES: Record<string, TransitiveOverride> = {
   '@puppeteer/browsers': {
     check: 'node -e "const fs=require(\'node:fs\');const path=[\'node_modules/obsidian-integration-testing/node_modules/@wdio/utils/package.json\',\'node_modules/@wdio/utils/package.json\'].find((candidate)=>fs.existsSync(candidate));process.stdout.write(JSON.parse(fs.readFileSync(path,\'utf8\')).dependencies[\'@puppeteer/browsers\'])"',
     expect: '^2.2.0',
@@ -193,6 +229,22 @@ export const ADVISORY_OVERRIDES: Record<string, AdvisoryOverride> = {
     requires: ['obsidian-integration-testing'],
     spec: '^3.2.1',
     why: 'Clears GHSA-jmr9-qjv8-65gv (extract-zip unvalidated symlink path traversal). extract-zip is vulnerable at every published version, so there is nothing to override it to, and the direct dependency cannot be bumped either: obsidian-integration-testing pins webdriverio 9.27.0 exactly, whose @wdio/utils reaches extract-zip through @puppeteer/browsers ^2.x. @puppeteer/browsers@3 replaced extract-zip with modern-tar, so forcing 3.x on @wdio/utils, the only consumer left on 2.x, removes the subtree. @wdio/utils imports only install, canDownload, resolveBuildId, detectBrowserPlatform, Browser, ChromeReleaseChannel, computeExecutablePath and the InstallOptions type, all still exported by 3.x, and both packages are ESM-only. Never take the `npm audit fix --force` remedy: it downgrades obsidian-integration-testing to 1.1.2.'
+  },
+  'css-select': {
+    check: 'node -e "const fs=require(\'node:fs\');process.stdout.write(JSON.parse(fs.readFileSync(\'node_modules/svgo/package.json\',\'utf8\')).dependencies[\'css-select\'])"',
+    expect: '^4.1.3',
+    manualCheck: 'The check reads the css-select range declared by the svgo that rollup-plugin-postcss reaches, which is what forces the override. When it moves to ^7 or later, or rollup-plugin-postcss drops cssnano, the override and this entry can go.',
+    requires: ['rollup-plugin-postcss'],
+    spec: '^7.0.0',
+    why: 'Clears GHSA-42h4-gpjh-8xhf and the other domutils advisories of 2026-12-22, patched only in domutils 4.1, and the css-what ones patched in 8.1. rollup-plugin-postcss 4.0.2, its latest release, reaches both through cssnano 5 and svgo 2, whose css-select 4 declares domutils ^2 and css-what ^6, so no direct bump reaches them. css-select 7 declares the patched majors. svgo passes css-select its own adapter, so nothing calls the isTag function that domutils 4 removed: svgo 2.8.4 inlines the styles of an SVG with class and child selectors correctly under it.'
+  },
+  'css-what': {
+    check: 'node -e "const fs=require(\'node:fs\');process.stdout.write(JSON.parse(fs.readFileSync(\'node_modules/cheerio-select/package.json\',\'utf8\')).dependencies[\'css-what\'])"',
+    expect: '^6.1.0',
+    manualCheck: 'The check reads the css-what range declared by the cheerio-select that obsidian-integration-testing reaches through webdriverio. When it moves to ^8.1 or later, the override and this entry can go.',
+    requires: ['obsidian-integration-testing'],
+    spec: '^8.1.0',
+    why: 'Clears GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942 and GHSA-9j36-46c5-8qff in css-what before 8.1. obsidian-integration-testing pins webdriverio 9.27.0 exactly, whose cheerio reaches css-what ^6.1.0 through cheerio-select, so no direct bump reaches it. css-what 8 is an ES module only, which Node loads through require, and the real plugins carry the same override.'
   },
   'deepmerge-ts': {
     check: 'node -e "const fs=require(\'node:fs\');const path=[\'node_modules/obsidian-integration-testing/node_modules/@wdio/utils/package.json\',\'node_modules/@wdio/utils/package.json\'].find((candidate)=>fs.existsSync(candidate));process.stdout.write(JSON.parse(fs.readFileSync(path,\'utf8\')).dependencies[\'deepmerge-ts\'])"',
@@ -225,6 +277,39 @@ export const ADVISORY_OVERRIDES: Record<string, AdvisoryOverride> = {
     requires: ['@mnaoumov/obsidian-dev-toolkit', 'markdownlint'],
     spec: '^0.19.1',
     why: 'Clears GHSA-238p-pmpm-9mq7 (low) in katex 0.16. markdownlint reaches it through micromark-extension-math, which declares ^0.16.0, a range that on a 0.x package excludes every later minor. Forcing 0.19 is safe because markdownlint uses only the math syntax extension and never calls the katex renderer, and the real plugins carry the same override.'
+  },
+  'minimatch@^10.2.2': {
+    check: 'node -e "const fs=require(\'node:fs\');process.stdout.write(JSON.parse(fs.readFileSync(\'node_modules/test-exclude/package.json\',\'utf8\')).dependencies.minimatch)"',
+    expect: '^10.2.2',
+    manualCheck: 'The check reads the minimatch range declared by the test-exclude that jest reaches through babel-plugin-istanbul. When it moves to ^11 or later, the override and this entry can go.',
+    requires: ['jest'],
+    spec: '^11.0.22',
+    why: 'Clears GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4 in minimatch 10, patched only in 11.0.8. jest 30.5 reaches it through babel-plugin-istanbul 8 and test-exclude 7, which declares ^10.2.2, so no direct bump reaches it. The key names that range, because a plain minimatch override would also replace the 3 and 5 copies, whose consumers call the default export that later majors dropped. test-exclude calls only the named minimatch function, and matches the same files under 11.'
+  },
+  'parse5': {
+    check: 'node -e "const fs=require(\'node:fs\');const path=[\'node_modules/cheerio/package.json\',\'node_modules/babel-plugin-jsx-dom-expressions/package.json\',\'node_modules/jest-environment-jsdom/node_modules/jsdom/package.json\',\'node_modules/jsdom/package.json\'].find((candidate)=>fs.existsSync(candidate));process.stdout.write(JSON.parse(fs.readFileSync(path,\'utf8\')).dependencies.parse5.match(/[0-9]+/)[0])"',
+    expect: '7',
+    manualCheck: 'The check reads the parse5 major declared by the first consumer the project has: the cheerio that obsidian-integration-testing reaches, the JSX compiler of babel-preset-solid, or the jsdom of jest-environment-jsdom. When it reads 8, check the other two, and then the override and this entry can go.',
+    requires: ['jest-environment-jsdom', 'obsidian-integration-testing', 'solid-js'],
+    spec: '^8.1.1',
+    why: 'Clears GHSA-wp8c-jm64-5g84 (high, denial of service through incorrect low-surrogate pairing) in parse5 7, patched in 8.1.1. Every consumer declares parse5 ^7 in its latest usable release, so no direct bump reaches it. parse5 8 is an ES module only, which Node loads through require, and it keeps the parse, parseFragment and serialize functions they call. The real plugins carry the same override.'
+  }
+};
+
+/**
+ * Overrides that hold a package reached only transitively below a release that breaks its consumer, keyed by
+ * package name.
+ *
+ * Like {@link ADVISORY_OVERRIDES} the spec is literal, because the project declares no spec of its own to reuse.
+ */
+export const REGRESSION_OVERRIDES: Record<string, TransitiveOverride> = {
+  '@lezer/lr': {
+    check: 'node -e "const fs=require(\'node:fs\');process.stdout.write(JSON.parse(fs.readFileSync(\'node_modules/@mischnic/json-sourcemap/package.json\',\'utf8\')).version)"',
+    expect: '0.1.1',
+    manualCheck: 'The check reads the installed @mischnic/json-sourcemap version. A newer one is expected to stop passing the undefined dialect: remove the override, run the build, and drop this entry if it passes. See https://github.com/mischnic/json-sourcemap/issues/2.',
+    requires: ['@parcel/config-default'],
+    spec: '1.4.13',
+    why: '@lezer/lr 1.4.14 throws on a dialect the grammar does not define, where 1.4.13 ignored it. Parcel reads package.json through @mischnic/json-sourcemap 0.1.1, its latest release, which always asks for a json dialect its grammar lacks, so every parcel build fails with "Undefined dialect json specified". 1.4.13 is the last release without the check. Nothing here bundles it: Obsidian supplies @lezer/lr at runtime.'
   }
 };
 
@@ -237,7 +322,7 @@ export interface PeerOverride {
   /** How to read the `check` result, and what would make the override droppable. */
   readonly manualCheck: null | string;
   /**
-   * The direct dependencies whose subtree carries the stale peer range, as in {@link AdvisoryOverride.requires}.
+   * The direct dependencies whose subtree carries the stale peer range, as in {@link TransitiveOverride.requires}.
    *
    * The override is emitted only when the project also declares the overridden package itself, because `$<name>`
    * names the project's own spec and npm refuses the shorthand for a package the project does not declare.
@@ -273,13 +358,18 @@ export interface UnpatchedAdvisory {
   /** The package with the advisory, how the project reaches it, and why nothing can clear it. */
   readonly reason: string;
   /**
-   * The direct dependencies whose subtree carries the advisory, as in {@link AdvisoryOverride.requires}.
+   * The direct dependencies whose subtree carries the advisory, as in {@link TransitiveOverride.requires}.
    *
    * `typescript-dev-toolkit`'s dependency check fails a live exception that covers no finding, so an exception is
    * emitted only into a project that reaches its advisory.
    */
   readonly requires: readonly string[];
 }
+
+const UNPATCHED_DOMUTILS: UnpatchedAdvisory = {
+  reason: 'domutils 3 has no patched release; the fix is only in 4.1.0. The copies come from a dev dependency alone (obsidian-integration-testing -> webdriverio -> cheerio). Overriding them to 4 breaks cheerio: cheerio-select 2.1.0, its latest, calls isTag, which 4.0.0 removed.',
+  requires: ['obsidian-integration-testing']
+};
 
 /**
  * Advisories that no override can clear, keyed by GHSA id.
@@ -290,9 +380,16 @@ export interface UnpatchedAdvisory {
  * high advisory, and puts an exception for it in a framework project's `dependency-check-exceptions.json`.
  * Remove an entry once a patched release exists, and add the override for it to {@link ADVISORY_OVERRIDES} instead.
  *
- * Empty since `braces` GHSA-vfj7-8cjw-p6xm was withdrawn on 2026-10-23.
+ * The six are the `domutils` advisories of 2026-12-22, which share one cause and one way out.
  */
-export const UNPATCHED_ADVISORIES: Record<string, UnpatchedAdvisory> = {};
+export const UNPATCHED_ADVISORIES: Record<string, UnpatchedAdvisory> = {
+  'GHSA-42h4-gpjh-8xhf': UNPATCHED_DOMUTILS,
+  'GHSA-5pwf-qwq7-cwxj': UNPATCHED_DOMUTILS,
+  'GHSA-67qx-9g9r-35qr': UNPATCHED_DOMUTILS,
+  'GHSA-f3vc-4w2g-4762': UNPATCHED_DOMUTILS,
+  'GHSA-pvqx-4ghw-x6gp': UNPATCHED_DOMUTILS,
+  'GHSA-qx47-vpjg-465w': UNPATCHED_DOMUTILS
+};
 
 /**
  * How long an emitted dependency check exception covers its advisory, counted from the day the project is generated.
@@ -423,10 +520,10 @@ export function buildOverrides(dependencies: readonly Dependency[]): Record<stri
       overrides[packageName] = `$${packageName}`;
     }
   }
-  for (const [packageName, advisoryOverride] of getAdvisoryOverrides(dependencies)) {
+  for (const [packageName, transitiveOverride] of getTransitiveOverrides(dependencies)) {
     // A literal spec, not the `$<name>` shorthand: there is no declared spec to reuse, which is the whole
     // Reason these cannot go in the pin table.
-    overrides[packageName] = advisoryOverride.spec;
+    overrides[packageName] = transitiveOverride.spec;
   }
   for (const [packageName] of getPeerOverrides(dependencies)) {
     overrides[packageName] = `$${packageName}`;
@@ -464,13 +561,13 @@ export function buildPinnedVersionsJson(dependencies: readonly Dependency[]): st
       };
   }
 
-  for (const [packageName, advisoryOverride] of getAdvisoryOverrides(dependencies)) {
+  for (const [packageName, transitiveOverride] of getTransitiveOverrides(dependencies)) {
     pins[packageName] = {
-      check: advisoryOverride.check,
-      expect: advisoryOverride.expect,
-      manualCheck: advisoryOverride.manualCheck,
+      check: transitiveOverride.check,
+      expect: transitiveOverride.expect,
+      manualCheck: transitiveOverride.manualCheck,
       section: 'overrides',
-      why: advisoryOverride.why
+      why: transitiveOverride.why
     };
   }
 
@@ -487,7 +584,8 @@ export function buildPinnedVersionsJson(dependencies: readonly Dependency[]): st
   const content = {
     comment: [
       'Release conditions for every exact-pinned version in package.json (dependencies, devDependencies and',
-      'overrides), plus every override added to clear an npm audit advisory reached only transitively.',
+      'overrides), plus every override added to clear an npm audit advisory, or to step back from a broken',
+      'release, in a package reached only transitively.',
       'An exact pin is invisible to a caret-range dependency sweep, so nothing would ever remind you',
       'that a pin is stale. This file is what makes that check happen: run each `check` and compare its trimmed',
       'stdout to `expect`. Equal means the pin is still required; different means the condition that justified it',
@@ -513,11 +611,14 @@ export function buildPinnedVersionsJson(dependencies: readonly Dependency[]): st
  *
  * Specs are literal here. npm's `$<name>` shorthand means nothing to yarn, which would read it as a
  * version string.
+ *
+ * An override keyed by a range, such as `minimatch@^10.2.2`, is left out: yarn 1 reads the range as part of the
+ * version and fails the whole install.
  */
 export function buildResolutions(dependencies: readonly Dependency[]): Record<string, string> {
   const resolutions: Record<string, string> = {};
   for (const [packageName, spec] of Object.entries(buildOverrides(dependencies))) {
-    if (packageName in PEER_OVERRIDES) {
+    if (packageName in PEER_OVERRIDES || packageName.lastIndexOf('@') > 0) {
       continue;
     }
     resolutions[packageName] = spec.startsWith('$') ? PINNED_VERSIONS[spec.slice(1)]?.version ?? spec : spec;
@@ -701,12 +802,6 @@ async function fetchPublishedVersions(packageName: string): Promise<null | strin
   }
 }
 
-function getAdvisoryOverrides(dependencies: readonly Dependency[]): [string, AdvisoryOverride][] {
-  return Object.entries(ADVISORY_OVERRIDES)
-    .filter(([, advisoryOverride]) => advisoryOverride.requires.some((packageName) => hasPackage(dependencies, packageName)))
-    .sort(([a], [b]) => a.localeCompare(b));
-}
-
 function getPeerOverrides(dependencies: readonly Dependency[]): [string, PeerOverride][] {
   return Object.entries(PEER_OVERRIDES)
     .filter(([packageName, peerOverride]) => hasPackage(dependencies, packageName) && peerOverride.requires.some((required) => hasPackage(dependencies, required)))
@@ -718,6 +813,12 @@ function getPinnedPackageNames(dependencies: readonly Dependency[]): string[] {
     .map((dependency) => dependency.packageName)
     .filter((packageName) => packageName in PINNED_VERSIONS)
     .sort((a, b) => a.localeCompare(b));
+}
+
+function getTransitiveOverrides(dependencies: readonly Dependency[]): [string, TransitiveOverride][] {
+  return Object.entries({ ...ADVISORY_OVERRIDES, ...REGRESSION_OVERRIDES })
+    .filter(([, transitiveOverride]) => transitiveOverride.requires.some((packageName) => hasPackage(dependencies, packageName)))
+    .sort(([a], [b]) => a.localeCompare(b));
 }
 
 function hasPackage(dependencies: readonly Dependency[], packageName: string): boolean {

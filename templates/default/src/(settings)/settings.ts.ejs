@@ -3,11 +3,11 @@ import type { SettingDefinitionItem } from 'obsidian';
 import { PluginSettingTab } from 'obsidian';
 
 export interface PluginSettings {
-  mySetting: string;
+  sampleText: string;
 }
 
 export const DEFAULT_SETTINGS: PluginSettings = {
-  mySetting: 'default'
+  sampleText: 'default'
 };
 
 /**
@@ -20,7 +20,7 @@ export class <%= pluginShortName %>SettingTab extends PluginSettingTab {
     return [
       {
         control: {
-          key: 'mySetting',
+          key: 'sampleText',
           placeholder: 'Enter your value',
           type: 'text'
         },
