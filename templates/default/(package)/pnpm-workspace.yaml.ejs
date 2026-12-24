@@ -20,3 +20,10 @@ allowBuilds:
   msgpackr-extract: true
   svelte-preprocess: true
   unrs-resolver: true
+
+# The same forced versions as `overrides` and `resolutions` in package.json, neither of which pnpm 12
+# reads. `pinned-versions.json` says why each one is there; when you change or drop one, do it in all three.
+overrides:
+<% _pnpmOverrides.forEach((override) => { -%>
+  '<%- override.packageName %>': '<%- override.spec %>'
+<% }); -%>

@@ -70,6 +70,7 @@ import {
   buildDependencyCheckExceptionsJson,
   buildOverrides,
   buildPinnedVersionsJson,
+  buildPnpmOverrides,
   buildResolutions,
   FALLBACK_MIN_APP_VERSION,
   PINNED_VERSIONS
@@ -390,6 +391,7 @@ export function copyTemplates(
     _overrides: Object.entries(buildOverrides(dependencies)).map(([packageName, spec]) => ({ packageName, spec })),
     _ownLinkPatterns: getOwnLinkPatterns(answers),
     _pinnedVersionsJson: buildPinnedVersionsJson(dependencies),
+    _pnpmOverrides: Object.entries(buildPnpmOverrides(dependencies)).map(([packageName, spec]) => ({ packageName, spec })),
     // The repository the README badges link, in `npm`'s form. `obsidian-dev-toolkit`'s `plugin-readme-shape` reads the
     // `<owner>/<repo>` slug from it, so `lint:md` cannot check the README without it.
     _repositoryUrl: `git+https://github.com/${answers.authorGitHubName}/obsidian-${answers.pluginId}.git`,
