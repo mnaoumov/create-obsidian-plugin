@@ -427,7 +427,8 @@ An override that must replace only one major of a package is keyed by the range 
 never declares. Its one entry holds `@lezer/lr` on 1.4.13 for every `parcel` project: 1.4.14 throws on a dialect the grammar
 lacks, and `@mischnic/json-sourcemap` 0.1.1, which `parcel` reads `package.json` with, always passes one, so every build
 failed ([upstream issue](https://github.com/mischnic/json-sourcemap/issues/2)). A direct dependency whose new major the
-project cannot take goes in the pin table instead, as `solid-js` (its compilers still peer on `Solid` 1) and `ts-loader`
+project cannot take goes in the pin table instead, as `solid-js` (its compilers still peer on `Solid` 1), `sass` and
+`sass-embedded` (`vite` and `esbuild-sass-plugin` peer on 1) and `ts-loader`
 (10 needs TypeScript 7) do. `gate:case` is what finds these: a new upstream major reaches fresh projects the day it ships,
 with no change here.
 

@@ -121,6 +121,26 @@ export const PINNED_VERSIONS: Record<string, PinnedVersion> = {
     version: '2.31.0',
     why: 'Obsidian re-exports the moment it bundles, and the obsidian package depends on this exact version. Another version adds a second copy to the tree and type-checks against an API the running app does not have.'
   },
+  'sass': {
+    check: 'node -e "const fs=require(\'node:fs\');process.stdout.write(JSON.parse(fs.readFileSync(\'node_modules/vite/package.json\',\'utf8\')).peerDependencies.sass)"',
+    checkRequires: 'vitest',
+    expect: '^1.70.0',
+    manualCheck: 'Held for vite, which vitest brings. A project without either can take sass 2, which sass-loader already accepts.',
+    needsOverride: false,
+    section: 'devDependencies',
+    version: '^1.109.0',
+    why: 'vite, which vitest depends on, peers on sass 1 only, so sass 2 beside it fails npm install with ERESOLVE. Move it together with sass-embedded.'
+  },
+  'sass-embedded': {
+    check: 'node -e "const fs=require(\'node:fs\');const held=[\'esbuild-sass-plugin\',\'vite\'].map((name)=>\'node_modules/\'+name+\'/package.json\').filter((path)=>fs.existsSync(path)).some((path)=>!JSON.parse(fs.readFileSync(path,\'utf8\')).peerDependencies[\'sass-embedded\'].includes(\'^2.\'));process.stdout.write(held?\'sass-embedded 1 only\':\'sass-embedded 2 accepted\')"',
+    checkRequires: null,
+    expect: 'sass-embedded 1 only',
+    manualCheck: null,
+    needsOverride: false,
+    section: 'devDependencies',
+    version: '^1.109.0',
+    why: 'vite and esbuild-sass-plugin both peer on sass-embedded 1 only, so sass-embedded 2 beside either fails npm install with ERESOLVE. The check reads the peer range of whichever of the two is installed.'
+  },
   'solid-js': {
     check: 'node -e "const fs=require(\'node:fs\');process.stdout.write(JSON.parse(fs.readFileSync(\'node_modules/babel-preset-solid/package.json\',\'utf8\')).peerDependencies[\'solid-js\'])"',
     checkRequires: null,
