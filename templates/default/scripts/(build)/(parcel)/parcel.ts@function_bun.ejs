@@ -1,0 +1,23 @@
+
+/**
+ * Creates parcel's own file system, except that its project root lookup finds this project.
+ *
+ * Parcel has no option for the root. It takes the folder of the nearest `yarn.lock`, `package-lock.json` or
+ * `pnpm-lock.yaml`, and it does not know `bun.lock`. So a lockfile in any folder above this one made that folder the
+ * root, and parcel then read its `package.json` instead of this project's and failed to resolve packages.
+ */
+function createInputFileSystem(): ParcelInputFileSystem {
+  // The very copy of `@parcel/fs` that parcel itself runs with.
+  const parcelCoreRequire = createRequire(createRequire(import.meta.url).resolve('@parcel/core'));
+  const { NodeFS } = parcelCoreRequire('@parcel/fs') as ParcelFileSystemModule;
+  const fileSystem = new NodeFS();
+  const findAncestorFile = fileSystem.findAncestorFile.bind(fileSystem);
+  fileSystem.findAncestorFile = (fileNames, fromFolder, root): ReturnType<typeof findAncestorFile> => {
+    // Only the project root lookup asks for `.hg`. Parcel takes the folder of the file found and never reads the file.
+    if (fileNames.includes('.hg')) {
+      return resolve('package.json');
+    }
+    return findAncestorFile(fileNames, fromFolder, root);
+  };
+  return fileSystem;
+}

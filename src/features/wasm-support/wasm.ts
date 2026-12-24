@@ -18,7 +18,8 @@ import { addAnswerUnitTests } from '../test-runner/sample-unit-tests.ts';
  *   unless the target is `esnext`, and `formats: ['cjs']` rules that out.
  * - **webpack** uses an `asset/inline` rule rather than `experiments.asyncWebAssembly`, which emits the
  *   module as a separate chunk that an Obsidian release does not ship.
- * - **parcel** uses its built-in `data-url:` scheme, for the same reason.
+ * - **parcel** uses its built-in `data-url:` scheme, for the same reason. That scheme is not WebAssembly's, so the two
+ *   packages behind it are added in `configure` rather than here.
  * - **rollup** keeps `@rollup/plugin-wasm`, which is the one of the five that both inlines the module
  *   and hands it over through a plain function call rather than a top-level await.
  *
@@ -52,6 +53,15 @@ export class Wasm extends FeatureOption {
       const plugin = getWasmPlugin(answers.bundler);
       if (plugin !== null) {
         builder.addPackage(plugin);
+      }
+      if (answers.bundler === 'parcel') {
+        // The two halves of parcel's `data-url:` scheme. `@parcel/config-default` names them and depends on neither.
+        // Parcel's command line hid that by installing them in the middle of a build.
+        for (const packageName of ['@parcel/transformer-inline-string', '@parcel/optimizer-data-url']) {
+          builder
+            .addPackage(packageName)
+            .addDepcheckIgnore(packageName, 'resolved by name by `@parcel/config-default` for `data-url:` imports; nothing imports it.');
+        }
       }
       builder
         .addFiles(['src/wasm.d.ts'])

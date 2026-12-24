@@ -1,0 +1,40 @@
+<%# Emitted on `standalone` only: on the framework presets obsidian-dev-toolkit runs parcel. Parcel's own command line -%>
+<%# cannot do either job here. `parcel build` has no `--watch`, so `npm run dev` failed on an unknown option, and it has -%>
+<%# no option for the project root, which `bun` needs (see the `_bun` partials). -%>
+import { Parcel } from '@parcel/core';
+<%- render('import') -%>
+import process from 'node:process';
+<%- render('type') -%>
+
+// `scripts/build.ts` runs this script, sets the folder and passes `--watch` for a development build.
+const isWatch = process.argv.includes('--watch');
+const distFolder = process.env['DIST_FOLDER'] ?? 'dist/build';
+const mode = isWatch ? 'development' : 'production';
+// Parcel's command line sets it for the plugins and JavaScript configs parcel loads; its JavaScript API does not.
+process.env['NODE_ENV'] ??= mode;
+
+const bundler = new Parcel({
+  additionalReporters: [{ packageName: '@parcel/reporter-cli', resolveFrom: import.meta.filename }],
+  defaultConfig: '@parcel/config-default',
+  defaultTargetOptions: { distDir: distFolder },
+  entries: 'src/main.ts',
+  env: { NODE_ENV: process.env['NODE_ENV'] },
+<%- render('option') -%>
+  mode,
+  shouldDisableCache: true
+});
+
+if (isWatch) {
+  await bundler.watch();
+} else {
+  try {
+    await bundler.run();
+  } catch (error) {
+    // The reporter has already printed why the build failed. Anything else is not a build failure, and nothing printed it.
+    if (!(error instanceof Error) || error.name !== 'BuildError') {
+      throw error;
+    }
+    process.exitCode = 1;
+  }
+}
+<%- render('function') -%>
