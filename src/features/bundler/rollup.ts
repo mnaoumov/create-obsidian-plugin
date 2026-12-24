@@ -34,6 +34,7 @@ export class Rollup extends FeatureOption {
     builder
       .addPackage('@rollup/plugin-typescript')
       .addPackage('@rollup/plugin-terser')
+      .addFiles(['scripts/copy-to-obsidian-plugins-folder.ts'])
       .addPartial('cli-bundler');
   }
 }

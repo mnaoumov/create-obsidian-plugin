@@ -1,4 +1,7 @@
-import type { Configuration } from 'webpack';
+import type {
+  Compiler,
+  Configuration
+} from 'webpack';
 
 <%# Sorted as one group: the per-answer partials contribute imports in question-registration order, -%>
 <%# which is not the order an import-sorting lint rule wants. See `sortImports` in `src/templates.ts`. -%>
@@ -9,8 +12,19 @@ import TerserPlugin from 'terser-webpack-plugin';
 import webpack from 'webpack';
 ${render('import')}`) -%>
 
+import { copyToObsidianPluginsFolder } from './copy-to-obsidian-plugins-folder.ts';
+
 const isProduction = process.env['BUILD'] === 'production';
 const distFolder = process.env['DIST_FOLDER'] ?? (isProduction ? 'dist/build' : 'dist/dev');
+
+// Runs after every rebuild of `npm run dev`, once the bundle is on disk.
+const copyToObsidianPluginsFolderPlugin = {
+  apply(compiler: Compiler): void {
+    compiler.hooks.afterEmit.tap('copy-to-obsidian-plugins-folder', () => {
+      copyToObsidianPluginsFolder(distFolder);
+    });
+  }
+};
 
 const EXTERNAL = [
   'obsidian',
@@ -32,8 +46,8 @@ const EXTERNAL = [
 ];
 
 <%# Each per-answer partial ends its entry with a comma so two of them concatenate into a valid list; -%>
-<%# the last entry of each array must not carry one. Stripped here rather than by making every partial -%>
-<%# know whether it is last. -%>
+<%# the last entry of the array must not carry one. Stripped from the rules here rather than by making every -%>
+<%# partial know whether it is last. The plugins always end with the copy plugin's entry, which has none. -%>
 <%
   const rules = `      {
         // The emitted \`tsconfig.json\` declares \`noEmit: true\` and allows \`.ts\` import specifiers, both
@@ -68,7 +82,8 @@ if you want to view the source, please visit the github repository of this plugi
 */\`,
       raw: true
     }),
-${render('plugin')}`;
+${render('plugin')}    ...(isProduction ? [] : [copyToObsidianPluginsFolderPlugin])
+`;
 -%>
 export const config: Configuration = {
   devtool: !isProduction && 'inline-source-map',
@@ -100,7 +115,7 @@ export const config: Configuration = {
     path: join(process.cwd(), distFolder)
   },
   plugins: [
-<%- plugins.replace(/,(?<Trailing>\s*)$/, '$<Trailing>') -%>
+<%- plugins -%>
   ],
   resolve: {
     // A plugin runs in Obsidian's renderer, not in Node, but `target: 'node'` resolves only the `node`

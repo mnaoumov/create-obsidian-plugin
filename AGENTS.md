@@ -47,8 +47,16 @@ Under each, the presets split. On the framework presets every bundler is an `obs
 toolkit's `build()` / `dev()`, and `vite`, `rollup` and `webpack` run their own command line (`adapter-cli`), `build`
 after `build:compile` and `dev` with `--watch`. On `standalone` `esbuild` writes its own inline, and the four
 command-line bundlers share one script (`cli-bundler`). On the `dev` side that shared script is two lines:
-`build.ts` already reads `dev` off `process.argv` and derives the watch flag, `dist/dev`, sourcemaps, the
-`.hotreload` marker and the vault copy from it, so `dev` re-enters it rather than restating any of that.
+`build.ts` already reads `dev` off `process.argv` and derives the watch flag, `dist/dev`, sourcemaps and the
+`.hotreload` marker from it, so `dev` re-enters it rather than restating any of that.
+
+**The copy into the vault is called from each bundler's own end-of-build hook, never from `build.ts`.** `build.ts` runs
+the bundler with `execSync`, which returns only when the watcher ends, so a copy written after that call never ran during
+`npm run dev`, and neither did the `hotReload` reload. `scripts/copy-to-obsidian-plugins-folder.ts` holds the copy and the
+reload, and four hooks call it: `rollup` and `vite` from `writeBundle`, `webpack` from `afterEmit`, `parcel` from the
+`bundler.watch` callback on `buildSuccess`. A production build registers no hook. No tier runs `dev`, so
+`src/templates.test.ts` pins each hook, and a change to one is checked by running that bundler's `dev` by hand with
+`OBSIDIAN_CONFIG_FOLDER` set and editing a source file.
 
 **On `standalone`, `parcel` runs through its JavaScript API, in `scripts/parcel.ts`, which `build.ts` starts like the
 other bundlers' commands.** Its command line could not do two things. `parcel build` has no `--watch`, so `npm run dev`

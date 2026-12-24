@@ -5,8 +5,18 @@ import process from 'node:process';
 import { defineConfig } from 'vite';
 ${render('import')}`) -%>
 
+import { copyToObsidianPluginsFolder } from './copy-to-obsidian-plugins-folder.ts';
+
 const isProduction = process.env['BUILD'] === 'production';
 const distFolder = process.env['DIST_FOLDER'] ?? (isProduction ? 'dist/build' : 'dist/dev');
+
+// Runs after every rebuild of `npm run dev`, once the bundle is on disk.
+const copyToObsidianPluginsFolderPlugin = {
+  name: 'copy-to-obsidian-plugins-folder',
+  writeBundle(): void {
+    copyToObsidianPluginsFolder(distFolder);
+  }
+};
 
 const EXTERNAL = [
   'obsidian',
@@ -27,11 +37,7 @@ const EXTERNAL = [
   ...builtinModules
 ];
 
-<%# Each per-answer plugin partial ends its entry with a comma so two of them concatenate into a valid -%>
-<%# list; the last entry of the array must not carry one. Stripped here rather than by making every -%>
-<%# partial know whether it is last. With no entry at all the list is `[]` on one line, which is how -%>
-<%# the formatter writes an empty array. -%>
-<% const plugins = render('plugin').replace(/,(?<Trailing>\s*)$/, '$<Trailing>'); -%>
+<%# Each per-answer plugin partial ends its entry with a comma. The copy plugin's entry is always last, so it has none. -%>
 export const config = defineConfig({
   build: {
     // An Obsidian release ships `main.js` and `styles.css` and nothing else, so ANY asset vite emits
@@ -69,5 +75,8 @@ if you want to view the source, please visit the github repository of this plugi
     },
     sourcemap: !isProduction && 'inline'
   },
-  plugins: [<%- plugins === '' ? '' : `\n${plugins}  ` -%>]
+  plugins: [
+<%- render('plugin') -%>
+    ...(isProduction ? [] : [copyToObsidianPluginsFolderPlugin])
+  ]
 });

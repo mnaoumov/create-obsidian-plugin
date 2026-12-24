@@ -12,6 +12,8 @@ import ts, {
 } from 'typescript';
 ${render('import')}`) -%>
 
+import { copyToObsidianPluginsFolder } from './copy-to-obsidian-plugins-folder.ts';
+
 /**
  * A module whose types describe the CommonJS shape: the factory hiding under a `default` key.
  *
@@ -61,6 +63,14 @@ const typescriptWithResolutionModes: typeof ts = {
 const isProduction = process.env['BUILD'] === 'production';
 const distFolder = process.env['DIST_FOLDER'] ?? (isProduction ? 'dist/build' : 'dist/dev');
 
+// Runs after every rebuild of `npm run dev`, once the bundle is on disk.
+const copyToObsidianPluginsFolderPlugin = {
+  name: 'copy-to-obsidian-plugins-folder',
+  writeBundle(): void {
+    copyToObsidianPluginsFolder(distFolder);
+  }
+};
+
 const EXTERNAL = [
   'obsidian',
   'electron',
@@ -102,7 +112,7 @@ const EXTERNAL = [
     }),
     nodeResolve({ browser: true }),
     commonjs(),
-${render('post-plugin')}    ...(isProduction ? [terser()] : []),
+${render('post-plugin')}    ...(isProduction ? [terser()] : [copyToObsidianPluginsFolderPlugin]),
 `;
 -%>
 export const config = {
