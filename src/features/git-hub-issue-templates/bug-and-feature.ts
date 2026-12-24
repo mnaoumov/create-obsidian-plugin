@@ -19,10 +19,11 @@ export class BugAndFeature extends FeatureOption {
       '.github/ISSUE_TEMPLATE/feature_request.yml'
     ]);
 
-    // The `Report a bug` command of obsidian-lib opens the bug form above, prefilled, so a framework preset
-    // Registers it exactly when the form exists, and its README names it. `standalone` has no obsidian-lib to register it from.
+    // Obsidian-lib's `PluginBase` registers `Report a bug`, `Request a feature` and `Start a discussion` once the plugin
+    // Names its repository. They open the forms above and the Discussions `config.yml` links, so a framework preset names
+    // It exactly when those exist, and its README names the commands. `standalone` has no obsidian-lib.
     if (isFrameworkPreset(answers.preset)) {
-      builder.addPartial('has-bug-report-command');
+      builder.addPartial('has-community-commands');
     }
   }
 }

@@ -1,6 +1,6 @@
 ---
-title: Issue forms and Report a bug
-description: The GitHub issue forms the Bug & Feature answer adds, and the Report a bug command that opens them prefilled.
+title: Issue forms and community commands
+description: The GitHub issue forms the Bug & Feature answer adds, and the commands that open them prefilled.
 sidebar:
   order: 8
 ---
@@ -17,12 +17,22 @@ The **`GitHub` issue templates** question (`--gitHubIssueTemplates=bug-and-featu
 
 The README and `CONTRIBUTING.md` each get a **Filing an issue (for AI agents and humans)** section that points at the forms. See [Notes for AI agents](/create-obsidian-plugin/guides/ai-agents/).
 
-## The Report a bug command
+## The community commands
 
-On the framework presets, the forms come with a `Report a bug` command. It is [obsidian-lib](https://mnaoumov.dev/obsidian-lib/)'s `OpenBugReportCommandHandler`, registered in `src/plugin.ts`, and it opens the bug form with the plugin version, the Obsidian version and the operating system already filled in. The README tells your users about it:
+On the framework presets, the forms come with three commands. `src/plugin.ts` overrides `getGitHubRepo()`, and [obsidian-lib](https://mnaoumov.dev/obsidian-lib/)'s `PluginBase` registers them:
 
-> To report a bug from inside Obsidian, run the `My Tool: Report a bug` command. It opens the bug form with the plugin version, the Obsidian version and your operating system already filled in.
+1. `Report a bug` opens the bug form with the plugin version, the Obsidian version and the operating system already filled in.
+2. `Request a feature` opens the feature request form with the plugin version filled in.
+3. `Start a discussion` opens a new question in the repository's Discussions.
 
-`src/plugin.test.ts` gets a case that loads the plugin and checks the command is registered.
+A new `GitHub` repository has Discussions turned off. Turn them on in the repository's settings, because `config.yml` links them too, or override `hasDiscussions()` to return `false` to leave the third command out. See [Community Commands](https://mnaoumov.dev/obsidian-lib/guides/community-commands/) for the other options.
 
-The Standalone preset has no `obsidian-lib`, so it gets the forms but not the command.
+A user can hide any of the commands in the plugin's settings tab.
+
+The README tells your users about them:
+
+> To report a bug from inside Obsidian, run the `My Tool: Report a bug` command. It opens the bug form with the plugin version, the Obsidian version and your operating system already filled in. `My Tool: Request a feature` opens the feature request form with the plugin version filled in, and `My Tool: Start a discussion` opens a new question in the repository's Discussions.
+
+`src/plugin.test.ts` gets a case that loads the plugin and checks the commands are registered.
+
+The Standalone preset has no `obsidian-lib`, so it gets the forms but not the commands.
