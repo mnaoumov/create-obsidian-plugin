@@ -92,6 +92,8 @@ export interface DriftFinding {
   readonly pluginTotal: number;
   /** The real plugins' consensus value, or `''` when the trait is presence-only. */
   readonly pluginValue: string;
+  /** How many plugins hold {@link pluginValue}. The rest of {@link pluginCount} hold another value. */
+  readonly pluginValueCount: number;
 }
 
 /**
@@ -120,13 +122,17 @@ export interface PluginTrait {
   readonly count: number;
   /** The most common value among the plugins that carry it. */
   readonly value: string;
+  /** How many plugins hold {@link value}. */
+  readonly valueCount: number;
 }
 
 /** A project reduced to the traits this tier compares: dimension, then trait key, then trait value. */
 export type ProjectProfile = ReadonlyMap<DriftDimension, ReadonlyMap<string, string>>;
 
-/** The one field this tier reads out of a `package.json`. */
-interface PackageJsonScripts {
+/** The fields this tier reads out of a `package.json`. */
+interface PackageJsonFields {
+  readonly dependencies?: Record<string, string>;
+  readonly devDependencies?: Record<string, string>;
   readonly scripts?: Record<string, string>;
 }
 
@@ -137,14 +143,12 @@ interface PackageJsonScripts {
  * real plugins would report drift that is really just "the user answered differently" -- noise that would
  * swamp the signal and make the baseline meaningless. Every value below was measured across the real plugins
  * rather than chosen: vitest and esbuild are unanimous, `@obsidian-typings/obsidian-public-latest` is
- * in all 29 `devDependencies` (so `with-unofficial`), 27 of 29 manifests say `isDesktopOnly: false`,
- * all 29 carry `.github/FUNDING.yml` naming Buy Me a Coffee and an `ISSUE_TEMPLATE/` directory, every README
- * ends its badge line with the `coverage: 100%` badge, and 24 of 29 lint commits.
+ * in all 32 `devDependencies` (so `with-unofficial`), 30 of 32 manifests say `isDesktopOnly: false`,
+ * all 32 carry `.github/FUNDING.yml` naming Buy Me a Coffee and an `ISSUE_TEMPLATE/` directory, every README
+ * ends its badge line with the `coverage: 100%` badge, and 25 of 32 lint commits.
  *
- * `gitHubActions: 'none'` is the one that reads oddly and is the most important. No real plugin has a
- * `ci.yml` or a `release.yml`; asking for them would report the generator's own CI workflows as drift
- * the real plugins chose not to have, and would bury the finding that actually matters -- that the one
- * workflow all 29 DO ship is emitted by no answer at all.
+ * `gitHubActions` is the one no answer matches exactly. 31 of 32 carry the `release.yml` that
+ * `ci-and-release` emits, and none carries its `ci.yml`, which the baseline records.
  */
 export const PLUGIN_SHAPED_ANSWERS: Readonly<Partial<Answers>> = {
   apiSubset: 'with-unofficial',
@@ -157,7 +161,7 @@ export const PLUGIN_SHAPED_ANSWERS: Readonly<Partial<Answers>> = {
   fundingPlatform: 'buy-me-a-coffee',
   fundingUrl: '',
   fundingUsername: 'testuser',
-  gitHubActions: 'none',
+  gitHubActions: 'ci-and-release',
   gitHubIssueTemplates: 'bug-and-feature',
   // What every real plugin's toolkit build does when given no `reload`.
   hotReload: 'hot-reload-plugin',
@@ -232,6 +236,9 @@ const PLUGIN_SHAPE_FILES = [
   'src/plugin-settings-tab.ts'
 ];
 
+/** The package every compared plugin declares, because both compared presets are built on it. */
+const TOOLKIT_PACKAGE = '@mnaoumov/obsidian-dev-toolkit';
+
 const WORKFLOWS_PREFIX = '.github/workflows/';
 
 /**
@@ -273,7 +280,7 @@ export function buildConsensus(profiles: readonly ProjectProfile[]): PluginConse
           bestCount = count;
         }
       }
-      dimensionTraits.set(key, { count: total, value: best });
+      dimensionTraits.set(key, { count: total, value: best, valueCount: bestCount });
     }
   }
 
@@ -308,7 +315,8 @@ export function compareToPlugins(consensus: PluginConsensus, generated: ProjectP
         key,
         pluginCount: trait.count,
         pluginTotal: consensus.total,
-        pluginValue: trait.value
+        pluginValue: trait.value,
+        pluginValueCount: trait.valueCount
       };
 
       if (trait.count < consensus.total) {
@@ -334,7 +342,8 @@ export function compareToPlugins(consensus: PluginConsensus, generated: ProjectP
           kind: 'extra',
           pluginCount: 0,
           pluginTotal: consensus.total,
-          pluginValue: ''
+          pluginValue: '',
+          pluginValueCount: 0
         });
       }
     }
@@ -347,7 +356,7 @@ export function compareToPlugins(consensus: PluginConsensus, generated: ProjectP
 export function describeFinding(finding: DriftFinding): string {
   const proportion = `${String(finding.pluginCount)}/${String(finding.pluginTotal)}`;
   const descriptions: Record<DriftKind, string> = {
-    differs: `The real plugins (${proportion}) have ${JSON.stringify(finding.pluginValue)}; the generator emits ${JSON.stringify(finding.generatedValue)}.`,
+    differs: `Every real plugin has this, ${String(finding.pluginValueCount)}/${String(finding.pluginTotal)} of them as ${JSON.stringify(finding.pluginValue)}; the generator emits ${JSON.stringify(finding.generatedValue)}.`,
     extra: `The generator emits ${JSON.stringify(finding.generatedValue)}; no real plugin has this.`,
     missing: `Every real plugin (${proportion}) has this; the generator emits nothing.`,
     partial: `${proportion} of the real plugins have this; the generator emits nothing.`
@@ -368,6 +377,10 @@ export function describeFinding(finding: DriftFinding): string {
  * Such a plugin echoes the generator's own output back, so counting it measures the generator against
  * itself: the first three moved every unanimous count and turned 16 of the generator's extras into traits
  * "the real plugins" have.
+ *
+ * So is a plugin that does not declare {@link TOOLKIT_PACKAGE}. Both compared presets are built on that toolkit,
+ * and a co-maintained plugin that keeps its author's own tooling shares none of its scripts. One such checkout
+ * in the workspace makes no trait unanimous, which silently turns off every `missing` and `differs` finding.
  */
 export function discoverPlugins(rootDir: string): string[] {
   if (!existsSync(rootDir)) {
@@ -382,6 +395,7 @@ export function discoverPlugins(rootDir: string): string[] {
     }
     if (
       PLUGIN_MARKER_FILES.every((marker) => existsSync(join(candidate, marker)))
+      && usesToolkit(candidate)
       && !existsSync(join(candidate, CONFIG_FILE_NAME))
     ) {
       found.push(candidate);
@@ -626,20 +640,16 @@ function extractPluginShape(projectDir: string): Map<string, string> {
   return traits;
 }
 
+/**
+ * The `package.json` scripts, with the `jiti` runner read as `node`.
+ *
+ * Generated projects run `node scripts/*.ts`, and the real plugins move from `jiti` to it one repo at a time.
+ * Which of the two runs a script is that migration's state, not a difference in shape, and comparing it would
+ * report every script of every preset until the last plugin moves.
+ */
 function extractScripts(projectDir: string): Map<string, string> {
-  const packageJsonPath = join(projectDir, 'package.json');
-  if (!existsSync(packageJsonPath)) {
-    return new Map();
-  }
-
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(readFileSync(packageJsonPath, 'utf-8'));
-  } catch {
-    return new Map();
-  }
-
-  return new Map(Object.entries((parsed as PackageJsonScripts).scripts ?? {}));
+  const scripts = readPackageJson(projectDir)?.scripts ?? {};
+  return new Map(Object.entries(scripts).map(([name, command]) => [name, command.replace(/^jiti (?=scripts\/)/, 'node ')]));
 }
 
 function importedNames(statement: ImportDeclaration): string[] {
@@ -687,9 +697,28 @@ function parseSource(projectDir: string, relativePath: string): null | SourceFil
   return createSourceFile(relativePath, readFileSync(fullPath, 'utf-8'), ScriptTarget.ESNext, true);
 }
 
+/** One project's `package.json`, or `null` when it is absent or not JSON. */
+function readPackageJson(projectDir: string): null | PackageJsonFields {
+  const path = join(projectDir, 'package.json');
+  if (!existsSync(path)) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(readFileSync(path, 'utf-8')) as PackageJsonFields;
+  } catch {
+    return null;
+  }
+}
+
 /** A finding without its scope -- the stable part, used for ordering the report. */
 function traitKey(finding: DriftFinding): string {
   return `${finding.dimension}/${finding.kind}/${finding.key}`;
+}
+
+function usesToolkit(projectDir: string): boolean {
+  const packageJson = readPackageJson(projectDir);
+  return TOOLKIT_PACKAGE in { ...packageJson?.dependencies, ...packageJson?.devDependencies };
 }
 
 function walk(projectDir: string, relativeDir: string): string[] {

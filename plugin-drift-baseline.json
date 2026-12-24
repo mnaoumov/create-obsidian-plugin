@@ -112,47 +112,47 @@
       "why": "Written by the release flow at the first `npm run release`, not by the scaffold. A generated project has no releases, and an empty changelog is not a smaller version of a real one."
     },
     "demo/layout/partial/images/screenshots/screenshot-desktop-1.png": {
-      "pluginCount": 30,
+      "pluginCount": 31,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. Screenshots of a plugin that does not exist yet, produced by `capture:screenshots` against a real Obsidian. Nothing a scaffold can write."
     },
     "demo/layout/partial/images/screenshots/screenshot-desktop-2.png": {
-      "pluginCount": 30,
+      "pluginCount": 31,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. Screenshots of a plugin that does not exist yet, produced by `capture:screenshots` against a real Obsidian. Nothing a scaffold can write."
     },
     "demo/layout/partial/images/screenshots/screenshot-desktop-3.png": {
-      "pluginCount": 19,
+      "pluginCount": 18,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. Screenshots of a plugin that does not exist yet, produced by `capture:screenshots` against a real Obsidian. Nothing a scaffold can write."
     },
     "demo/layout/partial/images/screenshots/screenshot-mobile-1.png": {
-      "pluginCount": 28,
+      "pluginCount": 27,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. Screenshots of a plugin that does not exist yet, produced by `capture:screenshots` against a real Obsidian. Nothing a scaffold can write."
     },
     "demo/layout/partial/images/screenshots/screenshot-mobile-2.png": {
-      "pluginCount": 28,
+      "pluginCount": 27,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. Screenshots of a plugin that does not exist yet, produced by `capture:screenshots` against a real Obsidian. Nothing a scaffold can write."
     },
     "demo/layout/partial/images/screenshots/screenshot-mobile-3.png": {
-      "pluginCount": 18,
+      "pluginCount": 17,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. Screenshots of a plugin that does not exist yet, produced by `capture:screenshots` against a real Obsidian. Nothing a scaffold can write."
     },
     "demo/layout/partial/scripts/capture-screenshots.ts": {
-      "pluginCount": 30,
+      "pluginCount": 31,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. The screenshot-capture harness needs a provisioned desktop Obsidian and an Android emulator to do anything, which is exactly why the generator already declines to run those vitest projects from `test:integration`: shipping it would ship tests nothing on a fresh machine can run, and teach the user to ignore a red aggregate. The per-project scripts the real plugins reach it through are emitted; the harness is added once the machine is set up."
     },
     "demo/layout/partial/src/plugin.android.integration.test.ts": {
-      "pluginCount": 24,
+      "pluginCount": 23,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. An integration suite that drives a real desktop Obsidian or a provisioned Android emulator. The generator already declines to run those projects from `test:integration` for the same reason -- a fresh project would fail on a machine with neither -- so shipping the suite would mean shipping a test nothing can run."
     },
     "demo/layout/partial/src/plugin.desktop.integration.test.ts": {
-      "pluginCount": 24,
+      "pluginCount": 23,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. An integration suite that drives a real desktop Obsidian or a provisioned Android emulator. The generator already declines to run those projects from `test:integration` for the same reason -- a fresh project would fail on a machine with neither -- so shipping the suite would mean shipping a test nothing can run."
     },
     "demo/layout/partial/src/screenshots.android-capture.integration.test.ts": {
-      "pluginCount": 18,
+      "pluginCount": 17,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. The screenshot-capture harness needs a provisioned desktop Obsidian and an Android emulator to do anything, which is exactly why the generator already declines to run those vitest projects from `test:integration`: shipping it would ship tests nothing on a fresh machine can run, and teach the user to ignore a red aggregate. The per-project scripts the real plugins reach it through are emitted; the harness is added once the machine is set up."
     },
     "demo/layout/partial/src/screenshots.desktop-capture.integration.test.ts": {
-      "pluginCount": 20,
+      "pluginCount": 21,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. The screenshot-capture harness needs a provisioned desktop Obsidian and an Android emulator to do anything, which is exactly why the generator already declines to run those vitest projects from `test:integration`: shipping it would ship tests nothing on a fresh machine can run, and teach the user to ignore a red aggregate. The per-project scripts the real plugins reach it through are emitted; the harness is added once the machine is set up."
     },
     "demo/layout/partial/src/styles/scss.d.ts": {
@@ -160,11 +160,11 @@
       "why": "The real plugins declare their stylesheet imports in this file. The framework presets take the declaration from obsidian-dev-toolkit's `types/styles` instead, named in `compilerOptions.types`."
     },
     "demo/framework-modules/partial/scripts/capture-screenshots.ts": {
-      "pluginCount": 30,
+      "pluginCount": 31,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. The screenshot-capture harness needs a provisioned desktop Obsidian and an Android emulator to do anything, which is exactly why the generator already declines to run those vitest projects from `test:integration`: shipping it would ship tests nothing on a fresh machine can run, and teach the user to ignore a red aggregate. The per-project scripts the real plugins reach it through are emitted; the harness is added once the machine is set up."
     },
     "demo/scripts/partial/capture:screenshots": {
-      "pluginCount": 30,
+      "pluginCount": 31,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. The screenshot-capture harness needs a provisioned desktop Obsidian and an Android emulator to do anything, which is exactly why the generator already declines to run those vitest projects from `test:integration`: shipping it would ship tests nothing on a fresh machine can run, and teach the user to ignore a red aggregate. The per-project scripts the real plugins reach it through are emitted; the harness is added once the machine is set up."
     },
     "all-in-one/layout/extra/.create-obsidian-plugin.json": {
@@ -204,47 +204,47 @@
       "why": "Written by the release flow at the first `npm run release`, not by the scaffold. A generated project has no releases, and an empty changelog is not a smaller version of a real one."
     },
     "all-in-one/layout/partial/images/screenshots/screenshot-desktop-1.png": {
-      "pluginCount": 30,
+      "pluginCount": 31,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. Screenshots of a plugin that does not exist yet, produced by `capture:screenshots` against a real Obsidian. Nothing a scaffold can write."
     },
     "all-in-one/layout/partial/images/screenshots/screenshot-desktop-2.png": {
-      "pluginCount": 30,
+      "pluginCount": 31,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. Screenshots of a plugin that does not exist yet, produced by `capture:screenshots` against a real Obsidian. Nothing a scaffold can write."
     },
     "all-in-one/layout/partial/images/screenshots/screenshot-desktop-3.png": {
-      "pluginCount": 19,
+      "pluginCount": 18,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. Screenshots of a plugin that does not exist yet, produced by `capture:screenshots` against a real Obsidian. Nothing a scaffold can write."
     },
     "all-in-one/layout/partial/images/screenshots/screenshot-mobile-1.png": {
-      "pluginCount": 28,
+      "pluginCount": 27,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. Screenshots of a plugin that does not exist yet, produced by `capture:screenshots` against a real Obsidian. Nothing a scaffold can write."
     },
     "all-in-one/layout/partial/images/screenshots/screenshot-mobile-2.png": {
-      "pluginCount": 28,
+      "pluginCount": 27,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. Screenshots of a plugin that does not exist yet, produced by `capture:screenshots` against a real Obsidian. Nothing a scaffold can write."
     },
     "all-in-one/layout/partial/images/screenshots/screenshot-mobile-3.png": {
-      "pluginCount": 18,
+      "pluginCount": 17,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. Screenshots of a plugin that does not exist yet, produced by `capture:screenshots` against a real Obsidian. Nothing a scaffold can write."
     },
     "all-in-one/layout/partial/scripts/capture-screenshots.ts": {
-      "pluginCount": 30,
+      "pluginCount": 31,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. The screenshot-capture harness needs a provisioned desktop Obsidian and an Android emulator to do anything, which is exactly why the generator already declines to run those vitest projects from `test:integration`: shipping it would ship tests nothing on a fresh machine can run, and teach the user to ignore a red aggregate. The per-project scripts the real plugins reach it through are emitted; the harness is added once the machine is set up."
     },
     "all-in-one/layout/partial/src/plugin.android.integration.test.ts": {
-      "pluginCount": 24,
+      "pluginCount": 23,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. An integration suite that drives a real desktop Obsidian or a provisioned Android emulator. The generator already declines to run those projects from `test:integration` for the same reason -- a fresh project would fail on a machine with neither -- so shipping the suite would mean shipping a test nothing can run."
     },
     "all-in-one/layout/partial/src/plugin.desktop.integration.test.ts": {
-      "pluginCount": 24,
+      "pluginCount": 23,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. An integration suite that drives a real desktop Obsidian or a provisioned Android emulator. The generator already declines to run those projects from `test:integration` for the same reason -- a fresh project would fail on a machine with neither -- so shipping the suite would mean shipping a test nothing can run."
     },
     "all-in-one/layout/partial/src/screenshots.android-capture.integration.test.ts": {
-      "pluginCount": 18,
+      "pluginCount": 17,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. The screenshot-capture harness needs a provisioned desktop Obsidian and an Android emulator to do anything, which is exactly why the generator already declines to run those vitest projects from `test:integration`: shipping it would ship tests nothing on a fresh machine can run, and teach the user to ignore a red aggregate. The per-project scripts the real plugins reach it through are emitted; the harness is added once the machine is set up."
     },
     "all-in-one/layout/partial/src/screenshots.desktop-capture.integration.test.ts": {
-      "pluginCount": 20,
+      "pluginCount": 21,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. The screenshot-capture harness needs a provisioned desktop Obsidian and an Android emulator to do anything, which is exactly why the generator already declines to run those vitest projects from `test:integration`: shipping it would ship tests nothing on a fresh machine can run, and teach the user to ignore a red aggregate. The per-project scripts the real plugins reach it through are emitted; the harness is added once the machine is set up."
     },
     "all-in-one/layout/partial/src/styles/scss.d.ts": {
@@ -252,11 +252,11 @@
       "why": "The real plugins declare their stylesheet imports in this file. The framework presets take the declaration from obsidian-dev-toolkit's `types/styles` instead, named in `compilerOptions.types`."
     },
     "all-in-one/framework-modules/partial/scripts/capture-screenshots.ts": {
-      "pluginCount": 30,
+      "pluginCount": 31,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. The screenshot-capture harness needs a provisioned desktop Obsidian and an Android emulator to do anything, which is exactly why the generator already declines to run those vitest projects from `test:integration`: shipping it would ship tests nothing on a fresh machine can run, and teach the user to ignore a red aggregate. The per-project scripts the real plugins reach it through are emitted; the harness is added once the machine is set up."
     },
     "all-in-one/scripts/partial/capture:screenshots": {
-      "pluginCount": 30,
+      "pluginCount": 31,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. The screenshot-capture harness needs a provisioned desktop Obsidian and an Android emulator to do anything, which is exactly why the generator already declines to run those vitest projects from `test:integration`: shipping it would ship tests nothing on a fresh machine can run, and teach the user to ignore a red aggregate. The per-project scripts the real plugins reach it through are emitted; the harness is added once the machine is set up."
     },
     "all-in-one/framework-modules/extra/scripts/check.ts": {
@@ -282,6 +282,198 @@
     "demo/scripts/extra/check": {
       "pluginCount": 0,
       "why": "The scaffold exposes check-plugin --scanner through its own check script so new plugins can reproduce Community directory scanner findings locally. The compared plugins have not adopted this command yet; the toolkit already supplies its CLI."
+    },
+    "all-in-one/framework-modules/extra/scripts/release-ci.ts": {
+      "pluginCount": 0,
+      "why": "Decided on 2026-12-23: `release:ci` is obsidian-dev-toolkit's own command for starting `release.yml`, following the run and closing the released issues. The scaffold ships it with the `ci-and-release` answer ahead of the real plugins, which carry `release.yml` and have not adopted the command yet."
+    },
+    "all-in-one/framework-modules/partial/scripts/capture-films.ts": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23, on the same ground as the screenshot harness: `capture:films` records a real desktop Obsidian running the plugin's own features and encodes the frames into the README's demo films. A fresh project has no feature to film, and its `capture-films:desktop` project would be a test nothing on a fresh machine can run."
+    },
+    "all-in-one/framework-modules/partial/scripts/docs-build.ts": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
+    },
+    "all-in-one/framework-modules/partial/scripts/docs-dev.ts": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
+    },
+    "all-in-one/framework-modules/partial/scripts/docs-preview.ts": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
+    },
+    "all-in-one/framework-modules/partial/scripts/docs-site-config.ts": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
+    },
+    "all-in-one/layout/extra/.github/workflows/ci.yml": {
+      "pluginCount": 0,
+      "why": "Decided on 2026-12-23: the `ci-and-release` answer adds a `ci.yml` that runs the gate on every push and pull request. The real plugins run the gate locally and again in `release.yml`, so none has one. A scaffolded plugin belongs to an author without that routine, and to whoever sends it a pull request, so the scaffold keeps the check."
+    },
+    "all-in-one/layout/extra/scripts/release-ci.ts": {
+      "pluginCount": 0,
+      "why": "Decided on 2026-12-23: `release:ci` is obsidian-dev-toolkit's own command for starting `release.yml`, following the run and closing the released issues. The scaffold ships it with the `ci-and-release` answer ahead of the real plugins, which carry `release.yml` and have not adopted the command yet."
+    },
+    "all-in-one/layout/partial/.github/workflows/build-pages.yml": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
+    },
+    "all-in-one/layout/partial/astro.config.ts": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
+    },
+    "all-in-one/layout/partial/docs/public/favicon.svg": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
+    },
+    "all-in-one/layout/partial/docs/src/content.config.ts": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
+    },
+    "all-in-one/layout/partial/scripts/capture-films.ts": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23, on the same ground as the screenshot harness: `capture:films` records a real desktop Obsidian running the plugin's own features and encodes the frames into the README's demo films. A fresh project has no feature to film, and its `capture-films:desktop` project would be a test nothing on a fresh machine can run."
+    },
+    "all-in-one/layout/partial/scripts/docs-build.ts": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
+    },
+    "all-in-one/layout/partial/scripts/docs-dev.ts": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
+    },
+    "all-in-one/layout/partial/scripts/docs-preview.ts": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
+    },
+    "all-in-one/layout/partial/scripts/docs-site-config.ts": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
+    },
+    "all-in-one/scripts/extra/release:ci": {
+      "pluginCount": 0,
+      "why": "Decided on 2026-12-23: `release:ci` is obsidian-dev-toolkit's own command for starting `release.yml`, following the run and closing the released issues. The scaffold ships it with the `ci-and-release` answer ahead of the real plugins, which carry `release.yml` and have not adopted the command yet."
+    },
+    "all-in-one/scripts/partial/capture:films": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23, on the same ground as the screenshot harness: `capture:films` records a real desktop Obsidian running the plugin's own features and encodes the frames into the README's demo films. A fresh project has no feature to film, and its `capture-films:desktop` project would be a test nothing on a fresh machine can run."
+    },
+    "all-in-one/scripts/partial/docs:build": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
+    },
+    "all-in-one/scripts/partial/docs:dev": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
+    },
+    "all-in-one/scripts/partial/docs:preview": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
+    },
+    "all-in-one/workflows/extra/.github/workflows/ci.yml": {
+      "pluginCount": 0,
+      "why": "Decided on 2026-12-23: the `ci-and-release` answer adds a `ci.yml` that runs the gate on every push and pull request. The real plugins run the gate locally and again in `release.yml`, so none has one. A scaffolded plugin belongs to an author without that routine, and to whoever sends it a pull request, so the scaffold keeps the check."
+    },
+    "all-in-one/workflows/partial/.github/workflows/build-pages.yml": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
+    },
+    "demo/framework-modules/extra/scripts/release-ci.ts": {
+      "pluginCount": 0,
+      "why": "Decided on 2026-12-23: `release:ci` is obsidian-dev-toolkit's own command for starting `release.yml`, following the run and closing the released issues. The scaffold ships it with the `ci-and-release` answer ahead of the real plugins, which carry `release.yml` and have not adopted the command yet."
+    },
+    "demo/framework-modules/partial/scripts/capture-films.ts": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23, on the same ground as the screenshot harness: `capture:films` records a real desktop Obsidian running the plugin's own features and encodes the frames into the README's demo films. A fresh project has no feature to film, and its `capture-films:desktop` project would be a test nothing on a fresh machine can run."
+    },
+    "demo/framework-modules/partial/scripts/docs-build.ts": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
+    },
+    "demo/framework-modules/partial/scripts/docs-dev.ts": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
+    },
+    "demo/framework-modules/partial/scripts/docs-preview.ts": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
+    },
+    "demo/framework-modules/partial/scripts/docs-site-config.ts": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
+    },
+    "demo/layout/extra/.github/workflows/ci.yml": {
+      "pluginCount": 0,
+      "why": "Decided on 2026-12-23: the `ci-and-release` answer adds a `ci.yml` that runs the gate on every push and pull request. The real plugins run the gate locally and again in `release.yml`, so none has one. A scaffolded plugin belongs to an author without that routine, and to whoever sends it a pull request, so the scaffold keeps the check."
+    },
+    "demo/layout/extra/scripts/release-ci.ts": {
+      "pluginCount": 0,
+      "why": "Decided on 2026-12-23: `release:ci` is obsidian-dev-toolkit's own command for starting `release.yml`, following the run and closing the released issues. The scaffold ships it with the `ci-and-release` answer ahead of the real plugins, which carry `release.yml` and have not adopted the command yet."
+    },
+    "demo/layout/partial/.github/workflows/build-pages.yml": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
+    },
+    "demo/layout/partial/astro.config.ts": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
+    },
+    "demo/layout/partial/docs/public/favicon.svg": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
+    },
+    "demo/layout/partial/docs/src/content.config.ts": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
+    },
+    "demo/layout/partial/scripts/capture-films.ts": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23, on the same ground as the screenshot harness: `capture:films` records a real desktop Obsidian running the plugin's own features and encodes the frames into the README's demo films. A fresh project has no feature to film, and its `capture-films:desktop` project would be a test nothing on a fresh machine can run."
+    },
+    "demo/layout/partial/scripts/docs-build.ts": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
+    },
+    "demo/layout/partial/scripts/docs-dev.ts": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
+    },
+    "demo/layout/partial/scripts/docs-preview.ts": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
+    },
+    "demo/layout/partial/scripts/docs-site-config.ts": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
+    },
+    "demo/scripts/extra/release:ci": {
+      "pluginCount": 0,
+      "why": "Decided on 2026-12-23: `release:ci` is obsidian-dev-toolkit's own command for starting `release.yml`, following the run and closing the released issues. The scaffold ships it with the `ci-and-release` answer ahead of the real plugins, which carry `release.yml` and have not adopted the command yet."
+    },
+    "demo/scripts/partial/capture:films": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23, on the same ground as the screenshot harness: `capture:films` records a real desktop Obsidian running the plugin's own features and encodes the frames into the README's demo films. A fresh project has no feature to film, and its `capture-films:desktop` project would be a test nothing on a fresh machine can run."
+    },
+    "demo/scripts/partial/docs:build": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
+    },
+    "demo/scripts/partial/docs:dev": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
+    },
+    "demo/scripts/partial/docs:preview": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
+    },
+    "demo/workflows/extra/.github/workflows/ci.yml": {
+      "pluginCount": 0,
+      "why": "Decided on 2026-12-23: the `ci-and-release` answer adds a `ci.yml` that runs the gate on every push and pull request. The real plugins run the gate locally and again in `release.yml`, so none has one. A scaffolded plugin belongs to an author without that routine, and to whoever sends it a pull request, so the scaffold keeps the check."
+    },
+    "demo/workflows/partial/.github/workflows/build-pages.yml": {
+      "pluginCount": 29,
+      "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
     }
   }
 }

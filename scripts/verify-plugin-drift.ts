@@ -94,7 +94,7 @@ function main(): void {
     // Not a pass. An empty plugin set means the comparison never happened, and the whole design of this
     // Repo's verification is shaped around never letting "nothing ran" look like "nothing was wrong".
     process.stderr.write(`No plugins found under ${options.pluginsRoot}.\n`);
-    process.stderr.write('A comparison plugin is a directory with both a manifest.json and a src/main.ts.\n');
+    process.stderr.write('A comparison plugin is a directory with a manifest.json, a src/main.ts and @mnaoumov/obsidian-dev-toolkit in its package.json.\n');
     process.stderr.write('Point --plugins-dir at the workspace that holds them.\n');
     process.exit(1);
   }
