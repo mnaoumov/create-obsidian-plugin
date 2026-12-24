@@ -1,0 +1,8 @@
+  // The repository behind `Report a bug`, `Request a feature` and `Start a discussion`. `PluginBase` registers all
+  // Three, and the first two open the issue forms in `.github/ISSUE_TEMPLATE/` with the versions already filled in.
+  // `Start a discussion` needs Discussions turned on in the repository's settings. To leave it out instead, override
+  // `hasDiscussions()` to return `false`.
+  protected override getGitHubRepo(): string {
+    return '<%- authorGitHubName %>/obsidian-<%- pluginId %>';
+  }
+

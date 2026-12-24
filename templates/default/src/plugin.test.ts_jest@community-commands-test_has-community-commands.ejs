@@ -1,0 +1,4 @@
+
+  it('registers the Report a bug, Request a feature and Start a discussion commands', () => {
+    expect([...PluginHost.fromOriginalType2__(plugin).commands__.keys()]).toEqual(expect.arrayContaining(['report-bug', 'request-feature', 'start-discussion']));
+  });

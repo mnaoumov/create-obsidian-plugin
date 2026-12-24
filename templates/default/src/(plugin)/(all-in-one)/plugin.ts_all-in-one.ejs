@@ -1,6 +1,5 @@
 import type { Editor } from 'obsidian';
 
-<%- render('bug-report-import') -%>
 import { OpenDemoVaultCommandHandler } from '@mnaoumov/obsidian-lib/command-handlers/open-demo-vault-command-handler';
 import { PluginSettingsTabComponent } from '@mnaoumov/obsidian-lib/components/plugin-settings-tab-component';
 import { PluginDataHandler } from '@mnaoumov/obsidian-lib/data-handler';
@@ -16,6 +15,7 @@ import { PluginSettingsTab } from './plugin-settings-tab.ts';
 ${render('import2')}`) -%>
 
 export class Plugin extends PluginBase {
+<%- render('git-hub-repo') -%>
   protected override async onloadImpl(): Promise<void> {
     const pluginSettingsComponent = this.addChild(
       new PluginSettingsComponent({
@@ -27,6 +27,8 @@ export class Plugin extends PluginBase {
 
     this.addChild(
       new PluginSettingsTabComponent({
+        // Lets the settings tab offer a switch per command, so a user can hide the ones they do not need.
+        commandHandlerComponent: this.commandHandlerComponent,
         plugin: this,
         pluginSettingsTab: new PluginSettingsTab({
           plugin: this,
@@ -53,7 +55,6 @@ export class Plugin extends PluginBase {
     // A new window. It is not registered automatically -- a demo vault without this command can only be
     // Reached by downloading the asset by hand. It hides itself on mobile, so no platform guard is needed.
     await this.commandHandlerComponent.registerCommandHandlers(() => [
-<%- render('bug-report-handler') -%>
       new OpenDemoVaultCommandHandler({
         app: this.app,
         pluginId: this.manifest.id,

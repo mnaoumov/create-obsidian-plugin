@@ -180,7 +180,7 @@ The blocks come from a snapshot this release ships, pinned to an upstream commit
 | (none)        | No issue templates                       |
 | Bug & Feature | Bug report and feature request templates |
 
-See [Issue forms and Report a bug](/create-obsidian-plugin/guides/issue-forms/) for what the forms contain, and the command that comes with them.
+See [Issue forms and community commands](/create-obsidian-plugin/guides/issue-forms/) for what the forms contain, and the commands that come with them.
 
 ## Coverage badge
 
