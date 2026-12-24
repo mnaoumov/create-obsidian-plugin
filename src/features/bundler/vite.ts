@@ -19,6 +19,13 @@ export class Vite extends FeatureOption {
 
     // On the framework presets obsidian-dev-toolkit's vite plugin builds the plugin, and the scripts only run the vite
     // Command line. Standalone shares one build script with the other command-line bundlers.
-    builder.addPartial(isFrameworkPreset(answers.preset) ? 'adapter-cli' : 'cli-bundler');
+    if (isFrameworkPreset(answers.preset)) {
+      builder.addPartial('adapter-cli');
+      return;
+    }
+
+    builder
+      .addFiles(['scripts/copy-to-obsidian-plugins-folder.ts'])
+      .addPartial('cli-bundler');
   }
 }

@@ -34,6 +34,7 @@ export class Webpack extends FeatureOption {
       .addPackage('terser-webpack-plugin')
       .addPackage('ts-loader')
       .addDepcheckIgnore('ts-loader', 'named as a loader string in `scripts/webpack.config.ts`.')
+      .addFiles(['scripts/copy-to-obsidian-plugins-folder.ts'])
       .addPartial('cli-bundler');
   }
 }

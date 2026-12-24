@@ -1,0 +1,29 @@
+<%# Emitted on `standalone` only, for the four bundlers `scripts/build.ts` starts as a command. On the framework -%>
+<%# presets obsidian-dev-toolkit's adapters deploy the build, and standalone's esbuild copies from its own plugin. -%>
+<%- render('import') -%>
+import {
+  cpSync,
+  existsSync,
+  mkdirSync
+} from 'node:fs';
+import { join } from 'node:path';
+import process from 'node:process';
+
+/**
+ * Copies a finished development build into the vault that `OBSIDIAN_CONFIG_FOLDER` names.
+ *
+ * The bundler's config calls it after every rebuild, because `scripts/build.ts` waits for the watcher to end.
+ */
+export function copyToObsidianPluginsFolder(distFolder: string): void {
+  const obsidianConfigFolder = process.env['OBSIDIAN_CONFIG_FOLDER'] ?? '';
+  if (!obsidianConfigFolder) {
+    return;
+  }
+
+  const pluginFolder = join(obsidianConfigFolder, 'plugins', '<%= pluginId %>');
+  if (!existsSync(pluginFolder)) {
+    mkdirSync(pluginFolder, { recursive: true });
+  }
+  cpSync(distFolder, pluginFolder, { recursive: true });
+<%- render({ section: 'reload', indentLevel: 1 }) -%>
+}

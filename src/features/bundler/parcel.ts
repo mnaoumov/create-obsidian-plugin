@@ -42,6 +42,7 @@ export class Parcel extends FeatureOption {
         'parcel-namer-obsidian.cjs',
         'parcel-resolver-obsidian.cjs',
         'parcel-transformer-inline-imports.cjs',
+        'scripts/copy-to-obsidian-plugins-folder.ts',
         'scripts/parcel.ts'
       ])
       .addPartial('parcel-targets')

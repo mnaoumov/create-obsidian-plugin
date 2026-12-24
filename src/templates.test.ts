@@ -373,7 +373,7 @@ describe('buildTemplate', () => {
         expect(readFileSync(join(targetDir, 'scripts/build.ts'), 'utf-8')).toContain('`node scripts/parcel.ts${watchFlag}`');
         const script = readFileSync(join(targetDir, 'scripts/parcel.ts'), 'utf-8');
         expect(script).toContain('process.argv.includes(\'--watch\')');
-        expect(script).toContain('await bundler.watch()');
+        expect(script).toContain('await bundler.watch(');
       } finally {
         rmSync(targetDir, { force: true, recursive: true });
       }
@@ -2352,6 +2352,32 @@ describe('copyTemplates', () => {
       }
     }
   });
+
+  // `build.ts` waits for the watcher with `execSync`, so a copy after that call ran only when the watcher ended, and the
+  // Vault got nothing during `npm run dev`. No tier runs `dev`, so this pins where each bundler copies.
+  it('copies into the vault from the bundler\'s own end-of-build hook on standalone', () => {
+    const hooks: Record<string, RegExp> = {
+      parcel: /bundler\.watch\(.*buildSuccess.*copyToObsidianPluginsFolder\(distFolder\)/su,
+      rollup: /writeBundle\(\): void \{\s+copyToObsidianPluginsFolder\(distFolder\).*isProduction \? \[terser\(\)\] : \[copyToObsidianPluginsFolderPlugin\]/su,
+      vite: /writeBundle\(\): void \{\s+copyToObsidianPluginsFolder\(distFolder\).*isProduction \? \[\] : \[copyToObsidianPluginsFolderPlugin\]/su,
+      webpack: /hooks\.afterEmit\.tap\(.*copyToObsidianPluginsFolder\(distFolder\).*isProduction \? \[\] : \[copyToObsidianPluginsFolderPlugin\]/su
+    };
+
+    for (const [bundler, hook] of Object.entries(hooks)) {
+      for (const hotReload of ['none', 'obsidian-cli']) {
+        const caseDir = join(targetDir, `${bundler}-${hotReload}`);
+        copyTemplates(makeAnswers({ bundler, hotReload, preset: 'standalone' }), caseDir, '1.0.0', null);
+        const label = `${bundler} + ${hotReload}`;
+        const hookScript = bundler === 'parcel' ? 'scripts/parcel.ts' : `scripts/${bundler}.config.ts`;
+        expect(readFileSync(join(caseDir, hookScript), 'utf-8'), label).toMatch(hook);
+        expect(readFileSync(join(caseDir, 'scripts/build.ts'), 'utf-8'), label).not.toContain('OBSIDIAN_CONFIG_FOLDER');
+        const copyScript = readFileSync(join(caseDir, 'scripts/copy-to-obsidian-plugins-folder.ts'), 'utf-8');
+        expect(copyScript, label).toContain('cpSync(distFolder, pluginFolder, { recursive: true })');
+        expect(copyScript.includes('obsidian plugin:reload'), label).toBe(hotReload === 'obsidian-cli');
+      }
+    }
+  });
+
   it('creates version.ts script', () => {
     copyTemplates(makeAnswers(), targetDir, '1.0.0', null);
     expect(existsSync(join(targetDir, 'scripts/version.ts'))).toBe(true);
