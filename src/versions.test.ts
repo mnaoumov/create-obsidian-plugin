@@ -370,6 +370,16 @@ describe('buildPinnedVersionsJson', () => {
     }
   });
 
+  // The `@lezer/lr` 1.4.14 release throws on the dialect parcel's package.json reader always passes.
+  it('holds @lezer/lr below the release that breaks parcel, on parcel projects only, and documents it', () => {
+    const dependencies = [new Dependency('@parcel/config-default')];
+    expect(buildOverrides(dependencies)).toStrictEqual({ '@lezer/lr': '1.4.13' });
+    expect(buildResolutions(dependencies)).toStrictEqual({ '@lezer/lr': '1.4.13' });
+    const parsed = JSON.parse(buildPinnedVersionsJson(dependencies)) as ParsedPinnedVersions;
+    expect(parsed.pins['@lezer/lr']).toMatchObject({ expect: '0.1.1', section: 'overrides' });
+    expect(buildOverrides([new Dependency('webpack')])).not.toHaveProperty('@lezer/lr');
+  });
+
   it('documents every advisory override it emits', () => {
     // An override and its justification correspond one to one, so an override that outlives
     // The advisory is visible rather than permanent.

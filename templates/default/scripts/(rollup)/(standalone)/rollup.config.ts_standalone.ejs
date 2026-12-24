@@ -19,7 +19,7 @@ ${render('import')}`) -%>
  * signature is a type nothing else can refer to.
  */
 interface DefaultExported<TDefault> {
-  default: TDefault;
+  readonly default: TDefault;
 }
 
 /**

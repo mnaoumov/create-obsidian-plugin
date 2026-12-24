@@ -121,6 +121,26 @@ export const PINNED_VERSIONS: Record<string, PinnedVersion> = {
     version: '2.29.4',
     why: 'Obsidian bundles moment 2.29.4 and re-exports it. Type-checking against a newer moment describes an API the running app does not have.'
   },
+  'solid-js': {
+    check: 'node -e "const fs=require(\'node:fs\');process.stdout.write(JSON.parse(fs.readFileSync(\'node_modules/babel-preset-solid/package.json\',\'utf8\')).peerDependencies[\'solid-js\'])"',
+    checkRequires: null,
+    expect: '^1.9.16',
+    manualCheck: null,
+    needsOverride: false,
+    section: 'devDependencies',
+    version: '^1.9.21',
+    why: 'Solid 2 moved the JSX types, solid-js/web and solid-js/jsx-runtime out of the package, and the released compilers still build for Solid 1: babel-preset-solid, which every bundler path reaches, peers on the range below, and so does vite-plugin-solid. The check reads that peer range, so the pin retires itself when a babel-preset-solid for Solid 2 is released as latest.'
+  },
+  'ts-loader': {
+    check: 'node -e "process.stdout.write(require(\'typescript/package.json\').version)"',
+    checkRequires: 'typescript',
+    expect: '6.0.3',
+    manualCheck: null,
+    needsOverride: false,
+    section: 'devDependencies',
+    version: '^9.6.2',
+    why: 'ts-loader 10 runs on the native TypeScript compiler API and peers on typescript 7.1.2 or later, while this project holds typescript on 6. ts-loader 9 is the last major that supports it. Move the two pins together.'
+  },
   'typescript': {
     check: 'node -e "process.stdout.write(require(\'typescript-eslint/package.json\').peerDependencies.typescript)"',
     checkRequires: 'typescript-eslint',
@@ -133,12 +153,18 @@ export const PINNED_VERSIONS: Record<string, PinnedVersion> = {
   }
 };
 
+/** A package name the registry does not serve, and what came back when it was asked for. */
+export interface MissingPackage {
+  readonly packageName: string;
+  readonly reason: string;
+}
+
 /**
- * An `overrides` entry that exists only to clear an npm audit advisory in a package the project never
- * declares, and cannot therefore express through {@link PINNED_VERSIONS}, which pins versions of packages
- * the project depends on directly.
+ * An `overrides` entry for a package the project never declares, which {@link PINNED_VERSIONS} cannot express
+ * because it pins versions of packages the project depends on directly. It clears an npm audit advisory
+ * ({@link ADVISORY_OVERRIDES}) or steps back from a broken release ({@link REGRESSION_OVERRIDES}).
  */
-export interface AdvisoryOverride {
+export interface TransitiveOverride {
   /** Command whose trimmed stdout is compared against `expect`, or `null` when no mechanical test exists. */
   readonly check: null | string;
   /** The value `check` is expected to print while the override is still required. */
@@ -146,7 +172,7 @@ export interface AdvisoryOverride {
   /** How to read the `check` result, and what would make the override droppable. */
   readonly manualCheck: null | string;
   /**
-   * The direct dependencies whose subtree carries the advisory; the override is emitted when the project
+   * The direct dependencies whose subtree carries the package; the override is emitted when the project
    * declares ANY of them, and omitted entirely when it declares none.
    *
    * A list, not one name, because a vulnerable subtree can be reachable through more than one direct
@@ -157,14 +183,8 @@ export interface AdvisoryOverride {
   readonly requires: readonly string[];
   /** The spec to force every copy in the tree onto. */
   readonly spec: string;
-  /** The advisory, why it cannot be fixed by bumping a direct dependency, and why this spec is safe. */
+  /** The advisory or the breakage, why it cannot be fixed by bumping a direct dependency, and why this spec is safe. */
   readonly why: string;
-}
-
-/** A package name the registry does not serve, and what came back when it was asked for. */
-export interface MissingPackage {
-  readonly packageName: string;
-  readonly reason: string;
 }
 
 /**
@@ -185,7 +205,7 @@ export interface MissingPackage {
  * the project's own `moment`, which {@link PINNED_VERSIONS} holds on 2.29.4 because Obsidian bundles that version;
  * the fix is 2.31.0, and the copy that matters at runtime is the app's, not this types-only one.
  */
-export const ADVISORY_OVERRIDES: Record<string, AdvisoryOverride> = {
+export const ADVISORY_OVERRIDES: Record<string, TransitiveOverride> = {
   '@puppeteer/browsers': {
     check: 'node -e "const fs=require(\'node:fs\');const path=[\'node_modules/obsidian-integration-testing/node_modules/@wdio/utils/package.json\',\'node_modules/@wdio/utils/package.json\'].find((candidate)=>fs.existsSync(candidate));process.stdout.write(JSON.parse(fs.readFileSync(path,\'utf8\')).dependencies[\'@puppeteer/browsers\'])"',
     expect: '^2.2.0',
@@ -228,6 +248,23 @@ export const ADVISORY_OVERRIDES: Record<string, AdvisoryOverride> = {
   }
 };
 
+/**
+ * Overrides that hold a package reached only transitively below a release that breaks its consumer, keyed by
+ * package name.
+ *
+ * Like {@link ADVISORY_OVERRIDES} the spec is literal, because the project declares no spec of its own to reuse.
+ */
+export const REGRESSION_OVERRIDES: Record<string, TransitiveOverride> = {
+  '@lezer/lr': {
+    check: 'node -e "const fs=require(\'node:fs\');process.stdout.write(JSON.parse(fs.readFileSync(\'node_modules/@mischnic/json-sourcemap/package.json\',\'utf8\')).version)"',
+    expect: '0.1.1',
+    manualCheck: 'The check reads the installed @mischnic/json-sourcemap version. A newer one is expected to stop passing the undefined dialect: remove the override, run the build, and drop this entry if it passes. See https://github.com/mischnic/json-sourcemap/issues/2.',
+    requires: ['@parcel/config-default'],
+    spec: '1.4.13',
+    why: '@lezer/lr 1.4.14 throws on a dialect the grammar does not define, where 1.4.13 ignored it. Parcel reads package.json through @mischnic/json-sourcemap 0.1.1, its latest release, which always asks for a json dialect its grammar lacks, so every parcel build fails with "Undefined dialect json specified". 1.4.13 is the last release without the check. Nothing here bundles it: Obsidian supplies @lezer/lr at runtime.'
+  }
+};
+
 /** An `overrides` entry that points a package's peer edges at the project's own copy, with npm's `$<name>` shorthand. */
 export interface PeerOverride {
   /** Command whose trimmed stdout is compared against `expect`, or `null` when no mechanical test exists. */
@@ -237,7 +274,7 @@ export interface PeerOverride {
   /** How to read the `check` result, and what would make the override droppable. */
   readonly manualCheck: null | string;
   /**
-   * The direct dependencies whose subtree carries the stale peer range, as in {@link AdvisoryOverride.requires}.
+   * The direct dependencies whose subtree carries the stale peer range, as in {@link TransitiveOverride.requires}.
    *
    * The override is emitted only when the project also declares the overridden package itself, because `$<name>`
    * names the project's own spec and npm refuses the shorthand for a package the project does not declare.
@@ -273,7 +310,7 @@ export interface UnpatchedAdvisory {
   /** The package with the advisory, how the project reaches it, and why nothing can clear it. */
   readonly reason: string;
   /**
-   * The direct dependencies whose subtree carries the advisory, as in {@link AdvisoryOverride.requires}.
+   * The direct dependencies whose subtree carries the advisory, as in {@link TransitiveOverride.requires}.
    *
    * `typescript-dev-toolkit`'s dependency check fails a live exception that covers no finding, so an exception is
    * emitted only into a project that reaches its advisory.
@@ -423,10 +460,10 @@ export function buildOverrides(dependencies: readonly Dependency[]): Record<stri
       overrides[packageName] = `$${packageName}`;
     }
   }
-  for (const [packageName, advisoryOverride] of getAdvisoryOverrides(dependencies)) {
+  for (const [packageName, transitiveOverride] of getTransitiveOverrides(dependencies)) {
     // A literal spec, not the `$<name>` shorthand: there is no declared spec to reuse, which is the whole
     // Reason these cannot go in the pin table.
-    overrides[packageName] = advisoryOverride.spec;
+    overrides[packageName] = transitiveOverride.spec;
   }
   for (const [packageName] of getPeerOverrides(dependencies)) {
     overrides[packageName] = `$${packageName}`;
@@ -464,13 +501,13 @@ export function buildPinnedVersionsJson(dependencies: readonly Dependency[]): st
       };
   }
 
-  for (const [packageName, advisoryOverride] of getAdvisoryOverrides(dependencies)) {
+  for (const [packageName, transitiveOverride] of getTransitiveOverrides(dependencies)) {
     pins[packageName] = {
-      check: advisoryOverride.check,
-      expect: advisoryOverride.expect,
-      manualCheck: advisoryOverride.manualCheck,
+      check: transitiveOverride.check,
+      expect: transitiveOverride.expect,
+      manualCheck: transitiveOverride.manualCheck,
       section: 'overrides',
-      why: advisoryOverride.why
+      why: transitiveOverride.why
     };
   }
 
@@ -487,7 +524,8 @@ export function buildPinnedVersionsJson(dependencies: readonly Dependency[]): st
   const content = {
     comment: [
       'Release conditions for every exact-pinned version in package.json (dependencies, devDependencies and',
-      'overrides), plus every override added to clear an npm audit advisory reached only transitively.',
+      'overrides), plus every override added to clear an npm audit advisory, or to step back from a broken',
+      'release, in a package reached only transitively.',
       'An exact pin is invisible to a caret-range dependency sweep, so nothing would ever remind you',
       'that a pin is stale. This file is what makes that check happen: run each `check` and compare its trimmed',
       'stdout to `expect`. Equal means the pin is still required; different means the condition that justified it',
@@ -701,12 +739,6 @@ async function fetchPublishedVersions(packageName: string): Promise<null | strin
   }
 }
 
-function getAdvisoryOverrides(dependencies: readonly Dependency[]): [string, AdvisoryOverride][] {
-  return Object.entries(ADVISORY_OVERRIDES)
-    .filter(([, advisoryOverride]) => advisoryOverride.requires.some((packageName) => hasPackage(dependencies, packageName)))
-    .sort(([a], [b]) => a.localeCompare(b));
-}
-
 function getPeerOverrides(dependencies: readonly Dependency[]): [string, PeerOverride][] {
   return Object.entries(PEER_OVERRIDES)
     .filter(([packageName, peerOverride]) => hasPackage(dependencies, packageName) && peerOverride.requires.some((required) => hasPackage(dependencies, required)))
@@ -718,6 +750,12 @@ function getPinnedPackageNames(dependencies: readonly Dependency[]): string[] {
     .map((dependency) => dependency.packageName)
     .filter((packageName) => packageName in PINNED_VERSIONS)
     .sort((a, b) => a.localeCompare(b));
+}
+
+function getTransitiveOverrides(dependencies: readonly Dependency[]): [string, TransitiveOverride][] {
+  return Object.entries({ ...ADVISORY_OVERRIDES, ...REGRESSION_OVERRIDES })
+    .filter(([, transitiveOverride]) => transitiveOverride.requires.some((packageName) => hasPackage(dependencies, packageName)))
+    .sort(([a], [b]) => a.localeCompare(b));
 }
 
 function hasPackage(dependencies: readonly Dependency[], packageName: string): boolean {

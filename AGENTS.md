@@ -349,6 +349,13 @@ All actual logic lives in `scripts/`. Root config files (`eslint.config.mts`, `c
 
 The one exception is `standalone`'s `eslint.config.mjs`, which inlines the whole config. It is plain JavaScript because `ESLint` loads a TypeScript config through `jiti` unless an unstable flag is set, and an editor sets no flag; the framework presets' `.mts` is loaded by the toolkit's lint, which sets it. That preset may not depend on anything from the ecosystem, so it has no shared config to wrap. The framework presets emit a one-line root `eslint.config.mts` that re-exports `scripts/eslint-config.ts`, and that file wraps `obsidian-dev-toolkit`'s `defineEslintConfigs` the way every real plugin does.
 
+**An entry for another plugin's rule names its `files`, on `standalone` too.** `eslint-plugin-obsidianmd` 0.6.0 lints
+`manifest.json` and `LICENSE` and registers `depend` only for JavaScript, TypeScript and `package.json`, so the unscoped
+`depend/ban-dependencies` entry stopped `ESLint` from starting on every `standalone` project.
+
+**`package.json` carries no `description`, on any preset.** A plugin is never published to `npm`, so the one description is
+`manifest.json`'s, and the toolkit's `plugin-package-json-description` rule refuses a second copy.
+
 `scripts/markdownlint-cli2-config.ts` splits the same way. The framework presets spread `obsidian-dev-toolkit`'s `obsidianMarkdownlintCli2Config` and turn `no-soft-break-in-paragraph` on, as the real plugins do. One key differs from theirs: `plugin-readme-shape`, default-on from `obsidian-dev-toolkit` 15, takes `requiresSkeleton: false`. Its four-audience skeleton wants a hero picture, a feature tour with demo films and a docs site at `mnaoumov.dev/<repo>/`, which no fresh project of any author has, so every generated README failed its own `lint:md`. The demo-film markup is still checked once a film appears. `standalone` inlines its rules and is the only preset that declares `markdownlint` and `markdownlint-rule-relative-links`.
 
 **The shared config is much stricter than the inlined one.** It adds unicorn, perfectionist, `@stylistic`, import-x, eslint-comments and the two toolkits' own rules (`typescript-dev-toolkit/*`, `obsidian-dev-toolkit/*`), and the templates are written to pass it. A sample that is red under its own `npm run lint` means the project has not really adopted the config. Two things were structural:
@@ -412,7 +419,15 @@ than by the package count: `npm` marks every package between the advisory and th
 advisory reads as seven. Any other `high` still fails. When a patched release ships, the entry moves to an
 override. The table is empty since `braces` GHSA-vfj7-8cjw-p6xm was withdrawn on 2026-10-23.
 
-`PEER_OVERRIDES` is the third table, for an override that clears no advisory but a `npm warn ERESOLVE overriding peer
+`REGRESSION_OVERRIDES` has the same shape for an override that steps back from a broken release of a package the project
+never declares. Its one entry holds `@lezer/lr` on 1.4.13 for every `parcel` project: 1.4.14 throws on a dialect the grammar
+lacks, and `@mischnic/json-sourcemap` 0.1.1, which `parcel` reads `package.json` with, always passes one, so every build
+failed ([upstream issue](https://github.com/mischnic/json-sourcemap/issues/2)). A direct dependency whose new major the
+project cannot take goes in the pin table instead, as `solid-js` (its compilers still peer on `Solid` 1) and `ts-loader`
+(10 needs TypeScript 7) do. `gate:case` is what finds these: a new upstream major reaches fresh projects the day it ships,
+with no change here.
+
+`PEER_OVERRIDES` is a further table, for an override that clears no advisory but a `npm warn ERESOLVE overriding peer
 dependency`: a nested package peering on an older major than the project resolves. `eslint-plugin-obsidianmd`'s
 `eslint-plugin-import`, `@microsoft/eslint-plugin-sdl` and `eslint-plugin-react` peer on `eslint` 9 at most, and the
 project has `eslint` 10, so every framework project's `check:dependencies` failed on the warnings. Each entry is

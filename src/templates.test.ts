@@ -35,6 +35,7 @@ import {
   makeAnswers as makeSpaceAnswers
 } from './answers/answer-space.ts';
 import { DENIED_INSTALL_SCRIPTS } from './features/preset/dependency-check.ts';
+import { PRESET_OPTIONS } from './features/preset/index.ts';
 import { Dependency } from './template-builder.ts';
 import {
   buildTemplate,
@@ -51,6 +52,7 @@ import {
   buildPinnedVersionsJson,
   PEER_OVERRIDES,
   PINNED_VERSIONS,
+  REGRESSION_OVERRIDES,
   UNPATCHED_ADVISORIES
 } from './versions.ts';
 
@@ -1377,7 +1379,6 @@ describe('copyTemplates', () => {
     copyTemplates(makeAnswers(), targetDir, '1.0.0', null);
     const pkg = JSON.parse(readFileSync(join(targetDir, 'package.json'), 'utf-8')) as Record<string, unknown>;
     expect(pkg['name']).toBe('my-tool');
-    expect(pkg['description']).toBe('A test plugin.');
   });
 
   it.each(['all-in-one', 'demo', 'docs-showcase', 'standalone'] as const)('exposes the local scanner only with the toolkit on %s', (preset) => {
@@ -1674,13 +1675,28 @@ describe('copyTemplates', () => {
     expect(manifest['fundingUrl']).toBe(fundingUrl);
   });
 
-  it('round-trips a free-text description through every JSON file that carries it', () => {
+  it('round-trips a free-text description through manifest.json', () => {
     const pluginDescription = 'Links notes & attachments, "quoted" <tags> and a back\\slash.';
     copyTemplates(makeAnswers({ pluginDescription }), targetDir, '1.0.0', null);
-    for (const file of ['manifest.json', 'package.json']) {
-      const json = JSON.parse(readFileSync(join(targetDir, file), 'utf-8')) as Record<string, unknown>;
-      expect(json['description'], file).toBe(pluginDescription);
+    const manifest = JSON.parse(readFileSync(join(targetDir, 'manifest.json'), 'utf-8')) as Record<string, unknown>;
+    expect(manifest['description']).toBe(pluginDescription);
+  });
+
+  // A plugin is never published to npm, and the toolkit's `plugin-package-json-description` rule refuses the copy.
+  it('leaves the description out of package.json, on every preset', () => {
+    for (const { settingValue } of PRESET_OPTIONS) {
+      const presetDir = join(targetDir, settingValue);
+      copyTemplates(makeAnswers({ preset: settingValue }), presetDir, '1.0.0', null);
+      expect(JSON.parse(readFileSync(join(presetDir, 'package.json'), 'utf-8')), settingValue).not.toHaveProperty('description');
     }
+  });
+
+  // `eslint-plugin-obsidianmd` lints manifest.json and LICENSE without registering `depend` for them, so an entry for
+  // Every file stops ESLint from starting.
+  it('scopes the standalone `depend/ban-dependencies` entry to the files the plugin registers `depend` for', () => {
+    copyTemplates(makeAnswers({ linter: 'eslint', preset: 'standalone' }), targetDir, '1.0.0', null);
+    const config = readFileSync(join(targetDir, 'eslint.config.mjs'), 'utf-8');
+    expect(config).toMatch(/files: \[\.\.\.typeScriptFiles, 'package\.json'\],\s+rules: \{[^}]*'depend\/ban-dependencies'/);
   });
 
   it('writes the vault config folder into .env verbatim, not HTML-escaped', () => {
@@ -1746,7 +1762,7 @@ describe('copyTemplates', () => {
     copyTemplates(makeAnswers(), targetDir, '1.0.0', null);
     const settings = readFileSync(join(targetDir, 'src/settings.ts'), 'utf-8');
     expect(settings).toContain('public override getSettingDefinitions(): SettingDefinitionItem[] {');
-    expect(settings).toContain('key: \'mySetting\'');
+    expect(settings).toContain('key: \'sampleText\'');
     expect(settings).not.toContain('display(');
   });
 
@@ -2731,7 +2747,7 @@ describe('copyTemplates', () => {
     copyTemplates(makeAnswers({ preset: 'all-in-one', spellChecker: 'cspell' }), targetDir, '1.0.0', null);
     const packageNames = new Set([
       ...Object.keys(PINNED_VERSIONS),
-      ...Object.values(ADVISORY_OVERRIDES).flatMap((advisoryOverride) => advisoryOverride.requires),
+      ...Object.values({ ...ADVISORY_OVERRIDES, ...REGRESSION_OVERRIDES }).flatMap((transitiveOverride) => transitiveOverride.requires),
       ...Object.keys(PEER_OVERRIDES),
       ...Object.values(PEER_OVERRIDES).flatMap((peerOverride) => peerOverride.requires)
     ]);
