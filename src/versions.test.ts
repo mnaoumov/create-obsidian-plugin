@@ -380,6 +380,13 @@ describe('buildPinnedVersionsJson', () => {
     }
   });
 
+  // Yarn 1 fails the whole install on a range in a `resolutions` key.
+  it('replaces only the minimatch 10 that jest reaches, and keeps the range key out of `resolutions`', () => {
+    const dependencies = [new Dependency('jest')];
+    expect(buildOverrides(dependencies)).toStrictEqual({ 'minimatch@^10.2.2': '^11.0.22' });
+    expect(buildResolutions(dependencies)).toStrictEqual({});
+  });
+
   // Forcing css-select 7 brings domutils 4, which breaks the cheerio that obsidian-integration-testing reaches, so the
   // Override belongs to the projects that build with rollup-plugin-postcss, and no framework project does.
   it('forces css-select only for rollup-plugin-postcss, which no framework project declares', () => {

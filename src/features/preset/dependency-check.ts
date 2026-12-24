@@ -9,10 +9,13 @@ import type { TemplateBuilder } from '../../template-builder.ts';
  */
 export const DENIED_INSTALL_SCRIPTS: ReadonlyMap<string, string> = new Map([
   ['@parcel/watcher', 'falls back to a source build; the prebuilt @parcel/watcher-<platform> package is used'],
+  ['@swc/core', 'checks that the prebuilt @swc/core-<platform> package loads'],
   ['dprint', 'downloads the binary the @dprint/<platform> package already ships'],
   ['edgedriver', 'downloads Microsoft Edge WebDriver, which only a browser test needs'],
   ['esbuild', 'verifies the binary the @esbuild/<platform> package already ships'],
   ['geckodriver', 'downloads the Firefox WebDriver, which only a browser test needs'],
+  ['lmdb', 'falls back to a source build; the prebuilt @lmdb/lmdb-<platform> package is used'],
+  ['msgpackr-extract', 'falls back to a source build; the prebuilt @msgpackr-extract/msgpackr-extract-<platform> package is used'],
   ['unrs-resolver', 'falls back to a source build; the prebuilt @unrs/resolver-binding-<platform> package is used']
 ]);
 

@@ -422,6 +422,9 @@ override. The table holds the six
 `cheerio` on every framework preset. A `standalone` project reaches them only through `rollup-plugin-postcss`, and there
 forcing `css-select` 7 clears them, because `svgo` passes it an adapter of its own.
 
+An override that must replace only one major of a package is keyed by the range its consumer declares, as
+`minimatch@^10.2.2` is. `npm` and `bun` honor it. `buildResolutions` leaves it out, because `yarn` 1 fails the install on it.
+
 `REGRESSION_OVERRIDES` has the same shape for an override that steps back from a broken release of a package the project
 never declares. Its one entry holds `@lezer/lr` on 1.4.13 for every `parcel` project: 1.4.14 throws on a dialect the grammar
 lacks, and `@mischnic/json-sourcemap` 0.1.1, which `parcel` reads `package.json` with, always passes one, so every build
@@ -574,15 +577,16 @@ template imports either one.
 written yet, and it is a maintained file from the moment it exists — a stub is confidently empty where
 an absent file is honestly absent. `plugin-drift-baseline.json` records that under both framework presets.
 
-### linkinator skips the plugin's own repository, and nothing else
+### linkinator skips the plugin's own pages, and nothing else
 
 `lint:md` runs `linkinator` over every Markdown file, and the README and demo vault link to
 `https://github.com/<author>/obsidian-<id>` and its `/releases`. Those links 404 until the user creates and
 pushes the repository and cuts a release, so without a skip a fresh project fails its own `lint:md`, `gate` and
 `version` for a reason nothing local can fix. The `markdownlint` answer therefore emits `linkinator.config.json`
 under every preset. Both presets' `lint:md` run `linkinator` from the project root with no `--config` or `--skip`,
-and `linkinator` reads that file by default and merges it under its flags. Its one `skip` pattern
-(`getOwnRepoLinkPattern`, `src/templates.ts`) is anchored, so the `BRAT` install link that carries the repo URL in
+and `linkinator` reads that file by default and merges it under its flags. Its second `skip` pattern is the plugin's page in the
+Community directory, which the downloads badge links and which returns 404 until the plugin is listed. Both patterns
+(`getOwnLinkPatterns`, `src/templates.ts`) are anchored, so the `BRAT` install link that carries the repo URL in
 its query is still checked. The author's profile link stays checked too, because it exists for a real author
 and is what catches a mistyped `GitHub` name. No tier runs `lint:md` as a step: it needs the network, and the fixture author
 `testuser` has no `GitHub` profile. The gate tier's `commit` step reaches it anyway, through the pre-commit hook's

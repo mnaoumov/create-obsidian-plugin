@@ -388,7 +388,7 @@ export function copyTemplates(
     _lintStagedPatterns: builder.lintStagedPatterns,
     _minAppVersion: minAppVersion,
     _overrides: Object.entries(buildOverrides(dependencies)).map(([packageName, spec]) => ({ packageName, spec })),
-    _ownRepoLinkPattern: getOwnRepoLinkPattern(answers),
+    _ownLinkPatterns: getOwnLinkPatterns(answers),
     _pinnedVersionsJson: buildPinnedVersionsJson(dependencies),
     // The repository the README badges link, in `npm`'s form. `obsidian-dev-toolkit`'s `plugin-readme-shape` reads the
     // `<owner>/<repo>` slug from it, so `lint:md` cannot check the README without it.
@@ -794,16 +794,20 @@ function getFundingTemplateContext(answers: Answers): Record<string, string> {
 }
 
 /**
- * The linkinator `skip` pattern for the plugin's own GitHub repository, read by `linkinator.config.json`.
+ * The linkinator `skip` patterns for the plugin's own pages, read by `linkinator.config.json`: its GitHub repository,
+ * and its page in the Community directory, which answers 404 until the plugin is listed there.
  *
  * Anchored at the start, so the `BRAT` install link, which carries the repository URL in its query, is
  * still checked. linkinator splits a `skip` entry on whitespace and commas, which a GitHub name and a
  * plugin id cannot contain.
  */
-function getOwnRepoLinkPattern(answers: Answers): string {
-  const repoUrl = `https://github.com/${answers.authorGitHubName}/obsidian-${answers.pluginId}`;
+function getOwnLinkPatterns(answers: Answers): string[] {
+  const ownUrls = [
+    `https://github.com/${answers.authorGitHubName}/obsidian-${answers.pluginId}`,
+    `https://community.obsidian.md/plugins/${answers.pluginId}`
+  ];
   // Not `RegExp.escape`, which escapes a leading letter and every `-` as `\xNN` and leaves the emitted file unreadable.
-  return `^${repoUrl.replaceAll(/[$()*+.?[\\\]^{|}]/g, String.raw`\$&`)}(?:[/.?#]|$)`;
+  return ownUrls.map((url) => `^${url.replaceAll(/[$()*+.?[\\\]^{|}]/g, String.raw`\$&`)}(?:[/.?#]|$)`);
 }
 
 function importedModule(block: string): string {

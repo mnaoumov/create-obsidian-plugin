@@ -262,6 +262,14 @@ export const ADVISORY_OVERRIDES: Record<string, TransitiveOverride> = {
     spec: '^0.19.1',
     why: 'Clears GHSA-238p-pmpm-9mq7 (low) in katex 0.16. markdownlint reaches it through micromark-extension-math, which declares ^0.16.0, a range that on a 0.x package excludes every later minor. Forcing 0.19 is safe because markdownlint uses only the math syntax extension and never calls the katex renderer, and the real plugins carry the same override.'
   },
+  'minimatch@^10.2.2': {
+    check: 'node -e "const fs=require(\'node:fs\');process.stdout.write(JSON.parse(fs.readFileSync(\'node_modules/test-exclude/package.json\',\'utf8\')).dependencies.minimatch)"',
+    expect: '^10.2.2',
+    manualCheck: 'The check reads the minimatch range declared by the test-exclude that jest reaches through babel-plugin-istanbul. When it moves to ^11 or later, the override and this entry can go.',
+    requires: ['jest'],
+    spec: '^11.0.22',
+    why: 'Clears GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4 in minimatch 10, patched only in 11.0.8. jest 30.5 reaches it through babel-plugin-istanbul 8 and test-exclude 7, which declares ^10.2.2, so no direct bump reaches it. The key names that range, because a plain minimatch override would also replace the 3 and 5 copies, whose consumers call the default export that later majors dropped. test-exclude calls only the named minimatch function, and matches the same files under 11.'
+  },
   'parse5': {
     check: 'node -e "const fs=require(\'node:fs\');const path=[\'node_modules/cheerio/package.json\',\'node_modules/babel-plugin-jsx-dom-expressions/package.json\',\'node_modules/jest-environment-jsdom/node_modules/jsdom/package.json\',\'node_modules/jsdom/package.json\'].find((candidate)=>fs.existsSync(candidate));process.stdout.write(JSON.parse(fs.readFileSync(path,\'utf8\')).dependencies.parse5.match(/[0-9]+/)[0])"',
     expect: '7',
@@ -587,11 +595,14 @@ export function buildPinnedVersionsJson(dependencies: readonly Dependency[]): st
  *
  * Specs are literal here. npm's `$<name>` shorthand means nothing to yarn, which would read it as a
  * version string.
+ *
+ * An override keyed by a range, such as `minimatch@^10.2.2`, is left out: yarn 1 reads the range as part of the
+ * version and fails the whole install.
  */
 export function buildResolutions(dependencies: readonly Dependency[]): Record<string, string> {
   const resolutions: Record<string, string> = {};
   for (const [packageName, spec] of Object.entries(buildOverrides(dependencies))) {
-    if (packageName in PEER_OVERRIDES) {
+    if (packageName in PEER_OVERRIDES || packageName.lastIndexOf('@') > 0) {
       continue;
     }
     resolutions[packageName] = spec.startsWith('$') ? PINNED_VERSIONS[spec.slice(1)]?.version ?? spec : spec;

@@ -1843,7 +1843,7 @@ describe('copyTemplates', () => {
   // `lint:md` runs linkinator over every Markdown file, and the README and the demo vault link to the plugin's
   // Own repository and its releases. Those 404 until the user pushes, so a fresh project failed its own
   // `lint:md`, `gate` and `version` for a reason nothing local could fix.
-  it('skips exactly the plugin\'s own repository links in the linkinator config, on every preset', () => {
+  it('skips exactly the plugin\'s own repository and Community directory links in the linkinator config, on every preset', () => {
     interface ParsedLinkinatorConfig {
       readonly skip: string[];
     }
@@ -1871,6 +1871,9 @@ describe('copyTemplates', () => {
         expect(isSkipped(url), `${preset}: ${url}`).toBe(true);
       }
 
+      expect(isSkipped('https://community.obsidian.md/plugins/my-tool'), preset).toBe(true);
+      expect(isSkipped('https://community.obsidian.md/plugins/my-tool-extra'), preset).toBe(false);
+      expect(isSkipped('https://community.obsidian.md/plugins/obsidian42-brat'), preset).toBe(false);
       expect(isSkipped('https://github.com/testuser/'), preset).toBe(false);
       expect(isSkipped('https://github.com/testuser/obsidian-my-tool-extra'), preset).toBe(false);
       expect(isSkipped('https://intradeus.github.io/http-protocol-redirector?r=obsidian://brat?plugin=https://github.com/testuser/obsidian-my-tool'), preset)
