@@ -50,6 +50,16 @@ command-line bundlers share one script (`cli-bundler`). On the `dev` side that s
 `build.ts` already reads `dev` off `process.argv` and derives the watch flag, `dist/dev`, sourcemaps, the
 `.hotreload` marker and the vault copy from it, so `dev` re-enters it rather than restating any of that.
 
+**On `standalone`, `parcel` runs through its JavaScript API, in `scripts/parcel.ts`, which `build.ts` starts like the
+other bundlers' commands.** Its command line could not do two things. `parcel build` has no `--watch`, so `npm run dev`
+died on an unknown option. And it has no option for the project root: `parcel` takes the folder of the nearest
+`yarn.lock`, `package-lock.json` or `pnpm-lock.yaml`, and does not know `bun.lock`, so a lockfile above a `bun` project
+made that folder the root. `parcel` then read the `packageExports` setting from that folder's `package.json` and
+`Svelte` failed to resolve. The `bun` partials pass an `inputFS` whose root lookup answers the project folder, as
+`obsidian-dev-toolkit`'s `parcel-project-root.ts` does. The command line also installed any missing `@parcel/*` plugin
+in the middle of a build, and the API does not, so an answer that needs one declares it (`wasm` declares the two behind
+`data-url:`).
+
 **Standalone deliberately does not gain `obsidian-dev-toolkit`'s `dev()` behavior.** That `dev()` is not
 just a watcher: it also watches `node_modules` recursively and, on a change, disposes the `esbuild`
 context and re-runs the whole pipeline including `build:compile`. That exists to compensate for

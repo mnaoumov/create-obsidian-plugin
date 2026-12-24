@@ -1,0 +1,6 @@
+
+type ParcelInputFileSystem = NonNullable<ConstructorParameters<typeof Parcel>[0]['inputFS']>;
+
+interface ParcelFileSystemModule {
+  readonly NodeFS: new () => ParcelInputFileSystem;
+}

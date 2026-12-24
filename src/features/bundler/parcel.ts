@@ -24,8 +24,11 @@ export class Parcel extends FeatureOption {
     }
 
     builder
-      .addPackage('parcel')
-      .addDepcheckIgnore('parcel', 'run as a CLI by the build script.')
+      // `scripts/parcel.ts` runs parcel through its JavaScript API: the command line cannot watch a build and has no
+      // Option for the project root.
+      .addPackage('@parcel/core')
+      .addPackage('@parcel/reporter-cli')
+      .addDepcheckIgnore('@parcel/reporter-cli', 'named as a string in `scripts/parcel.ts`; parcel loads it to print the build.')
       .addPackage('@parcel/config-default')
       .addDepcheckIgnore('@parcel/config-default', 'extended by name in `.parcelrc`.')
       // Only Parcel needs a plugin package, and it needs it three times: its resolver is the only way to
@@ -38,7 +41,8 @@ export class Parcel extends FeatureOption {
         '.parcelrc',
         'parcel-namer-obsidian.cjs',
         'parcel-resolver-obsidian.cjs',
-        'parcel-transformer-inline-imports.cjs'
+        'parcel-transformer-inline-imports.cjs',
+        'scripts/parcel.ts'
       ])
       .addPartial('parcel-targets')
       .addPartial('cli-bundler');

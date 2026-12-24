@@ -356,9 +356,43 @@ describe('buildTemplate', () => {
     it('adds parcel files and dependencies', () => {
       const builder = buildTemplate(makeAnswers({ bundler: 'parcel', preset: 'standalone' }));
       const depNames = builder.dependencies.map((d) => d.packageName);
-      expect(depNames).toContain('parcel');
+      expect(depNames).toContain('@parcel/core');
+      expect(depNames).toContain('@parcel/reporter-cli');
       expect(depNames).toContain('@parcel/config-default');
+      expect(depNames).not.toContain('parcel');
       expect([...builder.templateFiles]).toContain('.parcelrc');
+      expect([...builder.templateFiles]).toContain('scripts/parcel.ts');
+    });
+
+    // `parcel build` has no `--watch`, so `npm run dev` died on an unknown option, and no tier runs `dev`.
+    it('watches with parcel through a script that takes the --watch build.ts passes', () => {
+      const targetDir = mkdtempSync(join(tmpdir(), 'cop-parcel-watch-'));
+      try {
+        copyTemplates(makeAnswers({ bundler: 'parcel', preset: 'standalone' }), targetDir, '1.0.0', null);
+        // eslint-disable-next-line no-template-curly-in-string -- The generated script's own template literal.
+        expect(readFileSync(join(targetDir, 'scripts/build.ts'), 'utf-8')).toContain('`node scripts/parcel.ts${watchFlag}`');
+        const script = readFileSync(join(targetDir, 'scripts/parcel.ts'), 'utf-8');
+        expect(script).toContain('process.argv.includes(\'--watch\')');
+        expect(script).toContain('await bundler.watch()');
+      } finally {
+        rmSync(targetDir, { force: true, recursive: true });
+      }
+    });
+
+    // Parcel takes the folder of the nearest lockfile it knows for the project root, and it does not know `bun.lock`, so a
+    // Lockfile in a folder above a `bun` project made that folder the root. The other package managers' lockfiles stop it.
+    it('makes a bun project its own parcel root', () => {
+      for (const packageManager of ['bun', 'npm', 'pnpm', 'yarn']) {
+        const targetDir = mkdtempSync(join(tmpdir(), 'cop-parcel-root-'));
+        try {
+          copyTemplates(makeAnswers({ bundler: 'parcel', packageManager, preset: 'standalone' }), targetDir, '1.0.0', null);
+          const script = readFileSync(join(targetDir, 'scripts/parcel.ts'), 'utf-8');
+          expect(script.includes('inputFS: createInputFileSystem()'), packageManager).toBe(packageManager === 'bun');
+          expect(script.includes('function createInputFileSystem()'), packageManager).toBe(packageManager === 'bun');
+        } finally {
+          rmSync(targetDir, { force: true, recursive: true });
+        }
+      }
     });
 
     // On the framework presets every bundler but esbuild runs through obsidian-dev-toolkit's adapter: the config holds
@@ -790,6 +824,14 @@ describe('buildTemplate', () => {
       expect(wasmPackages('vite')).toEqual([]);
       expect(wasmPackages('parcel')).toEqual([]);
       expect(wasmPackages('webpack')).toEqual([]);
+    });
+
+    // `@parcel/config-default` names both and depends on neither, so an undeclared one fails the build.
+    it('declares the packages behind the data-url scheme on parcel', () => {
+      const names = buildTemplate(makeAnswers({ bundler: 'parcel', preset: 'standalone', wasmSupport: 'wasm' })).dependencies
+        .map((dependency) => dependency.packageName);
+      expect(names).toContain('@parcel/transformer-inline-string');
+      expect(names).toContain('@parcel/optimizer-data-url');
     });
 
     it('still refuses a bundler nobody has decided how to reach WebAssembly with', () => {
