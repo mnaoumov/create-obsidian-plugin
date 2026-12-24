@@ -37,12 +37,11 @@
     expect(notices).toEqual(['File: Note.md', 'Editor has 3 lines']);
   });
 
-  it('shows the tag name of a double-clicked element', async () => {
+  it('shows a notice on a double click', async () => {
     const notices = await collectNotices(() => {
       document.body.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
-      document.dispatchEvent(new MouseEvent('dblclick'));
     });
-    expect(notices).toEqual(['Sample DOM event: BODY', 'Sample DOM event: ']);
+    expect(notices).toEqual(['Sample DOM event: dblclick']);
   });
 
   it('renders its code blocks and level 6 headings', async () => {

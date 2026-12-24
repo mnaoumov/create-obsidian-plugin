@@ -32,6 +32,7 @@ const JSON_INDENT_SPACES = 2;
 const OBSIDIAN_UPSTREAM_NAME = 'obsidian';
 
 interface NpmVersionManifest {
+  readonly dependencies?: Record<string, string>;
   readonly peerDependencies?: Record<string, string>;
   readonly version: string;
 }
@@ -59,10 +60,10 @@ async function main(): Promise<void> {
 
   const versionsPath = join(getPackageRoot(), 'src', 'versions.ts');
   let source = readFileSync(versionsPath, 'utf-8');
-  const stale = findStaleObsidianPeerPins(PINNED_VERSIONS, manifest.peerDependencies ?? {});
+  const stale = findStaleObsidianPeerPins(PINNED_VERSIONS, { ...manifest.dependencies, ...manifest.peerDependencies });
   for (const pin of stale) {
     source = rewritePinnedVersion(source, pin.name, pin.peer);
-    process.stdout.write(`  ${pin.name}: ${pin.pinned} -> ${pin.peer}, the version obsidian ${manifest.version} peers on.\n`);
+    process.stdout.write(`  ${pin.name}: ${pin.pinned} -> ${pin.peer}, the version obsidian ${manifest.version} declares.\n`);
   }
   if (stale.length > 0) {
     writeFileSync(versionsPath, source);

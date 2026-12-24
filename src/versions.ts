@@ -112,14 +112,14 @@ export const PINNED_VERSIONS: Record<string, PinnedVersion> = {
     why: 'obsidian peers on this exact version. Anything else fails npm install with ERESOLVE, and a second copy in the tree breaks editor extensions at runtime.'
   },
   'moment': {
-    check: null,
-    checkRequires: null,
-    expect: null,
-    manualCheck: 'Must stay on the version Obsidian bundles, so the plugin and the app share one moment instance. Check Obsidian\'s bundled moment before changing it.',
+    check: 'node -e "process.stdout.write(require(\'obsidian/package.json\').dependencies[\'moment\'])"',
+    checkRequires: 'obsidian',
+    expect: '2.31.0',
+    manualCheck: null,
     needsOverride: false,
     section: 'devDependencies',
-    version: '2.29.4',
-    why: 'Obsidian bundles moment 2.29.4 and re-exports it. Type-checking against a newer moment describes an API the running app does not have.'
+    version: '2.31.0',
+    why: 'Obsidian re-exports the moment it bundles, and the obsidian package depends on this exact version. Another version adds a second copy to the tree and type-checks against an API the running app does not have.'
   },
   'solid-js': {
     check: 'node -e "const fs=require(\'node:fs\');process.stdout.write(JSON.parse(fs.readFileSync(\'node_modules/babel-preset-solid/package.json\',\'utf8\')).peerDependencies[\'solid-js\'])"',
@@ -200,10 +200,6 @@ export interface TransitiveOverride {
  * `markdownlint`, each declared by the matching answer and by `obsidian-dev-toolkit`. The real plugins carry all
  * five, and a framework project needs them because its `check:dependencies` fails on an advisory at any severity,
  * where the gate's own `npm audit` stops at `high`.
- *
- * One advisory in the same trees is deliberately NOT overridden: `moment` GHSA-4p3w-j4w9-5jqw is reported against
- * the project's own `moment`, which {@link PINNED_VERSIONS} holds on 2.29.4 because Obsidian bundles that version;
- * the fix is 2.31.0, and the copy that matters at runtime is the app's, not this types-only one.
  */
 export const ADVISORY_OVERRIDES: Record<string, TransitiveOverride> = {
   '@puppeteer/browsers': {

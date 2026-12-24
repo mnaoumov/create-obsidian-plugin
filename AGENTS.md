@@ -201,7 +201,7 @@ considered and refused, because "as is" is the ask.
 
 `npm run sync:upstreams` (the `sync-upstreams` bin of `@mnaoumov/typescript-dev-toolkit`, from 3.3.0) compares each pin with its upstream. A `git` entry is compared through `GitHub`'s compare API, filtered by `paths`, so a move that touches no watched path opens nothing and the pin stays where it is. A moved entry gets one PR on `upstream/<name>`. The job resets that branch from the base, runs the handler with `UPSTREAM_NAME` and `UPSTREAM_TARGET` set, writes the pin when the handler did not, and runs `verify`. It then commits everything, force-pushes, and opens or edits the PR. The PR body carries the compare link, the watched files that changed, both commands' results and the diff stat. **A failed handler or verify still opens the PR, as a draft with the output in the body**, and an open PR is turned back into a draft when a later run fails. A branch that already holds the same tree is not pushed again. `--dry-run` prints each PR and runs nothing. `.github/workflows/sync-upstreams.yml` runs it daily and on dispatch, by calling the toolkit's reusable `sync-upstreams.yml` workflow, pinned to its release tag; the caller keeps only the schedule, the dispatch inputs and the permissions, plus a `setup-command` that installs `bun`, `pnpm` and `yarn`. A verify's `gate:case` fills every unset answer with the question's first value, and the first package manager is `bun`, which a runner does not have; pinning the verify to `npm` was refused because the gate would then never prove the other three. A package manager the machine lacks is reported by the gate as `could not run: <pm> not installed` (`GateResult.couldNotRun`), never as a failed install. **Nothing auto-merges.** The owner reviews every PR, and whether a green snapshot-only PR may merge itself stays undecided until the job has a track record.
 
-The handlers are `sync:official-sample`, `sync:docs-showcase` and `sync:obsidian`. Generated projects resolve `obsidian` at generation time, so `sync:obsidian` moves what is held to it: the `PINNED_VERSIONS` whose `check` reads one of obsidian's peer dependencies (`src/obsidian-peer-pins.ts`), and the docs showcase, regenerated against the new `obsidian` from the pinned docs commit (`sync:docs-showcase --pinned-docs`), so that PR carries the API move alone.
+The handlers are `sync:official-sample`, `sync:docs-showcase` and `sync:obsidian`. Generated projects resolve `obsidian` at generation time, so `sync:obsidian` moves what is held to it: the `PINNED_VERSIONS` whose `check` reads one of obsidian's peer dependencies or, for `moment`, a dependency (`src/obsidian-peer-pins.ts`), and the docs showcase, regenerated against the new `obsidian` from the pinned docs commit (`sync:docs-showcase --pinned-docs`), so that PR carries the API move alone.
 
 The sync was built here and moved to `typescript-dev-toolkit`, so this repo keeps no copy of it; a change to how PRs are planned or opened is made there. The toolkit is a dev dependency only, and is not an obsidian ecosystem package. A new upstream is one more entry and a handler, never a second job.
 
@@ -287,9 +287,9 @@ template takes from a `test-imports` section.
 `answer-tests` section, and imports the extra mocks it needs through a `mock-names` section inside the `framework`
 mock import. Notices and modals are recorded by pointing the mocks' `constructor__` hooks at two lists for the whole
 file. The ribbon icon's callback and the interval's handler are kept by nothing the mocks expose, so one test loads a
-second plugin into its own app with `addRibbonIcon` and `window.setInterval` replaced. It runs that plugin's recorded
-cleanups itself, because a plugin loaded through an awaited `onload` rather than `load` is one the mock's `unload`
-skips. The `alert` / `confirm` / `prompt` / `selectItem` commands return before their modal closes, which the mocks
+second plugin into its own app with `addRibbonIcon` and `window.setInterval` replaced. The unload test marks the plugin
+loaded before it calls `unload`, because a plugin loaded through an awaited `onload` rather than `load` is one the mock's
+`unload` skips. The `alert` / `confirm` / `prompt` / `selectItem` commands return before their modal closes, which the mocks
 do on a zero-delay timeout, so the tests wait one more timeout before asserting.
 
 **On the framework presets those tests hold the generated `test:coverage` at its 100% threshold.** Both
@@ -411,9 +411,7 @@ advisory in a package the project never declares. The pin table cannot express t
 declared spec for `npm`'s `$<name>` shorthand to reuse. Each entry names the direct dependencies whose
 subtree carries the advisory, so a project gets only the entries its tree needs. `standalone` never
 reaches `webdriverio`. Each entry still
-emits a `pinned-versions.json` entry with a runnable check. An advisory left un-overridden on purpose
-(`moment`) is recorded with its reason in the doc comment above the table, so the next sweep does not
-re-measure it. The gate's `audit` step fails only at `high`, so it reads `npm audit --json` and lets through an
+emits a `pinned-versions.json` entry with a runnable check. The gate's `audit` step fails only at `high`, so it reads `npm audit --json` and lets through an
 advisory listed in `UNPATCHED_ADVISORIES` (`src/versions.ts`), one with no patched release, by its GHSA id rather
 than by the package count: `npm` marks every package between the advisory and the project `high` too, so one
 advisory reads as seven. Any other `high` still fails. When a patched release ships, the entry moves to an
