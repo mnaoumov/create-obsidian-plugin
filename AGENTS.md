@@ -438,6 +438,11 @@ override. The table holds the six
 `cheerio` on every framework preset. A `standalone` project reaches them only through `rollup-plugin-postcss`, and there
 forcing `css-select` 7 clears them, because `svgo` passes it an adapter of its own.
 
+`pnpm` 12 reads neither block of `package.json`, so `buildPnpmOverrides` writes the same forcing into the `overrides` map of the emitted
+`pnpm-workspace.yaml`. Its specs are literal, because `pnpm` 12 deprecates `$<name>` with a warning on every install, and it keeps
+the range keys below, which `pnpm` matches as `npm` does. The gate's `audit` and `pins` steps run only under `npm`, so
+no tier but a `pnpm` build notices an override lost there.
+
 An override that must replace only one major of a package is keyed by the range its consumer declares, as
 `minimatch@^10.2.2` is. `npm` and `bun` honor it. `buildResolutions` leaves it out, because `yarn` 1 fails the install on it.
 
@@ -455,7 +460,7 @@ dependency`: a nested package peering on an older major than the project resolve
 `eslint-plugin-import`, `@microsoft/eslint-plugin-sdl` and `eslint-plugin-react` peer on `eslint` 9 at most, and the
 project has `eslint` 10, so every framework project's `check:dependencies` failed on the warnings. Each entry is
 emitted as `npm`'s `$<name>` shorthand, which points those peer edges at the project's own spec, and only when the
-project declares that package itself, because `npm` refuses the shorthand otherwise. It is left out of `resolutions`,
+project declares that package itself, because `npm` refuses the shorthand otherwise. It is left out of `resolutions` and `pnpm-workspace.yaml`,
 since `yarn` reads no `$<name>` and neither `yarn` nor `pnpm` warns this way. Each entry also writes a
 `pinned-versions.json` entry whose check reads the stale peer range, so the override retires once the range widens.
 The real plugins carry the same `"eslint": "$eslint"`.
@@ -567,7 +572,7 @@ hands `cspell` as a staged dotfile although `spellcheck` skips dotfiles. The gat
 one case per answer value under each preset and running `cspell` over all of them, which takes a minute.
 Do that again after adding prose to a template. A pin's reason in `src/versions.ts` is prose too, and each one
 reaches only the projects that carry its package, so `src/templates.test.ts` writes a `pinned-versions.json`
-carrying every pin and runs `cspell` over it with the emitted config.
+carrying every pin, and a file naming every package `pnpm-workspace.yaml` overrides, and runs `cspell` over both with the emitted config.
 
 ### `.depcheckrc.json` is emitted, measured; `AGENTS.md` is not
 

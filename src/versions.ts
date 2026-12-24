@@ -341,7 +341,7 @@ export interface PeerOverride {
  * warnings is a red gate on a fresh project. The real plugins carry the same `$eslint` override.
  *
  * Yarn and pnpm do not warn about a peer range this way, and the `$<name>` shorthand means nothing to yarn, so these
- * are not restated in `resolutions`.
+ * are restated neither in `resolutions` nor in `pnpm-workspace.yaml`.
  */
 export const PEER_OVERRIDES: Record<string, PeerOverride> = {
   eslint: {
@@ -600,7 +600,28 @@ export function buildPinnedVersionsJson(dependencies: readonly Dependency[]): st
 }
 
 /**
- * The same forcing, spelled the way yarn and pnpm read it.
+ * The same forcing, spelled the way pnpm reads it, for the `overrides` map of `pnpm-workspace.yaml`.
+ *
+ * pnpm 12 reads neither `overrides` nor `resolutions` from `package.json`, so without this map a pnpm project
+ * installs exactly the versions the overrides exist to avoid.
+ *
+ * Specs are literal here: pnpm still expands `$<name>`, but 12 prints a deprecation warning for it on every
+ * install. A range key such as `minimatch@^10.2.2` is kept, because pnpm matches it against the range a consumer
+ * declares, as npm does. The {@link PEER_OVERRIDES} are left out for the reason given there.
+ */
+export function buildPnpmOverrides(dependencies: readonly Dependency[]): Record<string, string> {
+  const overrides: Record<string, string> = {};
+  for (const [packageName, spec] of Object.entries(buildOverrides(dependencies))) {
+    if (packageName in PEER_OVERRIDES) {
+      continue;
+    }
+    overrides[packageName] = spec.startsWith('$') ? PINNED_VERSIONS[spec.slice(1)]?.version ?? spec : spec;
+  }
+  return overrides;
+}
+
+/**
+ * The same forcing, spelled the way yarn reads it.
  *
  * `overrides` is npm's field and **yarn ignores it entirely**, so a yarn project got no forcing at all:
  * `@codemirror/view` brought its own nested `@codemirror/state`, and the two copies of a CodeMirror
@@ -616,14 +637,7 @@ export function buildPinnedVersionsJson(dependencies: readonly Dependency[]): st
  * version and fails the whole install.
  */
 export function buildResolutions(dependencies: readonly Dependency[]): Record<string, string> {
-  const resolutions: Record<string, string> = {};
-  for (const [packageName, spec] of Object.entries(buildOverrides(dependencies))) {
-    if (packageName in PEER_OVERRIDES || packageName.lastIndexOf('@') > 0) {
-      continue;
-    }
-    resolutions[packageName] = spec.startsWith('$') ? PINNED_VERSIONS[spec.slice(1)]?.version ?? spec : spec;
-  }
-  return resolutions;
+  return Object.fromEntries(Object.entries(buildPnpmOverrides(dependencies)).filter(([packageName]) => packageName.lastIndexOf('@') <= 0));
 }
 
 /**

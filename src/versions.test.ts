@@ -18,6 +18,7 @@ import {
   buildDependencyCheckExceptionsJson,
   buildOverrides,
   buildPinnedVersionsJson,
+  buildPnpmOverrides,
   buildResolutions,
   PEER_OVERRIDES,
   PINNED_VERSIONS,
@@ -329,7 +330,7 @@ describe('buildOverrides', () => {
 
   // Yarn ignores `overrides` outright, so a yarn project got no forcing at all and `@codemirror/view`
   // Brought a second `@codemirror/state` -- two copies of a CodeMirror facet, which do not interoperate.
-  it('states the same forcing as literal resolutions, which is what yarn and pnpm read', () => {
+  it('states the same forcing as literal resolutions, which is what yarn reads', () => {
     const dependencies = [new Dependency('@codemirror/state'), new Dependency('obsidian-integration-testing')];
     const resolutions = buildResolutions(dependencies);
     expect(resolutions['@codemirror/state']).toBe(PINNED_VERSIONS['@codemirror/state']?.version);
@@ -385,6 +386,17 @@ describe('buildPinnedVersionsJson', () => {
     const dependencies = [new Dependency('jest')];
     expect(buildOverrides(dependencies)).toStrictEqual({ 'minimatch@^10.2.2': '^11.0.22' });
     expect(buildResolutions(dependencies)).toStrictEqual({});
+    expect(buildPnpmOverrides(dependencies)).toStrictEqual({ 'minimatch@^10.2.2': '^11.0.22' });
+  });
+
+  // The pnpm 12 CLI deprecates `$<name>`, and it neither needs nor warns about the peer overrides.
+  it('states every other override for pnpm with a literal spec', () => {
+    const dependencies = [new Dependency('typescript'), new Dependency('eslint'), new Dependency('eslint-plugin-obsidianmd'), new Dependency('@parcel/config-default')];
+    expect(buildPnpmOverrides(dependencies)).toStrictEqual({
+      '@lezer/lr': '1.4.13',
+      'eslint-plugin-n': '^17.24.0',
+      'typescript': PINNED_VERSIONS['typescript']?.version
+    });
   });
 
   // Forcing css-select 7 brings domutils 4, which breaks the cheerio that obsidian-integration-testing reaches, so the

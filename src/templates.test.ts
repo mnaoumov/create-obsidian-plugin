@@ -23,6 +23,7 @@ import {
   expect,
   it
 } from 'vitest';
+import { parse as parseYaml } from 'yaml';
 
 import type {
   Answers,
@@ -50,6 +51,7 @@ import { PLUGIN_SHAPED_ANSWERS } from './verification/plugin-drift-checks.ts';
 import {
   ADVISORY_OVERRIDES,
   buildPinnedVersionsJson,
+  buildPnpmOverrides,
   PEER_OVERRIDES,
   PINNED_VERSIONS,
   REGRESSION_OVERRIDES,
@@ -2812,6 +2814,17 @@ describe('copyTemplates', () => {
     expect(readFileSync(join(targetDir, '.gitignore'), 'utf-8')).not.toContain('.parcel-cache');
   });
 
+  // The pnpm 12 CLI reads neither `overrides` nor `resolutions` from package.json, and a parcel build fails without the
+  // `@lezer/lr` one. The settings that were in the file before have to survive beside the map.
+  it.each(['standalone', 'all-in-one', 'demo'])('restates the overrides of %s in pnpm-workspace.yaml', (preset) => {
+    const answers = makeAnswers({ bundler: 'parcel', preset, testRunner: 'jest' });
+    copyTemplates(answers, targetDir, '1.0.0', null);
+    const workspace = parseYaml(readFileSync(join(targetDir, 'pnpm-workspace.yaml'), 'utf-8')) as Record<string, Record<string, unknown>>;
+    expect(workspace['overrides']).toStrictEqual(buildPnpmOverrides(buildTemplate(answers).dependencies));
+    expect(workspace['overrides']).toHaveProperty(['minimatch@^10.2.2']);
+    expect(workspace['allowBuilds']).toHaveProperty(['esbuild'], true);
+  });
+
   // `gate()` and `version` spellcheck `pinned-versions.json`, so one unknown word in a pin's reason leaves a fresh
   // Project red. Each pin reaches only the projects that carry its package, so every pin is spellchecked here at once.
   it('knows every word of every pin reason that pinned-versions.json can carry', () => {
@@ -2828,8 +2841,10 @@ describe('copyTemplates', () => {
     for (const file of files) {
       writeFileSync(join(targetDir, file.path), buildPinnedVersionsJson(file.dependencies));
     }
+    // The names of the overridden packages reach `pnpm-workspace.yaml` too, where cspell reads them as well.
+    writeFileSync(join(targetDir, 'pnpm-overrides.yaml'), Object.keys(buildPnpmOverrides(dependencies)).map((packageName) => `'${packageName}': ''\n`).join(''));
     const cspellBin = join(process.cwd(), 'node_modules/cspell/bin.mjs');
-    const result = spawnSync(process.execPath, [cspellBin, '--no-progress', '--no-summary', ...files.map((file) => file.path)], {
+    const result = spawnSync(process.execPath, [cspellBin, '--no-progress', '--no-summary', 'pnpm-overrides.yaml', ...files.map((file) => file.path)], {
       cwd: targetDir,
       encoding: 'utf-8'
     });
