@@ -1284,7 +1284,7 @@ the generated project.
 
 The three tiers above all ask the same question — is the output valid? — over as much of the answer space
 as each can afford. `verify:plugin-drift` (`src/verification/plugin-drift-checks.ts`) asks a different one, over a single
-point in that space: does what the toolkit presets emit actually look like the 29 plugins
+point in that space: does what the toolkit presets emit actually look like the real plugins
 checked out beside this repo? The README advertises `obsidian-sample-plugin-extended` as the "Sample
 output", so a divergence there is a documented promise being broken, and nothing measured it until this
 existed. It found, among other things, that the conventional-commits answer had never registered `husky`:
@@ -1293,12 +1293,12 @@ the hooks were emitted, `husky` was installed, and no hook had ever fired.
 Four things about it are load-bearing.
 
 **The comparison runs against real-plugin-shaped answers, not the defaults.** `PLUGIN_SHAPED_ANSWERS` is measured
-across the real plugins rather than chosen — `esbuild` and `vitest` are unanimous, all 29 carry
-`@obsidian-typings/obsidian-public-latest`, 27 of 29 are not desktop-only. Comparing a
+across the real plugins rather than chosen — `esbuild` and `vitest` are unanimous, all 32 carry
+`@obsidian-typings/obsidian-public-latest`, 30 of 32 are not desktop-only. Comparing a
 `webpack + biome + jest` generation against the real plugins would report drift that is really just "the user
-answered differently", which is noise that would swamp the signal. `gitHubActions: 'none'` is the answer
-that reads oddly: no real plugin has a `ci.yml`, and asking for one would bury the finding that the one
-workflow all 29 DO ship — `attest-release-assets.yml` — was emitted by no answer at all.
+answered differently", which is noise that would swamp the signal. `gitHubActions` is the one
+no answer matches exactly: nearly all carry the `release.yml` that `ci-and-release` emits, and none carries its
+`ci.yml`, which the baseline records.
 
 **A trait counts as the real plugins' only at unanimity, and there is a floor below which a divided trait is not
 reported.** The first run had no floor and produced 1793 findings, all but a few dozen being one plugin's
@@ -1320,6 +1320,14 @@ The plugin set is discovered by scanning the parent directory for anything with 
 `src/main.ts` — the same test `PROJECTS.md` applies, run against the filesystem rather than read out of a
 roster that can drift. A plugin this generator scaffolded is left out, recognized by the `.create-obsidian-plugin.json` it carries: it echoes the generator's output back, so counting it measures the generator against itself. The first three such plugins moved every unanimous count and turned 16 baselined extras into traits "the real plugins" had. It reads the tracked set (`git ls-files`) on the real-plugin side and walks the tree on
 the generated side, because a generated project is not a repository yet.
+
+**A plugin that does not declare `@mnaoumov/obsidian-dev-toolkit` is left out too.** Missing and differing traits are
+reported only at unanimity, so one co-maintained checkout with its author's own tooling (`obsidian-folder-notes`)
+switched both kinds off, and the report still looked complete. When every count is one short of the total, look for
+such a plugin before moving any count.
+
+**A script run by `jiti` is read as run by `node`** (`extractScripts`), because the real plugins move from one to the
+other one repo at a time. Drop that once none runs `jiti`.
 
 ### The user docs are a site; the README is a landing page
 

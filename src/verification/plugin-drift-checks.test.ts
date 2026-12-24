@@ -24,7 +24,9 @@ import { CONFIG_FILE_NAME } from '../answers/answers.ts';
 import {
   buildConsensus,
   compareToPlugins,
+  describeFinding,
   discoverPlugins,
+  extractProfile,
   findingKey,
   PLUGIN_SHAPED_ANSWERS,
   pluginShapedAnswers,
@@ -39,6 +41,9 @@ const PAIR = 2;
 
 const TRIPLE = 3;
 
+/** The `package.json` of a plugin built on the toolkit, which is what makes it comparable. */
+const TOOLKIT_PACKAGE_JSON = { devDependencies: { '@mnaoumov/obsidian-dev-toolkit': '^19.1.0' } };
+
 /** Exactly the partial-reporting floor of the fixture plugin set, so the boundary can be tested on both sides. */
 const HALF_THE_PLUGINS = PLUGIN_COUNT / PAIR;
 
@@ -51,8 +56,8 @@ describe('buildConsensus', () => {
     ]);
 
     expect(consensus.total).toBe(TRIPLE);
-    expect(consensus.traits.get('scripts')?.get('build')).toEqual({ count: PAIR, value: 'node scripts/build.ts' });
-    expect(consensus.traits.get('scripts')?.get('lint')).toEqual({ count: 1, value: 'node scripts/lint.ts' });
+    expect(consensus.traits.get('scripts')?.get('build')).toEqual({ count: PAIR, value: 'node scripts/build.ts', valueCount: PAIR });
+    expect(consensus.traits.get('scripts')?.get('lint')).toEqual({ count: 1, value: 'node scripts/lint.ts', valueCount: 1 });
   });
 
   it('takes the most common value when the plugins that carry a trait disagree', () => {
@@ -62,7 +67,7 @@ describe('buildConsensus', () => {
       profile({ scripts: { build: 'b' } })
     ]);
 
-    expect(consensus.traits.get('scripts')?.get('build')).toEqual({ count: TRIPLE, value: 'b' });
+    expect(consensus.traits.get('scripts')?.get('build')).toEqual({ count: TRIPLE, value: 'b', valueCount: PAIR });
   });
 
   // Two values on the same count must not depend on the order the directories happened to be read in,
@@ -91,6 +96,18 @@ describe('compareToPlugins', () => {
     expect(findings).toHaveLength(1);
     expect(findings[0]?.kind).toBe('differs');
     expect(findings[0]?.generatedValue).toBe('tsc');
+  });
+
+  // Every plugin has the script, but not every plugin has it in the most common form.
+  it('says how many plugins hold the common value, not how many have the trait', () => {
+    const consensus = buildConsensus([
+      profile({ scripts: { build: 'a' } }),
+      profile({ scripts: { build: 'b' } }),
+      profile({ scripts: { build: 'b' } })
+    ]);
+    const [differing] = compareToPlugins(consensus, profile({ scripts: { build: 'c' } }));
+
+    expect(differing && describeFinding(differing)).toBe('Every real plugin has this, 2/3 of them as "b"; the generator emits "c".');
   });
 
   it('reports a trait no real plugin has as extra', () => {
@@ -146,12 +163,10 @@ describe('pluginShapedAnswers', () => {
     expect(answers.testRunner).toBe('vitest');
   });
 
-  // The one answer that reads oddly, so it is asserted rather than left to a comment. No real plugin
-  // Has a `ci.yml` or a `release.yml`; asking for them would report the generator's own CI workflows as
-  // Drift the real plugins chose not to have, and bury the finding that the one workflow all 29 DO ship is
-  // Emitted by no answer at all.
-  it('asks for no CI workflows, because no real plugin has one', () => {
-    expect(PLUGIN_SHAPED_ANSWERS.gitHubActions).toBe('none');
+  // Nearly every real plugin carries the `release.yml` only this answer emits. The `ci.yml` that comes with it
+  // Is in none of them, and the baseline records that.
+  it('asks for the release workflow, because the real plugins carry it', () => {
+    expect(PLUGIN_SHAPED_ANSWERS.gitHubActions).toBe('ci-and-release');
   });
 });
 
@@ -213,20 +228,42 @@ describe('discoverPlugins', () => {
     rmSync(rootDir, { force: true, recursive: true });
   });
 
-  function makeProject(name: string, files: readonly string[]): void {
+  function makeProject(name: string, files: readonly string[], packageJson: Record<string, unknown> = TOOLKIT_PACKAGE_JSON): void {
     for (const file of files) {
       const path = join(rootDir, name, file);
       mkdirSync(join(path, '..'), { recursive: true });
       writeFileSync(path, '');
     }
+    writeFileSync(join(rootDir, name, 'package.json'), JSON.stringify(packageJson));
   }
 
   makeProject('hand-written', ['manifest.json', 'src/main.ts']);
   makeProject('scaffolded', ['manifest.json', 'src/main.ts', CONFIG_FILE_NAME]);
   makeProject('library', ['manifest.json']);
+  makeProject('own-tooling', ['manifest.json', 'src/main.ts'], { devDependencies: { esbuild: '1.0.0' } });
 
-  it('takes a plugin but not one this generator scaffolded, which would measure the generator against itself', () => {
+  it('takes a plugin built on the toolkit, but neither one this generator scaffolded nor one with its own tooling', () => {
     expect(discoverPlugins(rootDir)).toEqual([join(rootDir, 'hand-written')]);
+  });
+});
+
+describe('extractProfile', () => {
+  const projectDir = mkdtempSync(join(tmpdir(), 'cop-plugin-profile-'));
+
+  afterAll(() => {
+    rmSync(projectDir, { force: true, recursive: true });
+  });
+
+  // The real plugins move from `jiti` to `node` one repo at a time, so the runner is not a difference in shape.
+  it('reads a script run by jiti as the same script run by node', () => {
+    writeFileSync(join(projectDir, 'package.json'), JSON.stringify({ scripts: { build: 'jiti scripts/build.ts', other: 'jiti other.ts' } }));
+
+    expect(extractProfile(projectDir, []).get('scripts')).toEqual(
+      new Map([
+        ['build', 'node scripts/build.ts'],
+        ['other', 'jiti other.ts']
+      ])
+    );
   });
 });
 
@@ -254,7 +291,8 @@ function finding(dimension: DriftDimension, kind: DriftFinding['kind'], key: str
     kind,
     pluginCount,
     pluginTotal: PLUGIN_COUNT,
-    pluginValue: ''
+    pluginValue: '',
+    pluginValueCount: 0
   };
 }
 
