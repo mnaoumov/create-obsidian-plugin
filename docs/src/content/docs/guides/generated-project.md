@@ -15,7 +15,7 @@ obsidian-my-tool/
   .github/
     FUNDING.yml                  # with a funding platform
     ISSUE_TEMPLATE/              # with the issue forms
-    workflows/                   # CI, release (dispatched or on a tag push), and the yearly LICENSE bump
+    workflows/                   # CI, release, release asset attestation, and the yearly LICENSE bump
   .husky/                        # commit-msg and pre-commit hooks, with commit linting
   demo-vault/                    # the plugin's documentation, as a real vault
   scripts/                       # one small script per npm script

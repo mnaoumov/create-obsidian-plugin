@@ -1,4 +1,3 @@
-import type { Answers } from '../../answers/answers.ts';
 import type { TemplateBuilder } from '../../template-builder.ts';
 
 import { FeatureOption } from '../../feature-option.ts';
@@ -10,7 +9,7 @@ export class Demo extends FeatureOption {
     super({ promptHint: 'All features enabled for demonstration', promptLabel: 'Demo', settingValue: 'demo' });
   }
 
-  public override configure(builder: TemplateBuilder, answers: Answers): void {
+  public override configure(builder: TemplateBuilder): void {
     builder
       .addPackage('@tsconfig/strictest')
       .addPackage('moment')
@@ -72,10 +71,8 @@ export class Demo extends FeatureOption {
     configureDependencyCheck(builder);
 
     // This attests the assets of a release `npm run release` published, and every plugin compared here ships it.
-    // `ci-and-release` publishes from a tag push with obsidian-dev-toolkit's release workflow instead, which attests
-    // Its own assets.
-    if (answers.gitHubActions !== 'ci-and-release') {
-      builder.addFiles(['.github/workflows/attest-release-assets.yml']);
-    }
+    // The release `ci-and-release` cuts on CI attests its own assets, and `GITHUB_TOKEN` publishing it starts no other
+    // Workflow, so the two never attest one release twice.
+    builder.addFiles(['.github/workflows/attest-release-assets.yml']);
   }
 }

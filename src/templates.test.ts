@@ -2880,8 +2880,7 @@ describe('copyTemplates', () => {
   });
 
   // On the framework presets every workflow is a caller of obsidian-dev-toolkit's reusable one, which runs the gate,
-  // Releases from the tag and attests. The release workflow attests its own assets, so the separate attest workflow is
-  // Emitted only where the project releases with `npm run release`.
+  // Releases and attests. The attest workflow covers a release that a local `npm run release` published.
   it('calls obsidian-dev-toolkit\'s reusable workflows on the framework presets', () => {
     copyTemplates(makeAnswers({ gitHubActions: 'ci-and-release', packageManager: 'pnpm', preset: 'all-in-one' }), targetDir, '1.0.0', null);
     const workflows = join(targetDir, '.github/workflows');
@@ -2891,13 +2890,14 @@ describe('copyTemplates', () => {
     expect(ci).not.toContain('coverage-badge');
     const release = readFileSync(join(workflows, 'release.yml'), 'utf-8');
     expect(release).toContain('uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/obsidian-plugin-release.yml@');
-    // Both of the reusable workflow's modes: a tag push from a local `npm run release`, and a dispatch that cuts the
-    // Release on CI.
-    expect(release).toContain('  push:\n    tags:');
+    // Dispatched only: on a tag push the `inputs` context is empty, so the boolean `dry-run` would get `''`, and the
+    // Shared ESLint config's `no-dispatch-input-on-other-triggers` refuses it. A local `npm run release` publishes by
+    // Itself, and the attest workflow covers that release.
+    expect(release).not.toContain('  push:');
     expect(release).toContain('  workflow_dispatch:\n    inputs:\n      bump:');
-    expect(release).toContain(['bump: $', '{{ inputs.bump || \'\' }}'].join(''));
-    expect(release).toContain(['dry-run: $', '{{ inputs.dry-run == true }}'].join(''));
-    expect(existsSync(join(workflows, 'attest-release-assets.yml'))).toBe(false);
+    expect(release).toContain(['bump: $', '{{ inputs.bump }}'].join(''));
+    expect(release).toContain(['dry-run: $', '{{ inputs.dry-run }}'].join(''));
+    expect(existsSync(join(workflows, 'attest-release-assets.yml'))).toBe(true);
     const pkg = JSON.parse(readFileSync(join(targetDir, 'package.json'), 'utf-8')) as ParsedPackageJson;
     expect(pkg.scripts['release']).toBe('node scripts/version.ts');
     expect(pkg.scripts['release:ci']).toBe('node scripts/release-ci.ts');
@@ -2920,7 +2920,7 @@ describe('copyTemplates', () => {
     const toolkit = '@mnaoumov/obsidian-dev-toolkit';
     const workflowPinRegex = /uses: mnaoumov\/obsidian-dev-toolkit\/\.github\/workflows\/[^@\s]+@(?<ref>\S+)/gu;
     const cases = [
-      { answers: makeAnswers({ gitHubActions: 'ci-and-release', preset: 'all-in-one' }), workflows: ['ci.yml', 'release.yml'] },
+      { answers: makeAnswers({ gitHubActions: 'ci-and-release', preset: 'all-in-one' }), workflows: ['ci.yml', 'release.yml', 'attest-release-assets.yml'] },
       { answers: makeAnswers({ gitHubActions: 'ci', preset: 'demo' }), workflows: ['ci.yml', 'attest-release-assets.yml'] }
     ];
     for (const { answers, workflows } of cases) {
