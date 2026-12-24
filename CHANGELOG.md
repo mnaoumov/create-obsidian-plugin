@@ -2,6 +2,33 @@
 
 All notable changes to this project will be documented in this file.
 
+## 1.6.0 (2026-12-23)
+
+### Features
+
+- A generated project runs its scripts with Node 24.12 or newer, which strips the types itself, and no longer installs `jiti`. `devEngines.runtime` refuses an older Node, and the `standalone` preset's `ESLint` config is plain JavaScript.
+- The framework presets get `npm run check:dependencies`, which fails on an advisory or an install warning, and which `npm run gate` runs first. `dependency-check-exceptions.json` lists the advisories that have no patched release.
+- The release script is named `release`, the framework presets get `npm run release:ci`, and their `release.yml` cuts a release on CI from a manual run. It no longer runs on a tag push: `npm run release` publishes by itself, and `attest-release-assets.yml` attests that release.
+- The framework presets get `npm run check:reproducible`.
+- The generated workflows are pinned to the `@mnaoumov/obsidian-dev-toolkit` version the project installs.
+- The README badge line shows the Obsidian downloads, the minimum Obsidian version and the CI status, and the Support section draws Buy Me a Coffee's own button.
+- The `wdio-obsidian` answer moves to `wdio` 10.
+- The framework presets' `WebAssembly` sample uses `@mnaoumov/obsidian-lib`'s `instantiateWasmModule`.
+
+### Fixes
+
+- Fresh projects lint and build again with the current upstream majors: the `standalone` `ESLint` config starts with `eslint-plugin-obsidianmd` 0.6.0, `Solid` stays on 1, `ts-loader` stays on 9, `sass` and `sass-embedded` stay on 1, and `Parcel` gets the last `@lezer/lr` it can read `package.json` with.
+- Fresh projects pass their own first commit: `package.json` carries no `description`, the sample setting has a name the linter accepts, and the link check skips the plugin's Community directory page until the plugin is listed.
+- The December advisories in `parse5`, `css-what`, `css-select` and `minimatch` are cleared in fresh projects.
+- A package that `@mnaoumov/obsidian-lib` peers on is held inside its range too, so a framework project no longer fails `npm install` with `ERESOLVE`.
+- The answers that ship code of their own ship its unit tests too, and the `demo` preset passes its own 100% coverage gate and its own linters, with Obsidian 1.16's typings and `obsidian-lib` 15 included.
+- The `demo` preset's `moment` follows the version the `obsidian` package depends on, now 2.31.0, which clears its advisory.
+- The author's name no longer fails the generated project's spellcheck.
+- `Parcel` projects ignore `.parcel-cache`.
+- The notes about held package versions print after the spinner stops.
+
+[Full diff](https://github.com/mnaoumov/create-obsidian-plugin/compare/1.5.1...1.6.0)
+
 ## 1.5.1 (2026-11-14)
 
 1.5.0 was tagged and released on `GitHub` but never reached `npm`: its publish failed the packed-tarball smoke test. This release carries everything 1.5.0 announced, plus the fixes below.
