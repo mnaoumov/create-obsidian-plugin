@@ -45,14 +45,14 @@ const HALF_THE_PLUGINS = PLUGIN_COUNT / PAIR;
 describe('buildConsensus', () => {
   it('counts a trait across every profile that carries it', () => {
     const consensus = buildConsensus([
-      profile({ scripts: { build: 'jiti scripts/build.ts' } }),
-      profile({ scripts: { build: 'jiti scripts/build.ts' } }),
-      profile({ scripts: { lint: 'jiti scripts/lint.ts' } })
+      profile({ scripts: { build: 'node scripts/build.ts' } }),
+      profile({ scripts: { build: 'node scripts/build.ts' } }),
+      profile({ scripts: { lint: 'node scripts/lint.ts' } })
     ]);
 
     expect(consensus.total).toBe(TRIPLE);
-    expect(consensus.traits.get('scripts')?.get('build')).toEqual({ count: PAIR, value: 'jiti scripts/build.ts' });
-    expect(consensus.traits.get('scripts')?.get('lint')).toEqual({ count: 1, value: 'jiti scripts/lint.ts' });
+    expect(consensus.traits.get('scripts')?.get('build')).toEqual({ count: PAIR, value: 'node scripts/build.ts' });
+    expect(consensus.traits.get('scripts')?.get('lint')).toEqual({ count: 1, value: 'node scripts/lint.ts' });
   });
 
   it('takes the most common value when the plugins that carry a trait disagree', () => {
@@ -78,7 +78,7 @@ describe('buildConsensus', () => {
 
 describe('compareToPlugins', () => {
   it('reports a unanimous trait the generator lacks as missing', () => {
-    const findings = compareToPlugins(unanimous({ 'build:clean': 'jiti scripts/build-clean.ts' }), profile({}));
+    const findings = compareToPlugins(unanimous({ 'build:clean': 'node scripts/build-clean.ts' }), profile({}));
 
     expect(findings).toHaveLength(1);
     expect(findings[0]?.kind).toBe('missing');
@@ -86,7 +86,7 @@ describe('compareToPlugins', () => {
   });
 
   it('reports a unanimous trait whose value differs as differs, not as missing plus extra', () => {
-    const findings = compareToPlugins(unanimous({ build: 'jiti scripts/build.ts' }), profile({ scripts: { build: 'tsc' } }));
+    const findings = compareToPlugins(unanimous({ build: 'node scripts/build.ts' }), profile({ scripts: { build: 'tsc' } }));
 
     expect(findings).toHaveLength(1);
     expect(findings[0]?.kind).toBe('differs');
@@ -94,7 +94,7 @@ describe('compareToPlugins', () => {
   });
 
   it('reports a trait no real plugin has as extra', () => {
-    const findings = compareToPlugins(unanimous({ build: 'jiti scripts/build.ts' }), profile({ scripts: { 'build': 'jiti scripts/build.ts', 'test:e2e': 'jiti scripts/test-e2e.ts' } }));
+    const findings = compareToPlugins(unanimous({ build: 'node scripts/build.ts' }), profile({ scripts: { 'build': 'node scripts/build.ts', 'test:e2e': 'node scripts/test-e2e.ts' } }));
 
     expect(findings).toHaveLength(1);
     expect(findings[0]?.kind).toBe('extra');

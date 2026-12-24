@@ -63,6 +63,6 @@ describe('Feature configure integration', () => {
     feature.configure(builder, {} as Answers);
 
     expect(builder.dependencies.some((d) => d.packageName === 'test-pkg')).toBe(true);
-    expect(builder.scripts['test']).toBe('jiti scripts/test.ts');
+    expect(builder.scripts['test']).toBe('node scripts/test.ts');
   });
 });

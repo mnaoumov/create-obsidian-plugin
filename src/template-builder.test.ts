@@ -107,19 +107,19 @@ describe('TemplateBuilder', () => {
     it('generates default command from name', () => {
       const builder = new TemplateBuilder();
       builder.addScript('test:e2e');
-      expect(builder.scripts['test:e2e']).toBe('jiti scripts/test-e2e.ts');
+      expect(builder.scripts['test:e2e']).toBe('node scripts/test-e2e.ts');
     });
 
     it('replaces colons with hyphens in default command', () => {
       const builder = new TemplateBuilder();
       builder.addScript('lint:md:fix');
-      expect(builder.scripts['lint:md:fix']).toBe('jiti scripts/lint-md-fix.ts');
+      expect(builder.scripts['lint:md:fix']).toBe('node scripts/lint-md-fix.ts');
     });
 
     it('handles simple names without colons', () => {
       const builder = new TemplateBuilder();
       builder.addScript('build');
-      expect(builder.scripts['build']).toBe('jiti scripts/build.ts');
+      expect(builder.scripts['build']).toBe('node scripts/build.ts');
     });
 
     it('accepts explicit command override', () => {

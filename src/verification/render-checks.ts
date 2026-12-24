@@ -104,7 +104,7 @@ interface ParsedSourceFile extends SourceFile {
   readonly parseDiagnostics?: readonly Diagnostic[];
 }
 
-/** Extensions parsed as TypeScript. `.mts` is here for the emitted `eslint.config.mts`. */
+/** Extensions parsed as TypeScript. `.mts` is here for the framework presets' `eslint.config.mts`. */
 const TYPESCRIPT_EXTENSIONS = ['.ts', '.tsx', '.mts', '.cts'];
 
 const JSON_EXTENSIONS = ['.json'];
@@ -266,7 +266,7 @@ function checkAsset(targetDir: string, relativePath: string): RenderViolation[] 
  * npm hoists, so a package that is only a transitive peer sits in the root `node_modules` and resolves
  * exactly like a declared one -- and the project works, on npm, by accident. pnpm's strict layout does
  * not hoist, and the accident stops. That is how the ESLint answer ran for its whole life without ever
- * declaring `eslint`: `eslint.config.mts` imports `eslint/config` and `scripts/lint.ts` runs the binary,
+ * declaring `eslint`: its config imports `eslint/config` and `scripts/lint.ts` runs the binary,
  * both satisfied by typescript-eslint's peer copy under npm and by nothing at all under pnpm.
  *
  * Static, so it does not need an install -- which matters because the install tier reaches pnpm in
@@ -525,7 +525,7 @@ function checkPackageJsonScripts(targetDir: string, answers: Answers): RenderVio
   }
 
   for (const [name, command] of Object.entries(emitted)) {
-    const scriptPath = /^jiti (?<Path>scripts\/[\w.-]+\.ts)$/.exec(command)?.groups?.['Path'];
+    const scriptPath = /^node (?<Path>scripts\/[\w.-]+\.ts)$/.exec(command)?.groups?.['Path'];
     if (scriptPath !== undefined && !existsRelative(targetDir, scriptPath)) {
       violations.push({
         detail: `Script "${name}" runs "${command}", but that file was not emitted.`,

@@ -1,9 +1,9 @@
 export const CONFIG_FILE_NAME = '.create-obsidian-plugin.json';
 
-export enum Mode {
-  Create = 'create',
-  Update = 'update'
-}
+export const Mode = {
+  Create: 'create',
+  Update: 'update'
+} as const;
 
 export interface Answers {
   readonly apiSubset: string;
@@ -53,6 +53,11 @@ export interface GeneratorConfig {
   /** The upstream commit an official-sample project was copied from. Absent on every template preset. */
   readonly upstreamCommit?: string;
 }
+
+/**
+ * One of the values of the `Mode` object.
+ */
+export type Mode = (typeof Mode)[keyof typeof Mode];
 
 export interface PackageJson {
   readonly description?: string;

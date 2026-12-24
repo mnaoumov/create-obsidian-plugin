@@ -117,7 +117,7 @@ describe('the docs-showcase preset', () => {
 
   it('type-checks the showcase folder under its own tsconfig as part of build:compile', () => {
     const packageJson = JSON.parse(read('package.json')) as PackageJson;
-    expect(packageJson.scripts['build:compile:typescript']).toBe('jiti scripts/build-compile-typescript.ts');
+    expect(packageJson.scripts['build:compile:typescript']).toBe('node scripts/build-compile-typescript.ts');
     expect(read('scripts/build-compile-typescript.ts')).toContain('\'src/docs/tsconfig.json\'');
   });
 

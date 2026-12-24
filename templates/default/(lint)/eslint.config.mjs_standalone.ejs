@@ -16,8 +16,7 @@ const typeScriptFiles = [
   // Third member whenever an end-to-end runner is chosen. It was in neither list, and the plugin config
   // Below still reached those files: every project with an e2e runner and ESLint died on "You have used
   // A rule which requires type information", the largest single class of install-tier failures.
-  '*.ts',
-  'eslint.config.mts'<%- render('extra-files') %>
+  '*.ts'<%- render('extra-files') %>
 ];
 
 export default defineConfig(
@@ -90,7 +89,7 @@ export default defineConfig(
   // Outside `src/`. Done as an override rather than by re-scoping the shared config, which would drop
   // The parser settings that come with it.
   {
-    files: ['scripts/**/*.ts', '*.ts', 'eslint.config.mts'],
+    files: ['scripts/**/*.ts', '*.ts'],
     rules: {
       'no-console': 'off',
       'obsidianmd/no-nodejs-modules': 'off',

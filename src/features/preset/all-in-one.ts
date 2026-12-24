@@ -42,7 +42,7 @@ export class AllInOne extends FeatureOption {
       // Members exported more widely than anything imports them, so it needs no configuration here.
       .addScript('find-overexposed')
       .addScript('find-overexposed:fix')
-      .addScript('release', 'jiti scripts/version.ts')
+      .addScript('release', 'node scripts/version.ts')
       // The release preflight's checks, reachable before committing. typescript-dev-toolkit's `gate()` requires only
       // `build`, which this preset always registers, and skips every other check the project has no script for.
       .addScript('gate')

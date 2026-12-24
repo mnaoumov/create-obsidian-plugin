@@ -13,7 +13,6 @@ import {
   globalIgnores
 } from 'eslint/config';
 import globals from 'globals';
-// eslint-disable-next-line import-x/no-rename-default -- The default export name `_default` is too generic.
 import tseslint from 'typescript-eslint';
 
 const typeScriptFiles = [

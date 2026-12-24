@@ -12,7 +12,7 @@ export class Eslint extends FeatureOption {
   public override configure(builder: TemplateBuilder, answers: Answers): void {
     builder
       .addLintStagedCommand('*.{ts,tsx,mts}', 'eslint --fix')
-      // ESLint ITSELF, which this answer never declared. `eslint.config.mts` imports `eslint/config`
+      // ESLint ITSELF, which this answer never declared. The config imports `eslint/config`
       // And `scripts/lint.ts` runs the binary, but the package was only ever present because npm hoists
       // Typescript-eslint's peer copy into the root. pnpm's strict layout does not, so the config could
       // Not resolve `eslint/config` at all -- the exact class of defect a non-npm package manager
@@ -26,7 +26,6 @@ export class Eslint extends FeatureOption {
       .addScript('lint')
       .addScript('lint:fix')
       .addFiles([
-        'eslint.config.mts',
         'scripts/lint.ts',
         'scripts/lint-fix.ts'
       ]);
@@ -40,11 +39,17 @@ export class Eslint extends FeatureOption {
     if (isFrameworkPreset(answers.preset)) {
       builder
         .addDepcheckIgnore('typescript-eslint', 'imported by nothing here -- the shared config brings its own -- but the `typescript` pin\'s check reads its `package.json` for the peer range.')
-        .addFiles(['scripts/eslint-config.ts']);
+        .addFiles([
+          'eslint.config.mts',
+          'scripts/eslint-config.ts'
+        ]);
       return;
     }
 
+    // Plain JavaScript, not `.mts`: ESLint loads a TypeScript config through `jiti` unless an unstable flag is
+    // Set, and an editor sets no flag. The inlined config needs no types, so it needs neither.
     builder
+      .addFiles(['eslint.config.mjs'])
       .addPackage('@eslint/js')
       .addPackage('eslint-plugin-obsidianmd')
       .addPackage('globals');

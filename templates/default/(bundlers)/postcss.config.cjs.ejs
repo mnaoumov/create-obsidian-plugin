@@ -6,7 +6,4 @@
 // name it found nothing, reported no error, and silently ran the build with NO postcss plugins at all
 // -- so autoprefixer and Tailwind never ran on the standalone esbuild path. `.cjs` is the one name
 // every version of the loader, plus parcel, vite, webpack and rollup, all agree on.
-const { createJiti } = require('jiti');
-
-const jiti = createJiti(__filename);
-module.exports = jiti('./scripts/postcss.config.ts').config;
+module.exports = require('./scripts/postcss.config.ts').config;
