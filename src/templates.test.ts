@@ -1747,6 +1747,8 @@ describe('copyTemplates', () => {
     const obsidianConfigFolder = 'C:\\Users\\Tom & Jerry\\vault\\.obsidian';
     copyTemplates(makeAnswers({ obsidianConfigFolder }), targetDir, '1.0.0', null);
     expect(readFileSync(join(targetDir, '.env'), 'utf-8')).toContain(`OBSIDIAN_CONFIG_FOLDER=${obsidianConfigFolder}\n`);
+    // The committed example holds the placeholder, never the author's own path.
+    expect(readFileSync(join(targetDir, '.env.example'), 'utf-8')).not.toContain('Tom & Jerry');
   });
 
   // The tests above cover the answers known today; this covers the next interpolation somebody adds.

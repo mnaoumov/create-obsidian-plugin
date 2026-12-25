@@ -1089,6 +1089,12 @@ The groups are by subject (build, `rollup`, `webpack`, `vite`, format, lint, tes
 
 **The emitted project's `scripts/` stays flat** (decided on 2026-10-26): one file per `npm` script, named by the script, so `package.json` is the index a reader looks it up in, and a folder whose files a tool names is not one a reader browses. This repo's own `scripts/` follows the same rule.
 
+### `.env.example` names every key a clone can set
+
+`.env` is written from the `obsidianConfigFolder` answer and git-ignored, so every template preset also emits `.env.example`: each key under a comment, commented out, with a placeholder and never the answer's own path. A key that only some answers read goes into its `staged-files`-style seam from the partial that brings the reader, as `NANO_STAGED` does with `toolkit-nano-staged`: `getNanoStagedConfig()` loads `.env` and reads it, and `standalone` reads it nowhere. The toolkits' other switches (`LINT_MD=0` and so on, one per script) are theirs to document. The render tier's `env-example` check fails a key the emitted scripts read and the file does not name. `SELF_SET_ENV_KEYS` in `src/verification/render-checks.ts` lists the ones `build.ts`, the bundler or the shell set, which belong in no `.env`. A key a toolkit starts reading from `.env` appears in no emitted file, so `collectEnvKeys` names those by hand.
+
+This repo has a `.env.example` too, and a script that reads one of its keys calls `loadEnvFileIfExists()` first.
+
 ### addFiles uses array syntax, no .ejs suffix
 
 `addFiles(['file1', 'file2'])` — registered paths never include `.ejs`. Resolution happens at template level: check `{path}.ejs` on disk, or auto-render from partials.

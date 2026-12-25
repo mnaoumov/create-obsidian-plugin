@@ -27,7 +27,8 @@ obsidian-my-tool/
     plugin-settings-tab.ts
     styles/main.scss
     *.test.ts                    # unit tests beside the code they test
-  .env                           # OBSIDIAN_CONFIG_FOLDER, the vault each build copies the plugin into
+  .env                           # OBSIDIAN_CONFIG_FOLDER, the vault each development build copies the plugin into; git ignores it
+  .env.example                   # every key .env can hold, for a fresh clone to copy
   CONTRIBUTING.md                # how to set up, build, test and release
   manifest.json
   package.json

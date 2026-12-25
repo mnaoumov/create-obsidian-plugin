@@ -133,6 +133,8 @@ const BASE_TEMPLATE_FILES = [
   '.depcheckrc.json',
   '.editorconfig',
   '.env',
+  // `.env` is git-ignored, so this is what tells a clone which keys exist. It never carries the answer's own path.
+  '.env.example',
   '.gitattributes',
   '.gitignore',
   '.npmrc',
