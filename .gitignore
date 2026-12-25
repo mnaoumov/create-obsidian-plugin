@@ -3,6 +3,7 @@ node_modules
 
 .claude/settings.local.json
 coverage
+.env
 
 # Astro documentation site
 .astro

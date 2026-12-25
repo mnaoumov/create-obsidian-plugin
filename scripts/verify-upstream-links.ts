@@ -1,3 +1,4 @@
+import { loadEnvFileIfExists } from '@mnaoumov/typescript-dev-toolkit/env-toggle';
 import { spawnSync } from 'node:child_process';
 import {
   existsSync,
@@ -54,6 +55,7 @@ function listOwnFiles(repoRoot: string): string[] {
 }
 
 function main(): void {
+  loadEnvFileIfExists();
   const repoRoot = join(getScriptDir(), '..');
   const libDir = parseLibDir(process.argv.slice(CLI_ARGUMENT_OFFSET), repoRoot);
 

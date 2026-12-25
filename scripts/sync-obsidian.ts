@@ -1,3 +1,4 @@
+import { loadEnvFileIfExists } from '@mnaoumov/typescript-dev-toolkit/env-toggle';
 import { execSync } from 'node:child_process';
 import {
   readFileSync,
@@ -47,9 +48,10 @@ await main();
  * that follow obsidian's own peer dependencies, and the docs showcase, which is type-checked against one `obsidian`
  * version. The showcase is regenerated from the pinned docs commit, so this change carries the API move alone.
  *
- * The version is `UPSTREAM_TARGET` when the upstream-sync job sets it, otherwise the latest on npm.
+ * The version is `UPSTREAM_TARGET` when the upstream-sync job or `.env` sets it, otherwise the latest on npm.
  */
 async function main(): Promise<void> {
+  loadEnvFileIfExists();
   const target = process.env['UPSTREAM_TARGET'] ?? 'latest';
   const response = await fetch(`https://registry.npmjs.org/obsidian/${target}`);
   if (!response.ok) {
