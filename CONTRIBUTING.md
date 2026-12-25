@@ -21,6 +21,8 @@ cd create-obsidian-plugin
 npm install
 ```
 
+The maintenance scripts take a few settings from `.env`. To change one, copy `.env.example` to `.env` and fill in what you need. Every key in it is optional, and `git` ignores `.env`.
+
 ## Development Workflow
 
 ### Build
@@ -104,7 +106,7 @@ Worth knowing:
   `plugin-drift-baseline.json` with the reason it is deliberate;
   `npm run verify:plugin-drift -- --print-baseline` prints a skeleton to fill in.
 - `verify:upstream-links` reads the sibling `../obsidian-lib` checkout's `git` tree, never the network,
-  so `git fetch` that checkout first. `--lib-dir <dir>` or `OBSIDIAN_LIB_DIR` points it elsewhere, and it
+  so `git fetch` that checkout first. `--lib-dir <dir>` or `OBSIDIAN_LIB_DIR`, which `.env` can hold, points it elsewhere, and it
   exits 1 when there is no checkout to read.
 
 ### Upstreams

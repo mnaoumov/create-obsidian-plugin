@@ -58,6 +58,54 @@ describe('checkRenderedProject', () => {
     return checkRenderedProject(targetDir, makeAnswers()).find((violation: RenderViolation) => violation.subject === relativePath)?.detail ?? '';
   }
 
+  describe('.env.example', () => {
+    const OBSIDIAN_CONFIG_FOLDER_LINES = '# The vault folder. Optional.\n# OBSIDIAN_CONFIG_FOLDER=path/to/vault/.obsidian\n';
+
+    function detailsFor(preset: string): string[] {
+      return checkRenderedProject(targetDir, makeAnswers({ preset }))
+        .filter((violation) => violation.kind === 'env-example')
+        .map((violation) => violation.detail);
+    }
+
+    it('fails a project without one', () => {
+      expect(detailsFor('standalone')).toEqual([expect.stringContaining('Not emitted')]);
+    });
+
+    it('passes one that names every key under a comment, and skips what the scripts set themselves', () => {
+      put('.gitignore', '.env\n');
+      put('.env.example', OBSIDIAN_CONFIG_FOLDER_LINES);
+      put('scripts/build.ts', 'const folder = process.env[\'OBSIDIAN_CONFIG_FOLDER\'];\nconst dist = process.env[\'DIST_FOLDER\'];\n');
+      expect(detailsFor('standalone')).toEqual([]);
+    });
+
+    it('fails a key a script reads, in either form, that it does not name', () => {
+      put('.gitignore', '.env\n');
+      put('.env.example', OBSIDIAN_CONFIG_FOLDER_LINES);
+      put('scripts/build.ts', 'const first = process.env[\'FIRST_KEY\'];\nconst second = process.env.SECOND_KEY;\n');
+      expect(detailsFor('standalone')).toEqual([expect.stringContaining('FIRST_KEY'), expect.stringContaining('SECOND_KEY')]);
+    });
+
+    it('fails the keys the toolkits read when it does not name them', () => {
+      put('.gitignore', '.env\n');
+      put('.env.example', '');
+      put('scripts/nano-staged-config.ts', 'export const config = getNanoStagedConfig();\n');
+      expect(detailsFor('all-in-one')).toEqual([expect.stringContaining('OBSIDIAN_CONFIG_FOLDER'), expect.stringContaining('NANO_STAGED')]);
+    });
+
+    it('fails a key that is set, or that has no comment of its own', () => {
+      put('.gitignore', '.env\n');
+      put('.env.example', `${OBSIDIAN_CONFIG_FOLDER_LINES}# NANO_STAGED=0\n\n# Set.\nREAL_VALUE=1\n`);
+      expect(detailsFor('standalone')).toEqual([expect.stringContaining('NANO_STAGED has no comment'), expect.stringContaining('Sets REAL_VALUE')]);
+    });
+
+    it('fails a .gitignore that lets .env in, or keeps the example out', () => {
+      put('.env.example', OBSIDIAN_CONFIG_FOLDER_LINES);
+      expect(detailsFor('standalone')).toEqual([expect.stringContaining('does not cover')]);
+      put('.gitignore', '.env*\n');
+      expect(detailsFor('standalone')).toEqual([expect.stringContaining('no clone has it')]);
+    });
+  });
+
   // The assertion the whole tier exists for: an unresolved partial renders as `''` rather than failing,
   // And an empty `.ts` compiles, an empty config reads as "no configuration", and every existence check
   // On it passes.

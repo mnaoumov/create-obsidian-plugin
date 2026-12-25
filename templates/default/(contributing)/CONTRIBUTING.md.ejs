@@ -16,6 +16,8 @@ cd obsidian-<%= pluginId %>
 npm install
 ```
 
+Then copy `.env.example` to `.env` and fill in what you need. Every key in it is optional, and `git` ignores `.env`.
+
 ## Development Workflow
 
 ### Dev Mode
@@ -24,7 +26,7 @@ npm install
 npm run dev
 ```
 
-Copy `dist/main.js`, `dist/manifest.json`, and `dist/styles.css` to your vault's `.obsidian/plugins/<%= pluginId %>/` directory, or set the `OBSIDIAN_CONFIG_FOLDER` variable in `.env` to auto-copy on build.
+Copy `dist/main.js`, `dist/manifest.json`, and `dist/styles.css` to your vault's `.obsidian/plugins/<%= pluginId %>/` directory, or set `OBSIDIAN_CONFIG_FOLDER` in `.env` to have each development build copied there. `.env.example` describes it.
 
 ### Build
 

@@ -47,6 +47,7 @@ import type { Answers } from '../answers/answers.ts';
 
 import { describeCase } from '../answers/answer-space.ts';
 import { DOCS_SHOWCASE_PRESET } from '../features/preset/docs-showcase.ts';
+import { isFrameworkPreset } from '../features/preset/is-framework-preset.ts';
 import {
   ASSET_EXTENSIONS,
   buildTemplate,
@@ -75,6 +76,7 @@ export type RenderViolationKind =
   | 'duplicate-json-key'
   | 'empty-block'
   | 'empty-file'
+  | 'env-example'
   | 'foreign-lint-directive'
   | 'hard-wrapped-markdown'
   | 'invalid-json'
@@ -186,6 +188,30 @@ const SHARED_CONFIG_ONLY_RULES = {
 /** An inline ESLint directive, capturing the rule list up to its `--` reason or the comment's end. */
 const LINT_DIRECTIVE_PATTERN = /eslint-(?:disable|enable)(?:-next-line|-line)?\s+(?<Rules>[^\n]*?)\s*(?:--|\*\/|$)/gm;
 
+/** The file a clone copies to `.env`, which git ignores. */
+const ENV_EXAMPLE_PATH = '.env.example';
+
+/** A read of an environment variable, in either of the two forms the templates write. */
+const ENV_READ_PATTERN = /\bprocess\.env(?:\.(?<Dotted>[A-Z][A-Z0-9_]*)|\['(?<Quoted>[A-Z][A-Z0-9_]*)'\])/g;
+
+/** One `KEY=value` line, set or commented out. */
+const ENV_KEY_LINE_PATTERN = /^(?<Comment>#\s*)?(?<Key>[A-Z][A-Z0-9_]*)=/;
+
+/** The files that can read an environment variable. */
+const SCRIPT_FILE_PATTERN = /\.[cm]?[jt]sx?$/;
+
+/**
+ * The variables the project's own scripts, the bundler or the shell set, which nobody puts in a `.env`: `build.ts`
+ * passes `BUILD` and `DIST_FOLDER` to the bundler it starts, and would overwrite a value the file held.
+ */
+const SELF_SET_ENV_KEYS = new Set([
+  'BUILD',
+  'DIST_FOLDER',
+  'NODE_ENV',
+  'NODE_OPTIONS',
+  'ROLLUP_WATCH'
+]);
+
 /** Checks an already-rendered project directory against the answers that produced it. */
 export function checkRenderedProject(targetDir: string, answers: Answers): RenderViolation[] {
   const violations: RenderViolation[] = [];
@@ -200,6 +226,7 @@ export function checkRenderedProject(targetDir: string, answers: Answers): Rende
     violations.push(...checkFile(targetDir, relativePath));
   }
 
+  violations.push(...checkEnvExample(targetDir, answers));
   violations.push(...checkPackageJsonScripts(targetDir, answers));
   violations.push(...checkDeclaredDependencies(targetDir, answers));
   violations.push(...checkForeignLintDirectives(targetDir, answers));
@@ -342,6 +369,52 @@ function checkDuplicateJsonKeys(relativePath: string, fileName: string, content:
     kind: 'duplicate-json-key' as const,
     subject: relativePath
   }));
+}
+
+/**
+ * `.env.example` must name every key the project reads from `.env`, explained and commented out.
+ *
+ * Git ignores `.env`, so a clone has nothing else to learn the keys from. The framework presets read theirs inside
+ * the toolkits, where no emitted file names them: `OBSIDIAN_CONFIG_FOLDER` in the development build, and
+ * `NANO_STAGED` in `getNanoStagedConfig()`.
+ */
+function checkEnvExample(targetDir: string, answers: Answers): RenderViolation[] {
+  if (!existsRelative(targetDir, ENV_EXAMPLE_PATH)) {
+    return [envExampleViolation('Not emitted, so a clone cannot tell which keys `.env` can hold.')];
+  }
+
+  const violations: RenderViolation[] = [];
+  if (!isGitIgnored(targetDir, '.env')) {
+    violations.push(envExampleViolation('The emitted `.gitignore` does not cover `.env`.'));
+  }
+  if (isGitIgnored(targetDir, ENV_EXAMPLE_PATH)) {
+    violations.push(envExampleViolation('The emitted `.gitignore` covers it, so no clone has it.'));
+  }
+
+  const documentedKeys = new Set<string>();
+  const lines = readFileSync(join(targetDir, ENV_EXAMPLE_PATH), 'utf-8').split('\n');
+  for (const [index, line] of lines.entries()) {
+    const groups = ENV_KEY_LINE_PATTERN.exec(line)?.groups;
+    const key = groups?.['Key'];
+    if (key === undefined) {
+      continue;
+    }
+    documentedKeys.add(key);
+    if (groups?.['Comment'] === undefined) {
+      violations.push(envExampleViolation(`Sets ${key}. Every key is optional, so it is written commented out and a plain copy of the file works.`));
+    }
+    const previousLine = lines[index - 1] ?? '';
+    if (!previousLine.startsWith('#') || ENV_KEY_LINE_PATTERN.test(previousLine)) {
+      violations.push(envExampleViolation(`${key} has no comment above it saying what it is.`));
+    }
+  }
+
+  for (const key of collectEnvKeys(targetDir, answers)) {
+    if (!documentedKeys.has(key)) {
+      violations.push(envExampleViolation(`Does not name ${key}, which the project reads.`));
+    }
+  }
+  return violations;
 }
 
 function checkFile(targetDir: string, relativePath: string): RenderViolation[] {
@@ -704,6 +777,35 @@ function checkTopLevelDuplicates(relativePath: string, source: SourceFile): Rend
     kind: 'duplicate-declaration' as const,
     subject: relativePath
   }));
+}
+
+/** The keys the project reads from `.env`: what its own scripts name, and what the toolkits read for it. */
+function collectEnvKeys(targetDir: string, answers: Answers): Set<string> {
+  const keys = new Set<string>();
+  if (isFrameworkPreset(answers.preset)) {
+    keys.add('OBSIDIAN_CONFIG_FOLDER');
+  }
+
+  for (const relativePath of walk(targetDir, '')) {
+    if (!SCRIPT_FILE_PATTERN.test(relativePath) || relativePath.startsWith(DOCS_SHOWCASE_PREFIX)) {
+      continue;
+    }
+    const content = readFileSync(join(targetDir, relativePath), 'utf-8');
+    if (content.includes('getNanoStagedConfig(')) {
+      keys.add('NANO_STAGED');
+    }
+    for (const { groups } of content.matchAll(ENV_READ_PATTERN)) {
+      const key = groups?.['Dotted'] ?? groups?.['Quoted'];
+      if (key !== undefined && !SELF_SET_ENV_KEYS.has(key)) {
+        keys.add(key);
+      }
+    }
+  }
+  return keys;
+}
+
+function envExampleViolation(detail: string): RenderViolation {
+  return { detail, kind: 'env-example', subject: ENV_EXAMPLE_PATH };
 }
 
 function excerptAround(content: string, needle: string): string {
