@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [<%= defaultBranch %>]
+    branches: [<%- _defaultBranchYaml %>]
   pull_request:
-    branches: [<%= defaultBranch %>]
+    branches: [<%- _defaultBranchYaml %>]
 
 jobs:
   ci:

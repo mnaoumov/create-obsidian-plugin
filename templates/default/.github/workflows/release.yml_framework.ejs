@@ -30,8 +30,8 @@ permissions:
 
 jobs:
   release:
-    uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/obsidian-plugin-release.yml@<%= _toolkitWorkflowRef %>
+    uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/obsidian-plugin-release.yml@<%- _toolkitWorkflowRef %>
     with:
       bump: ${{ inputs.bump }}
       dry-run: ${{ inputs.dry-run }}
-      package-manager: <%= packageManager %>
+      package-manager: <%- packageManager %>
