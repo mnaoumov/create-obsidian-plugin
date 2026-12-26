@@ -16,7 +16,7 @@
       "name": "obsidian-developer-docs",
       "repo": "obsidianmd/obsidian-developer-docs",
       "ref": "main",
-      "commit": "1c26772ac13d6e9870c865936d389fdfe694e742",
+      "commit": "22f4ae4b133fef74969695a84827673d6ee1a6e3",
       "paths": [
         "en/**/*.md",
         "LICENSE"
