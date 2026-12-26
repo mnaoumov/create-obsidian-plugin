@@ -1162,9 +1162,11 @@ Not always-include, not `<% if`. When `resolveFunding` finds a URL, `buildTempla
 
 Templates must be logicless — no `<% if %>` conditionals. Use the partial system for conditional content. Loops (`<% for %>`) are acceptable for iterating data. All conditional logic is handled by which partials are included, not by branching in templates.
 
-### `<%=` escapes for HTML, so it belongs only where the output is HTML
+### `<%=` escapes for HTML, so no free-text answer goes through it
 
-`EJS`'s `<%=` HTML-escapes its value. That is right in a README's `<a href>` and wrong everywhere else: a funding URL with two query parameters reached `manifest.json` as `&amp;`, which Obsidian reads verbatim, and a free-text description with `&` or `"` did the same to `package.json`. So a JSON template writes a value as `<%- JSON.stringify(value) %>`, never inside quotes — `<%-` alone would leave a `"` or `\` to break the JSON. A plain-text file such as `.env` takes `<%-`. `src/templates.test.ts` fails any JSON template that interpolates inside a string literal.
+`EJS`'s `<%=` HTML-escapes its value. That is wrong in every file the templates emit: a funding URL with two query parameters reached `manifest.json` as `&amp;`, which Obsidian reads verbatim, and a free-text description with `&` or `"` did the same to `package.json`. So a JSON template writes a value as `<%- JSON.stringify(value) %>`, never inside quotes — `<%-` alone would leave a `"` or `\` to break the JSON. A plain-text file such as `.env` or `LICENSE` takes `<%-`. `src/templates.test.ts` fails any JSON template that interpolates inside a string literal.
+
+Markdown is not HTML here either. `<%=` wrote a description's apostrophe into the README as `&#39;`, which shows as itself inside a code span and fails the project's own `plugin-readme-description` rule. A Markdown, YAML or `LICENSE` template therefore uses `<%-` only, and a test fails a `<%=` in one. A free-text answer goes into Markdown through `toMarkdownText` (`_pluginDescriptionMarkdown`, `_authorNameMarkdown`), which writes `\<` where a `<` would open a tag, and into a YAML list through `toYamlFlowScalar` (`_defaultBranchYaml`). The one piece of HTML, the funding link, is escaped where it is built (`escapeHtml` in `funding-platform-option.ts`).
 
 ### Three-tier answer-space verification
 

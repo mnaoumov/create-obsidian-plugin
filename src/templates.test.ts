@@ -13,7 +13,10 @@ import {
   writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import {
+  basename,
+  join
+} from 'node:path';
 import process from 'node:process';
 import { runInNewContext } from 'node:vm';
 import {
@@ -1724,6 +1727,48 @@ describe('copyTemplates', () => {
     copyTemplates(makeAnswers({ pluginDescription }), targetDir, '1.0.0', null);
     const manifest = JSON.parse(readFileSync(join(targetDir, 'manifest.json'), 'utf-8')) as Record<string, unknown>;
     expect(manifest['description']).toBe(pluginDescription);
+  });
+
+  // An entity here also fails the project's own `plugin-readme-description`, which compares the README line with the manifest.
+  // A `<` that would open a tag is the one character Markdown needs escaped, and never inside a code span.
+  it('writes a free-text description and author name into Markdown as text, on every preset that has the file', () => {
+    const pluginDescription = 'Shows a note\'s "tags" & <kbd> keys, 2 < 3 and `<br>`.';
+    const markdown = 'Shows a note\'s "tags" & \\<kbd> keys, 2 < 3 and `<br>`.';
+    for (const { settingValue } of PRESET_OPTIONS) {
+      const presetDir = join(targetDir, settingValue);
+      copyTemplates(makeAnswers({ authorName: 'Pat O\'Brien', pluginDescription, preset: settingValue }), presetDir, '1.0.0', null);
+      const readme = readFileSync(join(presetDir, 'README.md'), 'utf-8');
+      expect(readme.split('\n'), settingValue).toContain(markdown);
+      expect(readme, settingValue).toContain('© [Pat O\'Brien](');
+      expect(readFileSync(join(presetDir, 'LICENSE'), 'utf-8'), settingValue).toContain(' Pat O\'Brien\n');
+      const startNotePath = join(presetDir, 'demo-vault', '00 Start.md');
+      expect(existsSync(startNotePath), settingValue).toBe(settingValue !== 'standalone');
+      if (existsSync(startNotePath)) {
+        expect(readFileSync(startNotePath, 'utf-8').split('\n'), settingValue).toContain(markdown);
+      }
+    }
+  });
+
+  it('writes the default branch into the CI workflow as valid YAML, quoted only when it has to be', () => {
+    for (const preset of ['standalone', 'all-in-one']) {
+      for (const defaultBranch of ['release/1.x', 'it\'s,"a"&b#c', '1.0']) {
+        copyTemplates(makeAnswers({ defaultBranch, gitHubActions: 'ci-and-release', preset }), targetDir, '1.0.0', null);
+        const workflowText = readFileSync(join(targetDir, '.github', 'workflows', 'ci.yml'), 'utf-8');
+        const workflow = parseYaml(workflowText) as unknown;
+        expect(workflow).toHaveProperty('on.push.branches', [defaultBranch]);
+        expect(workflow).toHaveProperty('on.pull_request.branches', [defaultBranch]);
+        expect(workflowText.includes('branches: [release/1.x]')).toBe(defaultBranch === 'release/1.x');
+      }
+    }
+  });
+
+  // The tests above cover the answers known today; this covers the next interpolation somebody adds.
+  it('HTML-escapes nothing in a Markdown, YAML or LICENSE template', () => {
+    const templatesDir = join(getScriptDir(), '..', 'templates', 'default');
+    const paths = readdirSync(templatesDir, { recursive: true }).map(String)
+      .filter((path) => /(?:\.md|\.ya?ml|^LICENSE)(?:[_@].*)?\.ejs$/.test(basename(path)));
+    expect(paths).not.toEqual([]);
+    expect(paths.filter((path) => readFileSync(join(templatesDir, path), 'utf-8').includes('<%='))).toEqual([]);
   });
 
   // A plugin is never published to npm, and the toolkit's `plugin-package-json-description` rule refuses the copy.

@@ -376,11 +376,13 @@ export function copyTemplates(
     ...answers,
     ...getFundingTemplateContext(answers),
     _allowScripts: builder.allowScripts,
+    _authorNameMarkdown: toMarkdownText(answers.authorName),
     _badges: builder.badges,
     _buildOptionsArgument: hasBuildOptions ? 'buildOptions' : '',
     _buildOptionsImport: hasBuildOptions ? '\nimport { buildOptions } from \'./build-options.ts\';\n' : '',
     _buildOptionsLiteral: toObjectLiteral(builder.buildOptions),
     _cspellIdentityWords: getCspellIdentityWords(answers),
+    _defaultBranchYaml: toYamlFlowScalar(answers.defaultBranch),
     _depcheckIgnores: builder.depcheckIgnores,
     _dependencies: emittedDependencies,
     _dependencyCheckExceptionsJson: buildDependencyCheckExceptionsJson(dependencies, new Date()),
@@ -393,6 +395,7 @@ export function copyTemplates(
     _overrides: Object.entries(buildOverrides(dependencies)).map(([packageName, spec]) => ({ packageName, spec })),
     _ownLinkPatterns: getOwnLinkPatterns(answers),
     _pinnedVersionsJson: buildPinnedVersionsJson(dependencies),
+    _pluginDescriptionMarkdown: toMarkdownText(answers.pluginDescription),
     _pnpmOverrides: Object.entries(buildPnpmOverrides(dependencies)).map(([packageName, spec]) => ({ packageName, spec })),
     // The repository the README badges link, in `npm`'s form. `obsidian-dev-toolkit`'s `plugin-readme-shape` reads the
     // `<owner>/<repo>` slug from it, so `lint:md` cannot check the README without it.
@@ -882,6 +885,15 @@ function toJestCoveragePathIgnorePatterns(excludes: readonly CoverageExclude[]):
   return `  // Replaces jest's default, which is why \`/node_modules/\` is listed.\n  coveragePathIgnorePatterns: [\n${entries.join(',\n')}\n  ],\n`;
 }
 
+/**
+ * A free-text answer as Markdown prose: verbatim, except that a `<` which would open an HTML tag outside a code span
+ * becomes `\<`. A bare `<kbd>` disappears from the page and fails `MD033`. An entity would show as itself inside a code
+ * span, and `plugin-readme-description` reads `\<` as the manifest's `<` but not `&lt;`.
+ */
+function toMarkdownText(value: string): string {
+  return value.replaceAll(/(?<fence>`+).+?\k<fence>|<(?=[a-z/!?])/gi, (match) => match === '<' ? '\\<' : match);
+}
+
 function toObjectLiteral(options: readonly BuildOption[]): string {
   return options.length === 0 ? '{}' : `{\n${options.map((option) => `  ${option.key}: ${option.value}`).join(',\n')}\n}`;
 }
@@ -904,4 +916,9 @@ function toVitestCoverageExcludePush(excludes: readonly CoverageExclude[]): stri
   }
   const entries = excludes.map((exclude) => `      // ${exclude.reason}\n      '${exclude.glob}'`);
   return `    context.coverageExclude.push(\n${entries.join(',\n')}\n    );\n`;
+}
+
+/** A string as an item of a YAML flow list: plain where YAML reads it back as that string, otherwise single-quoted. */
+function toYamlFlowScalar(value: string): string {
+  return /^[a-z][\w./-]*$/i.test(value) ? value : `'${value.replaceAll('\'', '\'\'')}'`;
 }
