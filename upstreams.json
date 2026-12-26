@@ -27,7 +27,7 @@
     {
       "name": "obsidian",
       "npm": "obsidian",
-      "version": "1.14.4",
+      "version": "1.16.0",
       "handler": "npm run sync:obsidian",
       "verify": "npm run lint && npm test && npm run gate:case -- preset=docs-showcase"
     }
