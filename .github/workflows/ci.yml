@@ -1,7 +1,8 @@
 name: CI
 
-# The repository's own static checks, on every push and pull request: `check:dependencies`, `lint`, `format:check` and
-# `spellcheck`. None of them ran on a push before this workflow, which is how a dprint finding and an unknown word
+# The repository's own static checks and the documentation site build, on every push and pull request:
+# `check:dependencies`, `lint`, `format:check`, `spellcheck` and `docs:build`.
+# None of the checks ran on a push before this workflow, which is how a dprint finding and an unknown word
 # reached `main` unnoticed. The dependency check fails on any `npm audit` advisory and any `npm warn` from an install.
 # The test suite and the verification tiers are not run here: they are long, and `prepublishOnly` runs the release
 # blockers in `publish-npm.yml`.
@@ -56,3 +57,10 @@ jobs:
 
       - name: Spellcheck
         run: npm run spellcheck
+
+      # The Pages workflow runs only after a release, too late to notice a dead docs link or a source the API reference
+      # cannot read. The token lets the build read the repository's homepage and report one that is not the site's URL.
+      - name: Build documentation site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: npm run docs:build
