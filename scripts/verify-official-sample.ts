@@ -43,19 +43,21 @@ interface EslintMessage {
 
 await main();
 
-/** Installs and builds the project, then returns its lint findings, each as one comparable line. */
-async function buildAndLint(projectDir: string): Promise<string[]> {
-  await run(['npm', 'ci', '--no-audit', '--no-fund'], projectDir);
-  await run(['npm', 'run', 'build'], projectDir);
+/**
+ * Installs and builds the project, then returns its lint findings, each as one comparable line.
+ */
+async function buildAndLint(projectDirectory: string): Promise<string[]> {
+  await run(['npm', 'ci', '--no-audit', '--no-fund'], projectDirectory);
+  await run(['npm', 'run', 'build'], projectDirectory);
 
-  const reportPath = join(projectDir, 'eslint-report.json');
+  const reportPath = join(projectDirectory, 'eslint-report.json');
   // The exit code is not the verdict here: upstream's own lint fails, and the findings are what is compared.
-  process.stdout.write(`\n> npx eslint . --format json  (in ${projectDir})\n`);
-  await exec(['npx', 'eslint', '.', '--format', 'json', '--output-file', reportPath], { cwd: projectDir, shouldIgnoreExitCode: true });
+  process.stdout.write(`\n> npx eslint . --format json  (in ${projectDirectory})\n`);
+  await exec(['npx', 'eslint', '.', '--format', 'json', '--output-file', reportPath], { cwd: projectDirectory, shouldIgnoreExitCode: true });
   const report = JSON.parse(readFileSync(reportPath, 'utf-8')) as EslintFileResult[];
   rmSync(reportPath);
 
-  return report.flatMap((file) => file.messages.map((message) => `${relative(projectDir, file.filePath).replaceAll('\\', '/')}:${String(message.line)}:${String(message.column)} ${message.ruleId ?? '(no rule)'} ${message.message}`)).sort();
+  return report.flatMap((file) => file.messages.map((message) => `${relative(projectDirectory, file.filePath).replaceAll('\\', '/')}:${String(message.line)}:${String(message.column)} ${message.ruleId ?? '(no rule)'} ${message.message}`)).sort();
 }
 
 async function fetchLatest(): Promise<UpstreamSnapshot> {
@@ -76,32 +78,32 @@ async function fetchLatest(): Promise<UpstreamSnapshot> {
  * two. `prepublishOnly` runs it.
  */
 async function main(): Promise<void> {
-  const keep = process.argv.includes('--keep');
+  const shouldKeep = process.argv.includes('--keep');
   const root = mkdtempSync(join(tmpdir(), 'cop-official-sample-'));
-  let failed = true;
+  let hasFailed = true;
 
   try {
     const snapshot = process.argv.includes('--latest') ? await fetchLatest() : loadOfficialSampleSnapshot();
     process.stdout.write(`Checking obsidianmd/obsidian-sample-plugin at ${snapshot.commit}\n`);
 
-    const upstreamDir = join(root, 'upstream');
+    const upstreamDirectory = join(root, 'upstream');
     for (const [path, content] of snapshot.files) {
-      const fullPath = join(upstreamDir, path);
+      const fullPath = join(upstreamDirectory, path);
       mkdirSync(dirname(fullPath), { recursive: true });
       writeFileSync(fullPath, content);
     }
 
-    const generatedDir = join(root, 'obsidian-my-tool');
+    const generatedDirectory = join(root, 'obsidian-my-tool');
     copyOfficialSample(
       getDefaultAnswers({ authorGitHubName: 'testuser', authorName: 'Test User', pluginDescription: 'A generated plugin.', pluginId: 'my-tool', pluginName: 'My Tool', preset: OFFICIAL_SAMPLE_PRESET }),
-      generatedDir,
+      generatedDirectory,
       '0.0.0',
       null,
       snapshot
     );
 
-    const upstreamLint = await buildAndLint(upstreamDir);
-    const generatedLint = await buildAndLint(generatedDir);
+    const upstreamLint = await buildAndLint(upstreamDirectory);
+    const generatedLint = await buildAndLint(generatedDirectory);
 
     const added = generatedLint.filter((finding) => !upstreamLint.includes(finding));
     const missing = upstreamLint.filter((finding) => !generatedLint.includes(finding));
@@ -113,19 +115,19 @@ async function main(): Promise<void> {
       ].join('\n'));
     }
 
-    failed = false;
+    hasFailed = false;
     process.stdout.write(`\nThe generated project installs and builds, and lints exactly as upstream does (${String(upstreamLint.length)} finding(s), the sample code upstream asks you to replace).\n`);
   } catch (error: unknown) {
     process.stderr.write(`\n${error instanceof Error ? error.message : String(error)}\n`);
   } finally {
-    if (failed || keep) {
+    if (hasFailed || shouldKeep) {
       process.stdout.write(`\nKept at ${root}\n`);
     } else {
       rmSync(root, { force: true, recursive: true });
     }
   }
 
-  process.exitCode = failed ? 1 : 0;
+  process.exitCode = hasFailed ? 1 : 0;
 }
 
 async function run(command: readonly string[], cwd: string): Promise<void> {

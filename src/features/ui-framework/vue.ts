@@ -57,9 +57,7 @@ export class Vue extends FeatureOption {
         .addPackage('@rollup/plugin-babel')
         .addDepcheckIgnore('@babel/preset-typescript', 'named as a string in `scripts/rollup.config.ts`, never imported.')
         .addPartial('rollup-babel');
-    }
-
-    if (answers.bundler === 'parcel') {
+    } else if (answers.bundler === 'parcel') {
       builder.addDepcheckIgnore('@parcel/transformer-vue', 'resolved by name by `@parcel/config-default` for `.vue`; nothing imports it.');
     }
   }

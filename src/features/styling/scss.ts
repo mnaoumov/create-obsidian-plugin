@@ -64,16 +64,18 @@ export class Scss extends FeatureOption {
         .addPackage('sass-embedded')
         .addDepcheckIgnore('sass-embedded', 'the Sass compiler `esbuild-sass-plugin` peers on; nothing imports it directly.');
     }
-    if (answers.bundler === 'webpack') {
-      builder
-        .addPackage('css-loader')
-        .addDepcheckIgnore('css-loader', 'named as a loader string in `scripts/webpack.config.ts`.')
-        .addPackage('mini-css-extract-plugin')
-        .addPackage('sass')
-        .addDepcheckIgnore('sass', 'the Sass compiler `sass-loader` resolves by name; nothing imports it directly.');
-      if (!isFrameworkPreset(answers.preset)) {
-        builder.addPartial('webpack-css-extract');
-      }
+    if (answers.bundler !== 'webpack') {
+      return;
+    }
+
+    builder
+      .addPackage('css-loader')
+      .addDepcheckIgnore('css-loader', 'named as a loader string in `scripts/webpack.config.ts`.')
+      .addPackage('mini-css-extract-plugin')
+      .addPackage('sass')
+      .addDepcheckIgnore('sass', 'the Sass compiler `sass-loader` resolves by name; nothing imports it directly.');
+    if (!isFrameworkPreset(answers.preset)) {
+      builder.addPartial('webpack-css-extract');
     }
   }
 }

@@ -6,6 +6,7 @@ export const vitestConfig = defineConfig({
   test: {
     include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
     server: {
+      // eslint-disable-next-line unicorn/name-replacements -- `deps` is Vitest's own option name.
       deps: {
         inline: ['@obsidian-typings']
       }

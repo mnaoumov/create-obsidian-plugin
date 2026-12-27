@@ -31,8 +31,7 @@ export class CssModules extends FeatureOption {
       builder
         .addPackage('rollup-plugin-postcss')
         .addPartial('rollup-postcss');
-    }
-    if (answers.bundler === 'webpack') {
+    } else if (answers.bundler === 'webpack') {
       builder
         .addPackage('css-loader')
         .addDepcheckIgnore('css-loader', 'named as a loader string in `scripts/webpack.config.ts`.')

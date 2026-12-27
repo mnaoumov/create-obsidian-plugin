@@ -27,18 +27,28 @@ import { TEST_RUNNER_OPTIONS } from '../features/test-runner/index.ts';
 import { UI_FRAMEWORK_OPTIONS } from '../features/ui-framework/index.ts';
 import { WASM_SUPPORT_OPTIONS } from '../features/wasm-support/index.ts';
 
-/** One question of the generator's answer space: the answer it fills in, and every value it accepts. */
+/**
+ * One question of the generator's answer space: the answer it fills in, and every value it accepts.
+ */
 export interface AnswerDimension {
-  /** The {@link Answers} key this question writes. */
+  /**
+   * The {@link Answers} key this question writes.
+   */
   readonly answerKey: StringAnswerKey;
-  /** Every `settingValue` the question accepts, in the order the option array declares them. */
+  /**
+   * Every `settingValue` the question accepts, in the order the option array declares them.
+   */
   readonly values: readonly string[];
 }
 
-/** A funding URL that is present, for the dimension that branches on whether one was given at all. */
+/**
+ * A funding URL that is present, for the dimension that branches on whether one was given at all.
+ */
 const SAMPLE_FUNDING_URL = 'https://example.com/support-testuser';
 
-/** A vault config folder that is present, for the dimension that branches on whether one was given. */
+/**
+ * A vault config folder that is present, for the dimension that branches on whether one was given.
+ */
 const SAMPLE_OBSIDIAN_CONFIG_FOLDER = 'demo-vault/.obsidian';
 
 /**
@@ -87,10 +97,14 @@ export const ANSWER_SPACE: readonly AnswerDimension[] = [
   toDimension('wasmSupport', WASM_SUPPORT_OPTIONS)
 ];
 
-/** How many distinct answer combinations {@link ANSWER_SPACE} describes. */
+/**
+ * How many distinct answer combinations {@link ANSWER_SPACE} describes.
+ */
 export const ANSWER_SPACE_SIZE = ANSWER_SPACE.reduce((size, dimension) => size * dimension.values.length, 1);
 
-/** Value counts per dimension, in {@link ANSWER_SPACE} order -- the input a covering array needs. */
+/**
+ * Value counts per dimension, in {@link ANSWER_SPACE} order -- the input a covering array needs.
+ */
 export const ANSWER_SPACE_DIMENSION_SIZES: readonly number[] = ANSWER_SPACE.map((dimension) => dimension.values.length);
 
 const VERIFICATION_CURRENT_YEAR = 2026;
@@ -124,7 +138,7 @@ const FIXED_ANSWERS = {
  * failing case can be reported as a single number that reproduces it exactly.
  */
 export function answersAtOrdinal(ordinal: number, overrides: Partial<Answers> = {}): Answers {
-  if (!Number.isInteger(ordinal) || ordinal < 0 || ordinal >= ANSWER_SPACE_SIZE) {
+  if (!Number.isSafeInteger(ordinal) || ordinal < 0 || ordinal >= ANSWER_SPACE_SIZE) {
     throw new RangeError(`Ordinal ${String(ordinal)} is outside the answer space of ${String(ANSWER_SPACE_SIZE)} combinations.`);
   }
 
@@ -138,7 +152,9 @@ export function answersAtOrdinal(ordinal: number, overrides: Partial<Answers> = 
   return answersFromValueIndices(valueIndices, overrides);
 }
 
-/** Builds the answers named by one value index per {@link ANSWER_SPACE} dimension, in dimension order. */
+/**
+ * Builds the answers named by one value index per {@link ANSWER_SPACE} dimension, in dimension order.
+ */
 export function answersFromValueIndices(valueIndices: readonly number[], overrides: Partial<Answers> = {}): Answers {
   if (valueIndices.length !== ANSWER_SPACE.length) {
     throw new RangeError(`Expected ${String(ANSWER_SPACE.length)} value indices, got ${String(valueIndices.length)}.`);
@@ -156,12 +172,16 @@ export function answersFromValueIndices(valueIndices: readonly number[], overrid
   return makeAnswers({ ...chosen, ...overrides });
 }
 
-/** Names the answer combination in the compact `question=value` form a failure report can be read from. */
+/**
+ * Names the answer combination in the compact `question=value` form a failure report can be read from.
+ */
 export function describeCase(answers: Answers): string {
   return ANSWER_SPACE.map((dimension) => `${dimension.answerKey}=${answers[dimension.answerKey]}`).join(' ');
 }
 
-/** Finds the dimension answering the given key, for the checks that need one question's value list. */
+/**
+ * Finds the dimension answering the given key, for the checks that need one question's value list.
+ */
 export function findDimension(answerKey: StringAnswerKey): AnswerDimension {
   const dimension = ANSWER_SPACE.find((candidate) => candidate.answerKey === answerKey);
   if (!dimension) {
@@ -170,7 +190,9 @@ export function findDimension(answerKey: StringAnswerKey): AnswerDimension {
   return dimension;
 }
 
-/** Builds a complete {@link Answers} from the fixed non-question answers plus the given choices. */
+/**
+ * Builds a complete {@link Answers} from the fixed non-question answers plus the given choices.
+ */
 export function makeAnswers(overrides: Partial<Answers> = {}): Answers {
   const defaults: Partial<Record<StringAnswerKey, string>> = {};
   for (const dimension of ANSWER_SPACE) {

@@ -335,7 +335,7 @@ describe('buildOverrides', () => {
     const resolutions = buildResolutions(dependencies);
     expect(resolutions['@codemirror/state']).toBe(PINNED_VERSIONS['@codemirror/state']?.version);
     expect(resolutions['deepmerge-ts']).toBe('^8.0.2');
-    expect(Object.keys(resolutions)).toEqual(Object.keys(buildOverrides(dependencies)).filter((packageName) => !(packageName in PEER_OVERRIDES)));
+    expect(Object.keys(resolutions)).toEqual(Object.keys(buildOverrides(dependencies)).filter((packageName) => !Object.hasOwn(PEER_OVERRIDES, packageName)));
   });
 
   it('resolves npm\'s $-shorthand, which means nothing to yarn', () => {

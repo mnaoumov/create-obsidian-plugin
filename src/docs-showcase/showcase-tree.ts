@@ -10,49 +10,75 @@ import {
   wrapSnippet
 } from './wrap-snippet.ts';
 
-/** One snippet as the showcase builds it: the report's record, plus the code and module the sync works with. */
+/**
+ * One snippet as the showcase builds it: the report's record, plus the code and module the sync works with.
+ */
 export interface ShowcaseEntry extends ShowcaseReportEntry {
-  /** The block's code. Not written to the report. */
+  /**
+   * The block's code. Not written to the report.
+   */
   readonly code: string;
-  /** The wrapped module, before the type check decides whether it ships. Not written to the report. */
+  /**
+   * The wrapped module, before the type check decides whether it ships. Not written to the report.
+   */
   readonly module: string;
 }
 
-/** One snippet as `snippets.json` records it: where it came from, what it is, and whether it made it in. */
+/**
+ * One snippet as `snippets.json` records it: where it came from, what it is, and whether it made it in.
+ */
 export interface ShowcaseReportEntry {
-  /** The TypeScript diagnostics that kept it out, as `line:column code: message`, against its module. */
+  /**
+   * The TypeScript diagnostics that kept it out, as `line:column code: message`, against its module.
+   */
   // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- The sync updates the report after type-checking each snippet.
   diagnostics: string[];
-  /** The module's path below `src/docs/`, or empty when it has none. */
+  /**
+   * The module's path below `src/docs/`, or empty when it has none.
+   */
   readonly file: string;
   readonly headings: readonly string[];
-  /** Unique within the showcase: the page's slug and the block's position on the page. */
+  /**
+   * Unique within the showcase: the page's slug and the block's position on the page.
+   */
   readonly id: string;
   readonly kind: SnippetKind;
   readonly lang: string;
   readonly line: number;
-  /** The command name. */
+  /**
+   * The command name.
+   */
   readonly name: string;
   readonly page: string;
-  /** Why it is not runnable or why it failed. Empty when it is runnable. */
+  /**
+   * Why it is not runnable or why it failed. Empty when it is runnable.
+   */
   // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- The sync updates the report after type-checking each snippet.
   reason: string;
   // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- The sync updates the report after type-checking each snippet.
   status: SnippetStatus;
 }
 
-/** The upstream commit the snippets were read at, and its license notice, which every module's header repeats. */
+/**
+ * The upstream commit the snippets were read at, and its license notice, which every module's header repeats.
+ */
 export interface ShowcaseSource {
   readonly commit: string;
-  /** The license notice `describeUpstreamLicense` reads from upstream's `LICENSE`, or empty when it has none. */
+  /**
+   * The license notice `describeUpstreamLicense` reads from upstream's `LICENSE`, or empty when it has none.
+   */
   readonly license: string;
   readonly repo: string;
 }
 
-/** Where a snippet ended up. */
+/**
+ * Where a snippet ended up.
+ */
 export type SnippetStatus = 'not-runnable' | 'runnable' | 'type-error';
 
-/** A snippet with the module path and id it is given. */
+/**
+ * A snippet with the module path and id it is given.
+ */
 interface PlacedSnippet {
   readonly file: string;
   readonly id: string;
@@ -61,9 +87,13 @@ interface PlacedSnippet {
 
 const DOCS_SITE = 'https://docs.obsidian.md';
 const SHORT_COMMIT_LENGTH = 7;
-/** How many leading path segments of a page name its docs section: `Plugins/Editor`. */
+/**
+ * How many leading path segments of a page name its docs section: `Plugins/Editor`.
+ */
 const SECTION_DEPTH = 2;
-/** The suffix the second command with a given name gets: `Vault > Read files (2)`. */
+/**
+ * The suffix the second command with a given name gets: `Vault > Read files (2)`.
+ */
 const FIRST_DUPLICATE_SUFFIX = 2;
 const MAX_SLUG_LENGTH = 40;
 const POSITION_DIGITS = 2;
@@ -197,7 +227,7 @@ export function buildShowcaseEntries(snippets: readonly DocsSnippet[], knownModu
       kind: wrapped.kind,
       lang: snippet.lang,
       line: snippet.line,
-      module: isRunnable ? `${moduleHeader(snippet, name, source)}${wrapped.module.replaceAll(`'${HOST_SPECIFIER}'`, `'${relativeSpecifier(file, 'host.ts')}'`)}` : '',
+      module: isRunnable ? `${moduleHeader(snippet, name, source)}${wrapped.module.replaceAll(`'${HOST_SPECIFIER}'`, () => `'${relativeSpecifier(file, 'host.ts')}'`)}` : '',
       name,
       page: snippet.page,
       reason: wrapped.reason,
@@ -216,7 +246,7 @@ export function buildShowcaseEntries(snippets: readonly DocsSnippet[], knownModu
 export function docsUrl(page: string, headings: readonly string[]): string {
   const heading = headings.at(-1);
   const anchor = heading === undefined ? '' : `#${encodeDocsSegment(heading)}`;
-  return `${DOCS_SITE}/${page.split('/').map(encodeDocsSegment).join('/')}${anchor}`;
+  return `${DOCS_SITE}/${page.split('/').map((segment) => encodeDocsSegment(segment)).join('/')}${anchor}`;
 }
 
 /**
@@ -227,14 +257,16 @@ export function docsUrl(page: string, headings: readonly string[]): string {
  * @returns The URL.
  */
 export function upstreamUrl(entry: Pick<ShowcaseEntry, 'line' | 'page'>, source: ShowcaseSource): string {
-  const path = `en/${entry.page}.md`.split('/').map(encodeURIComponent).join('/');
+  const path = `en/${entry.page}.md`.split('/').map((segment) => encodeURIComponent(segment)).join('/');
   return `https://github.com/${source.repo}/blob/${source.commit}/${path}?plain=1#L${String(entry.line)}`;
 }
 
-/** The command name: the page title and the headings above the block, as plain text. */
+/**
+ * The command name: the page title and the headings above the block, as plain text.
+ */
 function commandName(snippet: DocsSnippet): string {
   const pageTitle = snippet.page.split('/').at(-1) ?? snippet.page;
-  const headings = snippet.headings.map(toPlainText).filter((heading) => heading !== pageTitle);
+  const headings = snippet.headings.map((heading) => toPlainText(heading)).filter((heading) => heading !== pageTitle);
   return [pageTitle, ...headings].join(' > ');
 }
 
@@ -269,16 +301,18 @@ function moduleHeader(snippet: DocsSnippet, name: string, source: ShowcaseSource
   return `${lines.join('\n')}\n`;
 }
 
-/** Gives each snippet its id and module path: the page's folder, and the block's position on the page. */
+/**
+ * Gives each snippet its id and module path: the page's folder, and the block's position on the page.
+ */
 function placeSnippets(snippets: readonly DocsSnippet[]): PlacedSnippet[] {
   const positions = new Map<string, number>();
   return snippets.map((snippet) => {
     const position = String((positions.get(snippet.page) ?? 0) + 1).padStart(POSITION_DIGITS, '0');
     positions.set(snippet.page, Number(position));
-    const pageDir = snippet.page.split('/').map((segment) => slugify(segment, Infinity)).join('/');
+    const pageDirectory = snippet.page.split('/').map((segment) => slugify(segment, Infinity)).join('/');
     const heading = slugify(snippet.headings.at(-1) ?? '', MAX_SLUG_LENGTH) || 'intro';
     return {
-      file: `${pageDir}/${position}-${heading}.ts`,
+      file: `${pageDirectory}/${position}-${heading}.ts`,
       id: `${slugify(snippet.page.replaceAll('/', '-'), Infinity)}-${position}`,
       snippet
     };
@@ -304,7 +338,9 @@ function relativeSpecifier(fromFile: string, toFile: string): string {
   return up === 0 ? `./${rest}` : `${'../'.repeat(up)}${rest}`;
 }
 
-/** The docs section a page belongs to: its first two path segments, such as `Plugins/Editor`. */
+/**
+ * The docs section a page belongs to: its first two path segments, such as `Plugins/Editor`.
+ */
 function sectionOf(page: string): string {
   return page.split('/').slice(0, SECTION_DEPTH).join('/');
 }
@@ -314,7 +350,9 @@ function slugify(text: string, maxLength: number): string {
   return slug.length > maxLength ? slug.slice(0, maxLength).replace(/-+$/, '') : slug;
 }
 
-/** A heading as plain text: code spans and links unwrapped, so it reads as a command name and nests in a code span. */
+/**
+ * A heading as plain text: code spans and links unwrapped, so it reads as a command name and nests in a code span.
+ */
 function toPlainText(heading: string): string {
   return heading.replaceAll(/\[(?<Text>[^\]]*)\]\([^)]*\)/g, '$<Text>').replaceAll('`', '');
 }

@@ -16,7 +16,9 @@ import { join } from 'node:path';
  */
 const GROUP_FOLDER_PATTERN = /^\(.+\)$/;
 
-/** Drops every group folder from a template path, giving the path the engine composes it under. */
+/**
+ * Drops every group folder from a template path, giving the path the engine composes it under.
+ */
 export function getLogicalTemplatePath(physicalPath: string): string {
   return physicalPath.split('/').filter((segment) => !GROUP_FOLDER_PATTERN.test(segment)).join('/');
 }
@@ -27,7 +29,7 @@ export function getLogicalTemplatePath(physicalPath: string): string {
  * Two files with one logical path are refused rather than resolved by walk order: which of them a project
  * got would otherwise depend on `readdirSync`'s order, and the other would be dead with every tier green.
  */
-export function indexTemplateDir(root: string): ReadonlyMap<string, string> {
+export function indexTemplateDirectory(root: string): ReadonlyMap<string, string> {
   const index = new Map<string, string>();
   for (const physicalPath of walkFiles(root, '')) {
     const logicalPath = getLogicalTemplatePath(physicalPath);
@@ -40,15 +42,15 @@ export function indexTemplateDir(root: string): ReadonlyMap<string, string> {
   return index;
 }
 
-function walkFiles(root: string, relativeDir: string): string[] {
-  const absoluteDir = join(root, relativeDir);
-  if (!existsSync(absoluteDir)) {
+function walkFiles(root: string, relativeDirectory: string): string[] {
+  const absoluteDirectory = join(root, relativeDirectory);
+  if (!existsSync(absoluteDirectory)) {
     return [];
   }
 
   const found: string[] = [];
-  for (const entry of readdirSync(absoluteDir)) {
-    const relativePath = relativeDir === '' ? entry : `${relativeDir}/${entry}`;
+  for (const entry of readdirSync(absoluteDirectory)) {
+    const relativePath = relativeDirectory === '' ? entry : `${relativeDirectory}/${entry}`;
     if (statSync(join(root, relativePath)).isDirectory()) {
       found.push(...walkFiles(root, relativePath));
     } else {

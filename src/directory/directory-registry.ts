@@ -33,10 +33,7 @@ export const COMMUNITY_PLUGINS_JSON_URL = 'https://raw.githubusercontent.com/obs
 export async function fetchCommunityPluginIds(): Promise<null | ReadonlySet<string>> {
   try {
     const response = await fetch(COMMUNITY_PLUGINS_JSON_URL);
-    if (!response.ok) {
-      return null;
-    }
-    return parseCommunityPluginIds(await response.json());
+    return response.ok ? parseCommunityPluginIds(await response.json()) : null;
   } catch {
     return null;
   }
@@ -76,9 +73,5 @@ export function parseCommunityPluginIds(json: unknown): null | ReadonlySet<strin
  */
 // eslint-disable-next-line typescript-dev-toolkit/no-undefined-return-type -- Chained with `??` into a clack `validate` callback, whose contract is `undefined` for a valid value.
 export function validatePluginIdIsUnlisted(pluginId: string, listedIds: ReadonlySet<string>): string | undefined {
-  if (!listedIds.has(pluginId.toLowerCase())) {
-    return undefined;
-  }
-
-  return `"${pluginId}" is already the id of a plugin in the Community directory -- the directory requires every id to be unique, and an id can never be changed once the plugin is published`;
+  return listedIds.has(pluginId.toLowerCase()) ? `"${pluginId}" is already the id of a plugin in the Community directory -- the directory requires every id to be unique, and an id can never be changed once the plugin is published` : undefined;
 }

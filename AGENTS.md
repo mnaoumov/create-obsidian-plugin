@@ -176,7 +176,7 @@ the plugin is the user's; upstream's 0BSD text under it is kept. Everything else
 **It never reaches `buildTemplate`.** `PRESET_OPTIONS` stays the three template presets, which is what
 `FEATURE_REGISTRIES` and `ANSWER_SPACE` read, so none of the tiers sweeps it: there is nothing of ours to compose. The
 prompt offers `PRESET_PROMPT_OPTIONS`, and the CLI accepts the value through `VALUES_OUTSIDE_ANSWER_SPACE`
-(`src/answers/cli-args.ts`). Every tooling question is skipped, a tooling flag beside it is refused (the same reasoning as
+(`src/answers/cli-arguments.ts`). Every tooling question is skipped, a tooling flag beside it is refused (the same reasoning as
 demo's pinned keys), the exporter writes only `OFFICIAL_SAMPLE_ANSWER_KEYS`, and `--customTemplate` is refused because
 there are no templates to overlay. `formatter` and `packageManager` are pinned to `none` and `npm`, the two tooling
 answers `main.ts` reads after scaffolding.
@@ -353,19 +353,19 @@ provisioned Obsidian or emulator, so a fresh project would ship tests nothing ca
 
 ### Root configs are thin wrappers
 
-The generator's `ESLint` helper is `scripts/eslint-config.ts`. Keep helper names outside `ESLint`'s `eslint.config.*` discovery pattern: under `ESLint` 10 a nested helper with that name shadows the root config and silently excludes scripts from linting. `scripts/eslint-config.test.ts` checks discovery for every script and requires a deliberate script violation to be reported.
+The generator's `ESLint` helper is `scripts/eslint-config.ts`, a call to `@mnaoumov/typescript-dev-toolkit`'s `defineEslintConfigs`, never a copy of it: until 2026-12-27 it was a hand copy, and it had fallen 29 settings behind. It is the generic toolkit's config and not `obsidian-dev-toolkit`'s, because this package is a command-line program and its source never runs in Obsidian. The file holds only what differs here, each with its reason: the ignored `templates/`, a ban on `import()`, the predicate verbs a boolean name may start with, and the rules that are off because the source runs in Node. Its options replace the shared ones rather than merge, so an entry restates the shared part it keeps. Keep helper names outside `ESLint`'s `eslint.config.*` discovery pattern: under `ESLint` 10 a nested helper with that name shadows the root config and silently excludes scripts from linting. `scripts/eslint-config.test.ts` checks discovery for every script and requires a deliberate script violation to be reported.
 
 The generator checks unused local bindings and imports with `@typescript-eslint/no-unused-vars`;
-it intentionally does not check cross-module unused exports. `import-x/no-unused-modules` is omitted:
+it intentionally does not check cross-module unused exports. The shared config turns `import-x/no-unused-modules` off:
 [upstream #457](https://github.com/un-ts/eslint-plugin-import-x/pull/457) makes it a no-op on `ESLint` 10
 because `FileEnumerator` was removed, including in the current 4.17.1 release. The former bare
 `error` setting enabled neither `missingExports` nor `unusedExports`, so it provided no such check
 before `ESLint` 10 either. Do not add the warning-suppression option and mistake it for validation.
-The config suite verifies the unsupported rule stays absent and unused bindings still fail while used
+The config suite verifies the unsupported rule stays off and unused bindings still fail while used
 bindings pass. A future whole-program export check needs an explicit entry-point policy for the CLI,
 config files and scripts, rather than treating this binding check as an equivalent.
 
-The generator registers `typescript-dev-toolkit/no-keyword-identifiers` from the generic toolkit in that local config. Owned bindings use the `$`-prefixed spelling while import names and property keys keep their contracts. The docs showcase's upstream code blocks remain verbatim under the existing template exclusion; its hand-written host follows the rule in both `host/` and the synchronized `files/` copy.
+The shared config's `typescript-dev-toolkit/no-keyword-identifiers` applies here too. Owned bindings use the `$`-prefixed spelling while import names and property keys keep their contracts. The docs showcase's upstream code blocks remain verbatim under the existing template exclusion; its hand-written host follows the rule in both `host/` and the synchronized `files/` copy.
 
 All actual logic lives in `scripts/`. Root config files (`eslint.config.mts`, `commitlint.config.ts`, `vitest.config.ts`) are minimal re-exports from `scripts/`. Root `package.json` scripts all use `node scripts/*.ts`, here and in every generated project: Node 24.12 or newer strips the types itself, and `devEngines.runtime` makes `npm` refuse an older one. So whatever a script runs, the `src/` files it imports included, uses erasable syntax only: no `enum`, parameter property or value `namespace`. A root `.mjs` or `.cjs` loader imports or requires its `scripts/*.ts` directly.
 
@@ -672,11 +672,11 @@ if the pin were ever lifted. The tiers render demo with every bundler answer, an
 
 ### An answer can arrive from four places, and the most specific wins
 
-`src/answers/cli-args.ts` parses `--<answerKey>=<value>` and `--answersFile=<json>`; `src/answers/answers-export.ts` writes both forms back out. The order is built-in defaults, then the answers saved in an existing project, then the answers file, then individual flags.
+`src/answers/cli-arguments.ts` parses `--<answerKey>=<value>` and `--answersFile=<json>`; `src/answers/answers-export.ts` writes both forms back out. The order is built-in defaults, then the answers saved in an existing project, then the answers file, then individual flags.
 
 Three things about it are load-bearing.
 
-**The accepted values come from `ANSWER_SPACE`, not from a list in the CLI.** That is derived from the `*_OPTIONS` arrays, so an option added to a feature is settable the day it lands. The answerable KEYS are read off a real `Answers` object (`Object.keys(getDefaultAnswers())`) for the same reason — TypeScript forces that object to carry every key, so the derivation is total. `src/answers/cli-args.test.ts` asserts every key is either answerable or explicitly computed, which is the `platformSupport` defect class again: a question the user is asked whose answer is then discarded.
+**The accepted values come from `ANSWER_SPACE`, not from a list in the CLI.** That is derived from the `*_OPTIONS` arrays, so an option added to a feature is settable the day it lands. The answerable KEYS are read off a real `Answers` object (`Object.keys(getDefaultAnswers())`) for the same reason — TypeScript forces that object to carry every key, so the derivation is total. `src/answers/cli-arguments.test.ts` asserts every key is either answerable or explicitly computed, which is the `platformSupport` defect class again: a question the user is asked whose answer is then discarded.
 
 **Only the `skip` predicate needed composing.** `runPromptSteps` already writes `defaultValue(answers)` for a skipped step, and every step's `defaultValue` already reads the supplied answer before its own fallback — so a supplied answer lands by the path that was already there. This is why the 19 `skipUnlessCustomize` steps honour a flag even under `preset: demo`, where they are all skipped.
 
@@ -770,7 +770,7 @@ Deferred: an overlay published as an `npm` package (what would make one shareabl
 
 `src/directory/directory-constraints.ts` holds what the directory's automated review enforces on `id`, `name` and
 `description`. It is reached from two places and needs no third: the prompts pass each validator to clack,
-and `cli-args.ts`'s `FREE_TEXT_VALIDATORS` is the same table, so a flag, an answers file, `render:case` and
+and `cli-arguments.ts`'s `FREE_TEXT_VALIDATORS` is the same table, so a flag, an answers file, `render:case` and
 `gate:case` are all held to it.
 
 **Checking here is the only place the cost is zero.** The directory re-reads `manifest.json` at
@@ -1385,7 +1385,7 @@ Researched all major `create-*` packages. Only create-vue and create-nuxt-app us
 Interface and object type alias properties are readonly by default, enforced by `typescript-dev-toolkit`'s `readonly-interface-members` rule. A property reassigned by the implementation keeps an explained per-property exception; readonly properties do not make their arrays immutable.
 
 - TypeScript strict mode
-- `ESLint` with `@eslint/js` + `typescript-eslint`
+- `ESLint` with `@mnaoumov/typescript-dev-toolkit`'s shared config
 - Conventional commits (`commitlint`)
 - Tests with `vitest`, co-located next to the source they test — `foo.ts` → `foo.test.ts` (G10h); no `__tests__/` or `test/` directories
 

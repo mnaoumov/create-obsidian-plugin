@@ -18,7 +18,7 @@ import type { Answers } from './answers/answers.ts';
 
 import { formatAnswersJson } from './answers/answers-export.ts';
 import { CONFIG_FILE_NAME } from './answers/answers.ts';
-import { parseCliArgs } from './answers/cli-args.ts';
+import { parseCliArguments } from './answers/cli-arguments.ts';
 import { OFFICIAL_SAMPLE_PRESET } from './features/preset/official-sample.ts';
 import {
   applyOfficialSampleIdentity,
@@ -36,10 +36,10 @@ type JsonObject = Record<string, unknown>;
 
 const MANIFEST_IDENTITY_KEYS = ['author', 'authorUrl', 'description', 'fundingUrl', 'id', 'name'];
 
-const tempDir = mkdtempSync(join(tmpdir(), 'cop-official-sample-'));
+const temporaryDirectory = mkdtempSync(join(tmpdir(), 'cop-official-sample-'));
 
 afterAll(() => {
-  rmSync(tempDir, { force: true, recursive: true });
+  rmSync(temporaryDirectory, { force: true, recursive: true });
 });
 
 const snapshot = loadOfficialSampleSnapshot();
@@ -62,7 +62,9 @@ function readJson(files: ReadonlyMap<string, Buffer>, path: string): JsonObject 
   return JSON.parse(files.get(path)?.toString('utf-8') ?? '{}') as JsonObject;
 }
 
-/** Serializes the way upstream does, so a reversed file can be compared byte for byte. */
+/**
+ * Serializes the way upstream does, so a reversed file can be compared byte for byte.
+ */
 function toUpstreamJson(json: JsonObject): Buffer {
   return Buffer.from(`${JSON.stringify(json, null, '\t')}\n`, 'utf-8');
 }
@@ -123,12 +125,12 @@ describe('applyOfficialSampleIdentity', () => {
   });
 
   it('titles the README with the plugin name', () => {
-    expect(generated.get('README.md')?.toString('utf-8').split('\n')[0]).toBe('# My Tool');
+    expect(generated.get('README.md')?.toString('utf-8').split('\n', 1)[0]).toBe('# My Tool');
   });
 
   it('makes the LICENSE copyright line the author\'s, this year, and keeps upstream\'s 0BSD text', () => {
     const license = generated.get('LICENSE')?.toString('utf-8') ?? '';
-    const [firstLine] = license.split(/\r?\n/);
+    const [firstLine] = license.split(/\r?\n/, 1);
     expect(firstLine).toBe(`Copyright (C) ${String(answers.currentYear)} by Test User`);
     expect(getOfficialSampleCopyrightLine(answers)).toBe(firstLine);
     expect(license).not.toContain('Dynalist');
@@ -153,11 +155,11 @@ describe('applyOfficialSampleIdentity', () => {
     const packages = lock['packages'] as Record<string, JsonObject>;
     reversed.set('package-lock.json', toUpstreamJson({ ...lock, name: upstreamName, packages: { ...packages, '': { ...packages[''], name: upstreamName } } }));
 
-    const upstreamTitle = snapshot.files.get('README.md')?.toString('utf-8').split('\n')[0] ?? '';
-    reversed.set('README.md', Buffer.from(generated.get('README.md')?.toString('utf-8').replace(/^.*$/m, upstreamTitle) ?? '', 'utf-8'));
+    const upstreamTitle = snapshot.files.get('README.md')?.toString('utf-8').split('\n', 1)[0] ?? '';
+    reversed.set('README.md', Buffer.from(generated.get('README.md')?.toString('utf-8').replace(/^.*$/m, () => upstreamTitle) ?? '', 'utf-8'));
 
-    const upstreamCopyright = snapshot.files.get('LICENSE')?.toString('utf-8').split(/\r?\n/)[0] ?? '';
-    reversed.set('LICENSE', Buffer.from(generated.get('LICENSE')?.toString('utf-8').replace(getOfficialSampleCopyrightLine(answers), upstreamCopyright) ?? '', 'utf-8'));
+    const upstreamCopyright = snapshot.files.get('LICENSE')?.toString('utf-8').split(/\r?\n/, 1)[0] ?? '';
+    reversed.set('LICENSE', Buffer.from(generated.get('LICENSE')?.toString('utf-8').replace(getOfficialSampleCopyrightLine(answers), () => upstreamCopyright) ?? '', 'utf-8'));
 
     for (const [path, content] of snapshot.files) {
       expect(reversed.get(path)?.equals(content), path).toBe(true);
@@ -173,51 +175,51 @@ describe('applyOfficialSampleIdentity', () => {
 
 describe('copyOfficialSample', () => {
   it('writes the project, records each file\'s hash and the upstream commit', () => {
-    const targetDir = join(tempDir, 'create');
-    const config = copyOfficialSample(makeAnswers(), targetDir, '1.2.3', null, snapshot);
+    const targetDirectory = join(temporaryDirectory, 'create');
+    const config = copyOfficialSample(makeAnswers(), targetDirectory, '1.2.3', null, snapshot);
 
     expect(config.upstreamCommit).toBe(snapshot.commit);
     expect(Object.keys(config.fileHashes).sort()).toStrictEqual([...snapshot.files.keys()].sort());
-    expect(readFileSync(join(targetDir, '.gitignore')).equals(snapshot.files.get('.gitignore') ?? Buffer.alloc(0))).toBe(true);
-    expect(existsSync(join(targetDir, CONFIG_FILE_NAME))).toBe(true);
+    expect(readFileSync(join(targetDirectory, '.gitignore')).equals(snapshot.files.get('.gitignore') ?? Buffer.alloc(0))).toBe(true);
+    expect(existsSync(join(targetDirectory, CONFIG_FILE_NAME))).toBe(true);
   });
 
   it('skips a file the user edited when the project is updated', () => {
-    const targetDir = join(tempDir, 'update');
+    const targetDirectory = join(temporaryDirectory, 'update');
     const answers = makeAnswers();
-    const firstConfig = copyOfficialSample(answers, targetDir, '1.2.3', null, snapshot);
-    writeFileSync(join(targetDir, 'src', 'main.ts'), '// mine\n');
-    rmSync(join(targetDir, 'styles.css'));
+    const firstConfig = copyOfficialSample(answers, targetDirectory, '1.2.3', null, snapshot);
+    writeFileSync(join(targetDirectory, 'src', 'main.ts'), '// mine\n');
+    rmSync(join(targetDirectory, 'styles.css'));
 
-    const secondConfig = copyOfficialSample(answers, targetDir, '1.2.4', firstConfig, snapshot);
+    const secondConfig = copyOfficialSample(answers, targetDirectory, '1.2.4', firstConfig, snapshot);
 
-    expect(readFileSync(join(targetDir, 'src', 'main.ts'), 'utf-8')).toBe('// mine\n');
+    expect(readFileSync(join(targetDirectory, 'src', 'main.ts'), 'utf-8')).toBe('// mine\n');
     expect(secondConfig.fileHashes['src/main.ts']).toBe(firstConfig.fileHashes['src/main.ts']);
-    expect(existsSync(join(targetDir, 'styles.css'))).toBe(true);
+    expect(existsSync(join(targetDirectory, 'styles.css'))).toBe(true);
   });
 });
 
 describe('preset=official-sample on the command line', () => {
   it('is accepted as a preset, though it is outside the answer space', () => {
-    expect(parseCliArgs([`--preset=${OFFICIAL_SAMPLE_PRESET}`]).answers.preset).toBe(OFFICIAL_SAMPLE_PRESET);
+    expect(parseCliArguments([`--preset=${OFFICIAL_SAMPLE_PRESET}`]).answers.preset).toBe(OFFICIAL_SAMPLE_PRESET);
   });
 
   it('refuses a tooling answer beside it, naming the flag', () => {
-    expect(() => parseCliArgs([`--preset=${OFFICIAL_SAMPLE_PRESET}`, '--linter=biome'])).toThrow(/--linter/);
+    expect(() => parseCliArguments([`--preset=${OFFICIAL_SAMPLE_PRESET}`, '--linter=biome'])).toThrow(/--linter/);
   });
 
   it('takes an official-sample project\'s own config as an answers file, dropping the tooling answers it records', () => {
-    const path = join(tempDir, 'saved-config.json');
+    const path = join(temporaryDirectory, 'saved-config.json');
     writeFileSync(path, JSON.stringify({ answers: { ...makeAnswers(), currentYear: undefined }, fileHashes: {} }));
-    const { answers } = parseCliArgs([`--answersFile=${path}`]);
+    const { answers } = parseCliArguments([`--answersFile=${path}`]);
     expect(answers.preset).toBe(OFFICIAL_SAMPLE_PRESET);
     expect(answers.pluginId).toBe('my-tool');
     expect(answers.linter).toBeUndefined();
   });
 
   it('parses --latest', () => {
-    expect(parseCliArgs(['--latest']).latest).toBe(true);
-    expect(parseCliArgs([]).latest).toBe(false);
+    expect(parseCliArguments(['--latest']).latest).toBe(true);
+    expect(parseCliArguments([]).latest).toBe(false);
   });
 
   it('exports only the answers the preset reads, and the export parses back', () => {
@@ -225,8 +227,8 @@ describe('preset=official-sample on the command line', () => {
     expect(Object.keys(exported)).not.toContain('linter');
     expect(Object.keys(exported)).toContain('pluginId');
 
-    const path = join(tempDir, 'exported.json');
+    const path = join(temporaryDirectory, 'exported.json');
     writeFileSync(path, JSON.stringify(exported));
-    expect(parseCliArgs([`--answersFile=${path}`]).answers).toStrictEqual(exported);
+    expect(parseCliArguments([`--answersFile=${path}`]).answers).toStrictEqual(exported);
   });
 });

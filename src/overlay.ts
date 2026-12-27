@@ -16,7 +16,7 @@ import type {
 } from './verification/plan-checks.ts';
 
 import { PARTIAL_NAME_PATTERN } from './template-builder.ts';
-import { indexTemplateDir } from './template-index.ts';
+import { indexTemplateDirectory } from './template-index.ts';
 import { loadTemplateInventory } from './verification/plan-checks.ts';
 
 /**
@@ -26,33 +26,49 @@ import { loadTemplateInventory } from './verification/plan-checks.ts';
  * built-in's path overrides it; `overlay.json` declares what cannot be carried by a file's path alone.
  */
 export interface Overlay {
-  /** README badges, appended after the built-in ones on the same line. */
+  /**
+   * README badges, appended after the built-in ones on the same line.
+   */
   readonly badges: readonly string[];
-  /** Absolute path of the overlay directory. */
-  readonly dir: string;
-  /** Paths the overlay adds to every project, which no built-in template registers. */
+  /**
+   * Absolute path of the overlay directory.
+   */
+  readonly directory: string;
+  /**
+   * Paths the overlay adds to every project, which no built-in template registers.
+   */
   readonly files: readonly string[];
-  /** Packages added to `devDependencies`, their versions resolved like any built-in one. */
+  /**
+   * Packages added to `devDependencies`, their versions resolved like any built-in one.
+   */
   readonly packages: readonly string[];
-  /** Partial names the overlay contributes, rendered after every built-in partial at each seam. */
+  /**
+   * Partial names the overlay contributes, rendered after every built-in partial at each seam.
+   */
   readonly partials: readonly string[];
 }
 
 export const OVERLAY_MANIFEST_FILE_NAME = 'overlay.json';
 
-/** The one file besides the manifest an overlay may carry that is not a template: its own documentation. */
+/**
+ * The one file besides the manifest an overlay may carry that is not a template: its own documentation.
+ */
 const OVERLAY_README_FILE_NAME = 'README.md';
 
 const EJS_SUFFIX = '.ejs';
 
 const MANIFEST_KEYS = ['badges', 'files', 'packages', 'partials'] as const;
 
-/** The shape npm accepts for a package name, scoped or not. */
+/**
+ * The shape npm accepts for a package name, scoped or not.
+ */
 const PACKAGE_NAME_PATTERN = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
 
 type ManifestKey = typeof MANIFEST_KEYS[number];
 
-/** What `overlay.json` declares: everything in {@link Overlay} but where it was read from. */
+/**
+ * What `overlay.json` declares: everything in {@link Overlay} but where it was read from.
+ */
 type OverlayManifest = Pick<Overlay, ManifestKey>;
 
 /**
@@ -74,22 +90,22 @@ type OverlayManifest = Pick<Overlay, ManifestKey>;
  * A file the overlay carries but the chosen answers do not register (an override of `vite.config.ts` on an
  * esbuild project) is NOT an error: an override applies exactly when the built-in it replaces is emitted.
  */
-export function loadOverlay(dir: string, builtIn: TemplateInventory = loadTemplateInventory()): Overlay {
-  const absoluteDir = resolve(dir);
-  if (!existsSync(absoluteDir) || !statSync(absoluteDir).isDirectory()) {
-    throw new Error(`Custom template directory not found: ${absoluteDir}`);
+export function loadOverlay(directory: string, builtIn: TemplateInventory = loadTemplateInventory()): Overlay {
+  const absoluteDirectory = resolve(directory);
+  if (!existsSync(absoluteDirectory) || !statSync(absoluteDirectory).isDirectory()) {
+    throw new Error(`Custom template directory not found: ${absoluteDirectory}`);
   }
 
-  const manifestPath = join(absoluteDir, OVERLAY_MANIFEST_FILE_NAME);
+  const manifestPath = join(absoluteDirectory, OVERLAY_MANIFEST_FILE_NAME);
   if (!existsSync(manifestPath)) {
-    throw new Error(`Custom template directory has no ${OVERLAY_MANIFEST_FILE_NAME}: ${absoluteDir}`);
+    throw new Error(`Custom template directory has no ${OVERLAY_MANIFEST_FILE_NAME}: ${absoluteDirectory}`);
   }
 
   const manifest = readManifest(manifestPath);
-  const overlay: Overlay = { ...manifest, dir: absoluteDir };
-  const problems = findOverlayProblems(overlay, loadTemplateInventory(absoluteDir), builtIn);
+  const overlay: Overlay = { ...manifest, directory: absoluteDirectory };
+  const problems = findOverlayProblems(overlay, loadTemplateInventory(absoluteDirectory), builtIn);
   if (problems.length > 0) {
-    throw new Error(`Custom template ${absoluteDir} is not valid:\n${problems.map((problem) => `  - ${problem}`).join('\n')}`);
+    throw new Error(`Custom template ${absoluteDirectory} is not valid:\n${problems.map((problem) => `  - ${problem}`).join('\n')}`);
   }
 
   return overlay;
@@ -99,12 +115,14 @@ export function loadOverlay(dir: string, builtIn: TemplateInventory = loadTempla
  * Where `.create-obsidian-plugin.json` points at an overlay: relative to the project, so the record keeps
  * working in a clone that has the overlay beside it, and absolute only when no relative path exists.
  */
-export function toRecordedOverlayPath(overlayDir: string, projectDir: string): string {
-  const relativePath = relative(projectDir, overlayDir);
+export function toRecordedOverlayPath(overlayDirectory: string, projectDirectory: string): string {
+  const relativePath = relative(projectDirectory, overlayDirectory);
   return isAbsolute(relativePath) ? relativePath : relativePath.replaceAll('\\', '/');
 }
 
-/** What `overlay.json` declares that does not hold: bad names, and declarations nothing in the overlay backs. */
+/**
+ * What `overlay.json` declares that does not hold: bad names, and declarations nothing in the overlay backs.
+ */
 function findManifestProblems(overlay: Overlay, own: TemplateInventory, builtIn: TemplateInventory): string[] {
   const problems: string[] = [];
   const builtInPartialNames = new Set(builtIn.partials.map((partial) => partial.partialName));
@@ -116,7 +134,7 @@ function findManifestProblems(overlay: Overlay, own: TemplateInventory, builtIn:
       problems.push(`Partial "${name}" is not kebab-case, so its files would not be recognized as partials.`);
     } else if (builtInPartialNames.has(name)) {
       problems.push(`Partial "${name}" is already a built-in partial name. Partial names are one namespace, so declaring it would pull the built-in "${name}" files into every project. Choose another name.`);
-    } else if (!own.partials.some((partial) => partial.partialName === name)) {
+    } else if (own.partials.every((partial) => partial.partialName !== name)) {
       problems.push(`Partial "${name}" is declared, but no file in the overlay contributes it.`);
     }
   }
@@ -150,11 +168,13 @@ function findOverlayProblems(overlay: Overlay, own: TemplateInventory, builtIn: 
   return [
     ...findManifestProblems(overlay, own, builtIn),
     ...findTemplateProblems(overlay, own, builtIn),
-    ...listStrayFiles(overlay.dir, own).map((path) => `${path} is neither a template (${EJS_SUFFIX}), an asset, ${OVERLAY_MANIFEST_FILE_NAME} nor the overlay's own ${OVERLAY_README_FILE_NAME}, so it would be ignored.`)
+    ...listStrayFiles(overlay.directory, own).map((path) => `${path} is neither a template (${EJS_SUFFIX}), an asset, ${OVERLAY_MANIFEST_FILE_NAME} nor the overlay's own ${OVERLAY_README_FILE_NAME}, so it would be ignored.`)
   ];
 }
 
-/** Templates the overlay carries that nothing would ever render. */
+/**
+ * Templates the overlay carries that nothing would ever render.
+ */
 function findTemplateProblems(overlay: Overlay, own: TemplateInventory, builtIn: TemplateInventory): string[] {
   const problems: string[] = [];
   const builtInPartialPaths = new Set(builtIn.partials.map((partial) => partial.path));
@@ -197,7 +217,9 @@ function findTemplateProblems(overlay: Overlay, own: TemplateInventory, builtIn:
   return problems;
 }
 
-/** Every file path a template inventory can emit: its own templates, its assets and what its partials compose. */
+/**
+ * Every file path a template inventory can emit: its own templates, its assets and what its partials compose.
+ */
 function getEmittableFiles(inventory: TemplateInventory): Set<string> {
   return new Set([...inventory.directTemplates, ...inventory.assetTemplates, ...inventory.wholeFilePartialsByBase.keys()]);
 }
@@ -206,8 +228,10 @@ function hasRenderSite(renderSites: readonly RenderSite[], basePath: string, sec
   return renderSites.some((site) => site.section === section && site.basePath === basePath);
 }
 
-/** Everything in the overlay directory the inventory walk skipped, minus the two files that are expected. */
-function listStrayFiles(dir: string, own: TemplateInventory): string[] {
+/**
+ * Everything in the overlay directory the inventory walk skipped, minus the two files that are expected.
+ */
+function listStrayFiles(directory: string, own: TemplateInventory): string[] {
   const accounted = new Set<string>([
     ...[...own.directTemplates].map((path) => `${path}${EJS_SUFFIX}`),
     ...own.assetTemplates,
@@ -215,7 +239,7 @@ function listStrayFiles(dir: string, own: TemplateInventory): string[] {
     OVERLAY_MANIFEST_FILE_NAME,
     OVERLAY_README_FILE_NAME
   ]);
-  return [...indexTemplateDir(dir)].filter(([logicalPath]) => !accounted.has(logicalPath)).map(([, physicalPath]) => physicalPath);
+  return [...indexTemplateDirectory(directory)].filter(([logicalPath]) => !accounted.has(logicalPath)).map(([, physicalPath]) => physicalPath);
 }
 
 function readManifest(manifestPath: string): OverlayManifest {

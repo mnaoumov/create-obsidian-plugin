@@ -48,10 +48,10 @@ async function main(): Promise<void> {
   const isCheck = process.argv.includes('--check');
   const upstreamsPath = getUpstreamsPath();
   const upstream = readUpstream(upstreamsPath, OFFICIAL_SAMPLE_UPSTREAM_NAME);
-  const filesDir = join(getPackageRoot(), OFFICIAL_SAMPLE_FILES_DIR);
+  const filesDirectory = join(getPackageRoot(), OFFICIAL_SAMPLE_FILES_DIR);
 
   const snapshot = await fetchUpstreamSnapshot(upstream.repo, upstream.ref);
-  const vendored = readVendoredFiles(filesDir);
+  const vendored = readVendoredFiles(filesDirectory);
   const changed = [...snapshot.files].filter(([path, content]) => !vendored.get(path)?.equals(content)).map(([path]) => path);
   const removed = [...vendored.keys()].filter((path) => !snapshot.files.has(path));
   const isPinCurrent = upstream.commit === snapshot.commit;
@@ -76,12 +76,12 @@ async function main(): Promise<void> {
   }
 
   for (const path of changed) {
-    const fullPath = join(filesDir, `${path}${VENDORED_SUFFIX}`);
+    const fullPath = join(filesDirectory, `${path}${VENDORED_SUFFIX}`);
     mkdirSync(dirname(fullPath), { recursive: true });
     writeFileSync(fullPath, snapshot.files.get(path) ?? Buffer.alloc(0));
   }
   for (const path of removed) {
-    rmSync(join(filesDir, `${path}${VENDORED_SUFFIX}`));
+    rmSync(join(filesDirectory, `${path}${VENDORED_SUFFIX}`));
   }
 
   const upstreams = JSON.parse(readFileSync(upstreamsPath, 'utf-8')) as UpstreamsFile;

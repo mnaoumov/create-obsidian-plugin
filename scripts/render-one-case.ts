@@ -21,7 +21,7 @@ import {
 import {
   resolveAnswer,
   toAnswerKey
-} from '../src/answers/cli-args.ts';
+} from '../src/answers/cli-arguments.ts';
 import { copyTemplates } from '../src/templates.ts';
 import { listGeneratedFiles } from '../src/verification/plugin-drift-checks.ts';
 
@@ -112,7 +112,7 @@ function parseOptions(argv: readonly string[]): Options {
  * render the DEFAULT answer to it and print output that looks like an answer to a question nobody
  * asked. Both halves are checked, so the tool cannot show one case while naming another.
  *
- * The checks are the CLI's own (`src/answers/cli-args.ts`) rather than a second copy. This tool and `gate:case`
+ * The checks are the CLI's own (`src/answers/cli-arguments.ts`) rather than a second copy. This tool and `gate:case`
  * each carried one, and they had already diverged -- `gate-one-case.ts` validated the key and let any
  * value through. Sharing them also widens what both accept to the free-text answers, so a case can now
  * pin `pluginId` as well as the tooling questions.
@@ -123,7 +123,9 @@ function parseOverride(argument: string, overrides: Partial<Record<StringAnswerK
   overrides[key] = resolveAnswer(key, argument.slice(separatorIndex + 1));
 }
 
-/** Lists what the case emitted, for when the question is which files exist at all. */
+/**
+ * Lists what the case emitted, for when the question is which files exist at all.
+ */
 function showEmittedPaths(target: string): void {
   const paths = listGeneratedFiles(target);
   process.stdout.write(`\n${String(paths.length)} files emitted:\n`);

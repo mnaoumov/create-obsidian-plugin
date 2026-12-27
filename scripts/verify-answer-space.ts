@@ -46,16 +46,24 @@ const RATE_DECIMAL_PLACES = 4;
  */
 const ORDINAL_STRIDE = 1_000_003;
 
-/** How many combinations the sample visits unless told otherwise. Roughly a minute on a 12-core box. */
+/**
+ * How many combinations the sample visits unless told otherwise. Roughly a minute on a 12-core box.
+ */
 const DEFAULT_SAMPLE_SIZE = 5_000_000;
 
-/** Covering-array strength for the exhaustively-checked interaction pass that runs alongside the sample. */
+/**
+ * Covering-array strength for the exhaustively-checked interaction pass that runs alongside the sample.
+ */
 const DEFAULT_STRENGTH = 3;
 
-/** Violations kept per kind. Enough to see the shape of a failure without printing millions of lines. */
+/**
+ * Violations kept per kind. Enough to see the shape of a failure without printing millions of lines.
+ */
 const SAMPLES_PER_KIND = 5;
 
-/** Distinct dependency signatures a shard will return before it stops collecting them. */
+/**
+ * Distinct dependency signatures a shard will return before it stops collecting them.
+ */
 const MAX_SIGNATURES = 200_000;
 
 const MILLISECONDS_PER_SECOND = 1000;
@@ -64,7 +72,9 @@ const MICROSECONDS_PER_MILLISECOND = 1000;
 const PERCENT = 100;
 const PROGRESS_INTERVAL = 2_000_000;
 
-/** The line a shard prints its result on, so the coordinator can ignore everything else it writes. */
+/**
+ * The line a shard prints its result on, so the coordinator can ignore everything else it writes.
+ */
 
 interface Options {
   readonly checkRegistry: boolean;
@@ -81,7 +91,9 @@ interface ShardResult {
   readonly registeredPaths: string[];
   readonly signatureCount: number;
   readonly signatures: string[];
-  /** Whether this shard stopped collecting signatures at the cap, so the reported count is a floor. */
+  /**
+   * Whether this shard stopped collecting signatures at the cap, so the reported count is a floor.
+   */
   readonly signaturesTruncated: boolean;
   readonly violations: PlanViolation[];
 }
@@ -109,7 +121,7 @@ function findInertQuestions(cases: readonly (readonly number[])[]): string[] {
   const inert: string[] = [];
 
   for (const [dimensionIndex, dimension] of ANSWER_SPACE.entries()) {
-    let moved = false;
+    let isMoved = false;
     for (const values of cases) {
       const signatures = new Set<string>();
       for (let value = 0; value < dimension.values.length; value++) {
@@ -118,11 +130,11 @@ function findInertQuestions(cases: readonly (readonly number[])[]): string[] {
         signatures.add(safeDependencyKey(varied));
       }
       if (signatures.size > 1) {
-        moved = true;
+        isMoved = true;
         break;
       }
     }
-    if (!moved) {
+    if (!isMoved) {
       inert.push(dimension.answerKey);
     }
   }
@@ -132,10 +144,7 @@ function findInertQuestions(cases: readonly (readonly number[])[]): string[] {
 
 function formatDuration(milliseconds: number): string {
   const seconds = milliseconds / MILLISECONDS_PER_SECOND;
-  if (seconds < SECONDS_PER_HOUR) {
-    return `${seconds.toFixed(1)}s`;
-  }
-  return `${(seconds / SECONDS_PER_HOUR).toFixed(1)}h`;
+  return seconds < SECONDS_PER_HOUR ? `${seconds.toFixed(1)}s` : `${(seconds / SECONDS_PER_HOUR).toFixed(1)}h`;
 }
 
 async function main(): Promise<void> {
@@ -149,7 +158,9 @@ async function main(): Promise<void> {
   await runCoordinator(options);
 }
 
-/** The package names one case declares, or none when its plan cannot be built. */
+/**
+ * The package names one case declares, or none when its plan cannot be built.
+ */
 function packagesFor(answers: Answers): string[] {
   try {
     return buildTemplate(answers).dependencies.map((dependency) => dependency.packageName);
@@ -160,24 +171,27 @@ function packagesFor(answers: Answers): string[] {
 
 function parseOptions(argv: readonly string[]): Options {
   function flag(name: string): null | string {
-    return argv.find((argument) => argument.startsWith(`--${name}=`))?.split('=')[1] ?? null;
+    const prefix = `--${name}=`;
+    return argv.find((argument) => argument.startsWith(prefix))?.slice(prefix.length) ?? null;
   }
 
-  const exhaustive = argv.includes('--exhaustive');
+  const isExhaustive = argv.includes('--exhaustive');
   const shardFlag = flag('shard');
   const shardParts = shardFlag?.split('/').map(Number);
 
   return {
     checkRegistry: argv.includes('--check-registry'),
-    exhaustive,
-    sampleSize: exhaustive ? ANSWER_SPACE_SIZE : Number(flag('sample') ?? DEFAULT_SAMPLE_SIZE),
+    exhaustive: isExhaustive,
+    sampleSize: isExhaustive ? ANSWER_SPACE_SIZE : Number(flag('sample') ?? DEFAULT_SAMPLE_SIZE),
     shard: shardParts ? { index: shardParts[0] ?? 0, total: shardParts[1] ?? 1 } : null,
     strength: Number(flag('strength') ?? DEFAULT_STRENGTH),
     workers: Number(flag('workers') ?? Math.max(1, availableParallelism() - RESERVED_CORES))
   };
 }
 
-/** Reports the interaction pass, whose findings are exhaustive over every combination of `strength` answers. */
+/**
+ * Reports the interaction pass, whose findings are exhaustive over every combination of `strength` answers.
+ */
 function reportCoveringArray(strength: number, caseCount: number, violations: readonly PlanViolation[], inert: readonly string[]): void {
   write(`\nInteraction pass (strength ${String(strength)})`);
   write(`  cases                       ${String(caseCount)}`);
@@ -216,7 +230,7 @@ function reportViolations(violations: readonly PlanViolation[]): void {
   write(`\n${String(violations.length)} violation(s):`);
   const byKind = new Map<string, PlanViolation[]>();
   for (const violation of violations) {
-    byKind.set(violation.kind, [...byKind.get(violation.kind) ?? [], violation]);
+    byKind.set(violation.kind, [...(byKind.get(violation.kind) ?? []), violation]);
   }
 
   for (const [kind, found] of [...byKind].sort(([a], [b]) => a.localeCompare(b))) {
@@ -265,12 +279,12 @@ async function runCoordinator(options: Options): Promise<void> {
   const violations: PlanViolation[] = [...coveringViolations];
   let casesChecked = coveringCases.length;
   let signatureTotal = 0;
-  let truncated = false;
+  let isTruncated = false;
 
   for (const result of results) {
     casesChecked += result.casesChecked;
     signatureTotal += result.signatureCount;
-    truncated ||= result.signaturesTruncated;
+    isTruncated ||= result.signaturesTruncated;
     violations.push(...result.violations);
     for (const signature of result.signatures) {
       signatures.add(signature);
@@ -291,8 +305,8 @@ async function runCoordinator(options: Options): Promise<void> {
   write(`  coverage                    ${options.exhaustive ? 'EXHAUSTIVE -- every combination' : `${(casesChecked / ANSWER_SPACE_SIZE * PERCENT).toFixed(RATE_DECIMAL_PLACES)}% of the space`}`);
   // Said as a floor when a shard hit the cap, because a count that quietly stopped rising reads as a
   // Finding about the generator rather than about the collector.
-  write(`  distinct dependency sets    ${truncated ? 'at least ' : ''}${String(signatures.size)}${signatureTotal > signatures.size ? ` (from ${String(signatureTotal)} collected)` : ''}`);
-  if (truncated) {
+  write(`  distinct dependency sets    ${isTruncated ? 'at least ' : ''}${String(signatures.size)}${signatureTotal > signatures.size ? ` (from ${String(signatureTotal)} collected)` : ''}`);
+  if (isTruncated) {
     write(`    a shard stopped collecting at ${String(MAX_SIGNATURES)}; the true count is higher`);
   }
   reportCoveringArray(options.strength, coveringCases.length, coveringViolations, inert);
@@ -357,7 +371,9 @@ function runShard(options: Options, shard: ShardSpec): void {
   process.stdout.write(`${SHARD_RESULT_MARKER}${JSON.stringify(result)}\n`);
 }
 
-/** Builds one case's dependency key, treating a plan that cannot be built as its own distinct outcome. */
+/**
+ * Builds one case's dependency key, treating a plan that cannot be built as its own distinct outcome.
+ */
 function safeDependencyKey(valueIndices: readonly number[]): string {
   try {
     return buildTemplate(answersFromValueIndices(valueIndices)).dependencies.map((dependency) => `${dependency.packageName}@${dependency.version ?? '*'}`).join(',');

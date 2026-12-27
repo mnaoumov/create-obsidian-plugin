@@ -43,7 +43,7 @@ describe('fetchCommunityPluginIds', () => {
     const requested: string[] = [];
     vi.stubGlobal('fetch', (url: string) => {
       requested.push(url);
-      return Promise.resolve(new Response(JSON.stringify([{ id: 'dataview' }])));
+      return Promise.resolve(Response.json([{ id: 'dataview' }]));
     });
 
     expect(await fetchCommunityPluginIds()).toEqual(new Set(['dataview']));

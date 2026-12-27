@@ -36,35 +36,35 @@ await main();
  * Needs the network, and takes a few minutes. Run it before every release; `prepublishOnly` does.
  */
 async function main(): Promise<void> {
-  const keep = process.argv.includes('--keep');
+  const shouldKeep = process.argv.includes('--keep');
   const root = mkdtempSync(join(tmpdir(), 'cop-tarball-'));
-  const repoDir = process.cwd();
-  let failed = true;
+  const repoDirectory = process.cwd();
+  let hasFailed = true;
 
   try {
-    await run(['npm', 'run', 'build'], repoDir);
+    await run(['npm', 'run', 'build'], repoDirectory);
 
     // `--ignore-scripts`: `prepare` runs husky, which prints to stdout under `HUSKY=0` and breaks the JSON.
-    const packOutput = await exec(['npm', 'pack', '--json', '--ignore-scripts', '--pack-destination', root], { cwd: repoDir, isQuiet: true });
+    const packOutput = await exec(['npm', 'pack', '--json', '--ignore-scripts', '--pack-destination', root], { cwd: repoDirectory, isQuiet: true });
     const pack = parsePackResult(packOutput);
     if (!pack) {
       throw new Error(`npm pack reported nothing:\n${packOutput}`);
     }
     const tarball = join(root, pack.filename);
 
-    const runnerDir = join(root, 'runner');
-    mkdirSync(runnerDir);
-    writeFileSync(join(runnerDir, 'package.json'), '{ "private": true }\n');
-    await run(['npm', 'install', '--no-audit', '--no-fund', tarball], runnerDir);
+    const runnerDirectory = join(root, 'runner');
+    mkdirSync(runnerDirectory);
+    writeFileSync(join(runnerDirectory, 'package.json'), '{ "private": true }\n');
+    await run(['npm', 'install', '--no-audit', '--no-fund', tarball], runnerDirectory);
 
-    const cli = join(runnerDir, 'node_modules', '@mnaoumov', 'create-obsidian-plugin', 'dist', 'main.js');
+    const cli = join(runnerDirectory, 'node_modules', '@mnaoumov', 'create-obsidian-plugin', 'dist', 'main.js');
     await run([process.execPath, cli, '--yes', `--pluginId=${PLUGIN_ID}`], root);
 
-    const projectDir = join(root, `obsidian-${PLUGIN_ID}`);
-    await run(['npm', 'install'], projectDir);
+    const projectDirectory = join(root, `obsidian-${PLUGIN_ID}`);
+    await run(['npm', 'install'], projectDirectory);
 
-    const stale = findStalePins(readFileSync(join(projectDir, 'pinned-versions.json'), 'utf-8'), (command) => {
-      const result = runGateCommand(command, projectDir);
+    const stale = findStalePins(readFileSync(join(projectDirectory, 'pinned-versions.json'), 'utf-8'), (command) => {
+      const result = runGateCommand(command, projectDirectory);
       return { ok: result.ok, output: result.output.trim() };
     });
     if (stale.length > 0) {
@@ -72,22 +72,22 @@ async function main(): Promise<void> {
     }
     process.stdout.write('\nEvery pin in pinned-versions.json still holds.\n');
 
-    await run(['npm', 'run', 'build'], projectDir);
-    await run(['npm', 'run', 'gate'], projectDir);
+    await run(['npm', 'run', 'build'], projectDirectory);
+    await run(['npm', 'run', 'gate'], projectDirectory);
 
-    failed = false;
+    hasFailed = false;
     process.stdout.write('\nThe packed tarball scaffolds a project that installs, builds and passes its own gate.\n');
   } catch (error: unknown) {
     process.stderr.write(`\n${error instanceof Error ? error.message : String(error)}\n`);
   } finally {
-    if (failed || keep) {
+    if (hasFailed || shouldKeep) {
       process.stdout.write(`\nKept at ${root}\n`);
     } else {
       rmSync(root, { force: true, recursive: true });
     }
   }
 
-  process.exitCode = failed ? 1 : 0;
+  process.exitCode = hasFailed ? 1 : 0;
 }
 
 /**

@@ -72,9 +72,7 @@ export class Svelte extends FeatureOption {
 
     if (answers.bundler === 'webpack') {
       builder.addDepcheckIgnore('svelte-loader', 'named as a loader string in `scripts/webpack.config.ts`.');
-    }
-
-    if (answers.bundler === 'parcel') {
+    } else if (answers.bundler === 'parcel') {
       builder.addFiles(['parcel-transformer-svelte.cjs']);
     }
   }

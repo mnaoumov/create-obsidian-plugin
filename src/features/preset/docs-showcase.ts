@@ -4,7 +4,9 @@ import type { TemplateBuilder } from '../../template-builder.ts';
 import { FeatureOption } from '../../feature-option.ts';
 import { AllInOne } from './all-in-one.ts';
 
-/** The `preset` value of the Developer docs showcase. */
+/**
+ * The `preset` value of the Developer docs showcase.
+ */
 export const DOCS_SHOWCASE_PRESET = 'docs-showcase';
 
 /**

@@ -26,7 +26,9 @@ import {
 
 const ROOT = join(import.meta.dirname, '..');
 
-/** Decode issue-form prose before linting: YAML quotes and block indentation are not Markdown code. */
+/**
+ * Decode issue-form prose before linting: YAML quotes and block indentation are not Markdown code.
+ */
 function issueFormStrings(source: string): string[] {
   const document = parseDocument(source);
   expect(document.errors).toStrictEqual([]);
@@ -49,11 +51,11 @@ function lintToolNames(markdown: string): LintError[] {
   })['content'] ?? [];
 }
 
-function listFiles(dir: string, isProse: (path: string) => boolean): string[] {
-  return readdirSync(join(ROOT, dir), { recursive: true, withFileTypes: true })
+function listFiles(directory: string, isProse: (path: string) => boolean): string[] {
+  return readdirSync(join(ROOT, directory), { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
     .map((entry) => relative(ROOT, join(entry.parentPath, entry.name)).replaceAll('\\', '/'))
-    .filter(isProse);
+    .filter((path) => isProse(path));
 }
 
 function namesIn(markdown: string): string[] {
@@ -115,7 +117,7 @@ describe('shared tool-name-as-code rule', () => {
 
   it('checks quoted and block issue-form prose while preserving Markdown and EJS syntax', () => {
     const strings = issueFormStrings('description: "Use npm"\nbody:\n  - type: markdown\n    attributes:\n      value: |\n        Install with Vite.\n        Keep `npm` and <%= authorGitHubName %>.\n');
-    expect(strings.flatMap(namesIn)).toStrictEqual(['npm', 'Vite']);
+    expect(strings.flatMap((markdown) => namesIn(markdown))).toStrictEqual(['npm', 'Vite']);
   });
 
   it('keeps every spelling unique', () => {

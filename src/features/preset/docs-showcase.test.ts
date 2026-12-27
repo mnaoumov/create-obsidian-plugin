@@ -30,36 +30,37 @@ interface TsConfigJson {
 }
 
 describe('the docs-showcase preset', () => {
-  let targetDir = '';
+  let targetDirectory = '';
   const report = JSON.parse(readFileSync(join(getPackageRoot(), DOCS_SHOWCASE_REPORT_PATH), 'utf-8')) as DocsShowcaseReport;
 
   function read(path: string): string {
-    return readFileSync(join(targetDir, path), 'utf-8');
+    return readFileSync(join(targetDirectory, path), 'utf-8');
   }
 
   beforeAll(() => {
-    targetDir = mkdtempSync(join(tmpdir(), 'cop-docs-showcase-'));
+    targetDirectory = mkdtempSync(join(tmpdir(), 'cop-docs-showcase-'));
     copyTemplates(
       makeAnswers({ formatter: 'dprint', linter: 'eslint', preset: 'docs-showcase', spellChecker: 'cspell', testRunner: 'vitest' }),
-      targetDir,
+      targetDirectory,
       '1.0.0',
       null
     );
   });
 
   afterAll(() => {
-    rmSync(targetDir, { force: true, recursive: true });
+    rmSync(targetDirectory, { force: true, recursive: true });
   });
 
   it('writes the module of every runnable block, and only those, with the host beside them', () => {
     const runnable = report.entries.filter((entry) => entry.status === 'runnable');
     expect(runnable.length).toBeGreaterThan(0);
     // A block that failed its type check keeps the module path it would have had, and that module is not written.
-    for (const entry of report.entries.filter((candidate) => candidate.file !== '')) {
-      expect(existsSync(join(targetDir, 'src', 'docs', entry.file)), entry.file).toBe(entry.status === 'runnable');
+    const entriesWithFile = report.entries.filter((candidate) => candidate.file !== '');
+    for (const entry of entriesWithFile) {
+      expect(existsSync(join(targetDirectory, 'src', 'docs', entry.file)), entry.file).toBe(entry.status === 'runnable');
     }
     for (const file of ['entry.d.ts', 'entry.js', 'host.ts', 'index.ts', 'README.md', 'tsconfig.json']) {
-      expect(existsSync(join(targetDir, 'src', 'docs', file)), file).toBe(true);
+      expect(existsSync(join(targetDirectory, 'src', 'docs', file)), file).toBe(true);
     }
     const index = read('src/docs/index.ts');
     for (const entry of runnable) {
@@ -90,7 +91,7 @@ describe('the docs-showcase preset', () => {
     expect(host).toContain('modal.titleEl.createDiv({ cls: \'setting-item-description\' }).append(createDocsLink(this.entry));');
     expect(host).toContain('child.addSettingTab(withDocsLink(createTab(this.app, child), this.entry));');
     for (const method of ['openModal', 'openView']) {
-      expect(host).toMatch(new RegExp(`public (?:async )?${method}\\([^]*?showDocsNotice\\(this\\.entry, `));
+      expect(host).toMatch(new RegExp(String.raw`public (?:async )?${method}\([^]*?showDocsNotice\(this\.entry, `));
     }
     expect(host).toContain('id: \'open-docs-page\',');
   });
@@ -106,12 +107,12 @@ describe('the docs-showcase preset', () => {
   });
 
   it('keeps the showcase folder out of jest coverage too', () => {
-    const jestDir = mkdtempSync(join(tmpdir(), 'cop-docs-showcase-jest-'));
+    const jestDirectory = mkdtempSync(join(tmpdir(), 'cop-docs-showcase-jest-'));
     try {
-      copyTemplates(makeAnswers({ preset: 'docs-showcase', testRunner: 'jest' }), jestDir, '1.0.0', null);
-      expect(readFileSync(join(jestDir, 'jest.config.ts'), 'utf-8')).toContain('\'<rootDir>/src/docs/\'');
+      copyTemplates(makeAnswers({ preset: 'docs-showcase', testRunner: 'jest' }), jestDirectory, '1.0.0', null);
+      expect(readFileSync(join(jestDirectory, 'jest.config.ts'), 'utf-8')).toContain('\'<rootDir>/src/docs/\'');
     } finally {
-      rmSync(jestDir, { force: true, recursive: true });
+      rmSync(jestDirectory, { force: true, recursive: true });
     }
   });
 

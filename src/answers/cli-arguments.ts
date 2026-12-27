@@ -26,15 +26,19 @@ import {
 import { ANSWER_SPACE } from './answer-space.ts';
 import { Mode } from './answers.ts';
 
-export interface CliArgs {
-  /** Every answer supplied on the command line or in `--answersFile`, with the flags winning. */
+export interface CliArguments {
+  /**
+   * Every answer supplied on the command line or in `--answersFile`, with the flags winning.
+   */
   readonly answers: Partial<Answers>;
   /**
    * `--customTemplate=<dir>`: `undefined` when not given, `''` to drop the overlay an existing project
    * recorded, otherwise the directory as typed.
    */
   readonly customTemplate: string | undefined;
-  /** `--force`: scaffold into an `obsidian-<pluginId>` directory that already exists, instead of being asked. */
+  /**
+   * `--force`: scaffold into an `obsidian-<pluginId>` directory that already exists, instead of being asked.
+   */
   readonly force: boolean;
   /**
    * `--latest`: copy obsidianmd/obsidian-sample-plugin as it is upstream today, rather than the snapshot this
@@ -70,7 +74,9 @@ const MODES: readonly Mode[] = [Mode.Create, Mode.Update];
 
 const MODE_BY_VALUE = new Map<string, Mode>(MODES.map((mode) => [mode, mode]));
 
-/** The length of the leading `--` a flag name sits behind. */
+/**
+ * The length of the leading `--` a flag name sits behind.
+ */
 const FLAG_PREFIX_LENGTH = 2;
 
 /**
@@ -148,7 +154,9 @@ export function getAnswerableKeys(): StringAnswerKey[] {
     .sort() as StringAnswerKey[];
 }
 
-/** The `--help` body, built from the same tables that validate, so it cannot describe a stale CLI. */
+/**
+ * The `--help` body, built from the same tables that validate, so it cannot describe a stale CLI.
+ */
 export function getHelpText(): string {
   const lines = [
     'Usage: npm create @mnaoumov/obsidian-plugin ["--" <options>]',
@@ -183,24 +191,24 @@ export function getHelpText(): string {
   return lines.join('\n');
 }
 
-export function parseCliArgs(argv: readonly string[]): CliArgs {
+export function parseCliArguments(argv: readonly string[]): CliArguments {
   const flagAnswers: Partial<Record<StringAnswerKey, string>> = {};
   let answersFilePath: null | string = null;
   let customTemplate: string | undefined;
-  let force = false;
-  let latest = false;
+  let isForced = false;
+  let isLatest = false;
   let mode: Mode | undefined;
-  let showHelp = false;
-  let useDefaults = false;
+  let shouldShowHelp = false;
+  let shouldUseDefaults = false;
 
   for (const argument of argv) {
     if (argument === '--yes' || argument === '-y') {
-      useDefaults = true;
+      shouldUseDefaults = true;
       continue;
     }
 
     if (argument === '--help' || argument === '-h') {
-      showHelp = true;
+      shouldShowHelp = true;
       continue;
     }
 
@@ -215,12 +223,12 @@ export function parseCliArgs(argv: readonly string[]): CliArgs {
     }
 
     if (argument === '--force') {
-      force = true;
+      isForced = true;
       continue;
     }
 
     if (argument === '--latest') {
-      latest = true;
+      isLatest = true;
       continue;
     }
 
@@ -241,17 +249,17 @@ export function parseCliArgs(argv: readonly string[]): CliArgs {
   }
   // A saved official-sample project records every answer, tooling included, so pointing `--answersFile` at its
   // Config must not trip the refusal above: those answers were never the user's choice, and they are dropped.
-  const answers = { ...isOfficialSample ? pickOfficialSampleAnswers(fileAnswers) : fileAnswers, ...flagAnswers };
+  const answers = { ...(isOfficialSample ? pickOfficialSampleAnswers(fileAnswers) : fileAnswers), ...flagAnswers };
   assertNoDemoConflict(answers);
 
   return {
     answers,
     customTemplate,
-    force,
-    latest,
+    force: isForced,
+    latest: isLatest,
     mode,
-    showHelp,
-    useDefaults
+    showHelp: shouldShowHelp,
+    useDefaults: shouldUseDefaults
   };
 }
 
@@ -316,10 +324,12 @@ function assertNoDemoConflict(answers: Partial<Record<StringAnswerKey, string>>)
  */
 function assertNoOfficialSampleConflict(answers: Partial<Record<StringAnswerKey, string>>): void {
   const conflicting = Object.keys(answers).filter((key) => answers[key as StringAnswerKey] !== undefined && !OFFICIAL_SAMPLE_ANSWER_KEYS.includes(key));
-  if (conflicting.length > 0) {
-    const flags = conflicting.map((key) => `--${key}`).join(', ');
-    throw new Error(`preset=official-sample copies obsidianmd/obsidian-sample-plugin as it is, so it takes no ${conflicting.join(', ')}. Drop ${flags}, or choose another preset.`);
+  if (conflicting.length === 0) {
+    return;
   }
+
+  const flags = conflicting.map((key) => `--${key}`).join(', ');
+  throw new Error(`preset=official-sample copies obsidianmd/obsidian-sample-plugin as it is, so it takes no ${conflicting.join(', ')}. Drop ${flags}, or choose another preset.`);
 }
 
 /**
@@ -376,7 +386,7 @@ function readAnswersFile(path: string): Partial<Record<StringAnswerKey, string>>
     }
 
     if (typeof value !== 'string') {
-      throw new Error(`${rawKey} in ${path} should be a string, got ${typeof value}.`);
+      throw new TypeError(`${rawKey} in ${path} should be a string, got ${typeof value}.`);
     }
 
     const key = toAnswerKey(rawKey);

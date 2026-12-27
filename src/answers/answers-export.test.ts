@@ -24,7 +24,7 @@ import {
   getScriptExtension,
   getShellForPlatform
 } from './answers-export.ts';
-import { parseCliArgs } from './cli-args.ts';
+import { parseCliArguments } from './cli-arguments.ts';
 
 /**
  * A value carrying every character the two quoting schemes have to survive.
@@ -35,10 +35,10 @@ import { parseCliArgs } from './cli-args.ts';
  */
 const NASTY = 'a b%c\'d"e&f=g%%h';
 
-const tempDir = mkdtempSync(join(tmpdir(), 'cop-answers-export-'));
+const temporaryDirectory = mkdtempSync(join(tmpdir(), 'cop-answers-export-'));
 
 afterAll(() => {
-  rmSync(tempDir, { force: true, recursive: true });
+  rmSync(temporaryDirectory, { force: true, recursive: true });
 });
 
 function expectedAnswers(answers: Answers): Record<string, string> {
@@ -55,89 +55,93 @@ function flagsFrom(tokens: readonly string[]): string[] {
 
 function roundTrip(answers: Answers, shell: Shell): Record<string, string> {
   const command = formatCreateCommand(answers, shell);
-  const tokens = shell === 'cmd' ? tokenizeCmd(command) : tokenizeSh(command);
-  return parseCliArgs(flagsFrom(tokens)).answers as Record<string, string>;
+  const tokens = shell === 'cmd' ? tokenizeCommand(command) : tokenizeSh(command);
+  return parseCliArguments(flagsFrom(tokens)).answers as Record<string, string>;
 }
 
-/** Inverts the `cmd` half of `quote`: double quotes around the value, `""` for one, `%%` for a `%`. */
-function tokenizeCmd(command: string): string[] {
+/**
+ * Inverts the `cmd` half of `quote`: double quotes around the value, `""` for one, `%%` for a `%`.
+ */
+function tokenizeCommand(command: string): string[] {
   const tokens: string[] = [];
   let current = '';
-  let inQuote = false;
-  let started = false;
+  let isInQuote = false;
+  let isStarted = false;
 
-  for (let i = 0; i < command.length; i++) {
-    const character = command[i];
+  for (let index = 0; index < command.length; index++) {
+    const character = command[index];
     if (character === '"') {
-      if (inQuote && command[i + 1] === '"') {
+      if (isInQuote && command[index + 1] === '"') {
         current += '"';
-        i++;
+        index++;
         continue;
       }
-      inQuote = !inQuote;
-      started = true;
+      isInQuote = !isInQuote;
+      isStarted = true;
       continue;
     }
-    if (!inQuote && character === ' ') {
-      if (started) {
+    if (!isInQuote && character === ' ') {
+      if (isStarted) {
         tokens.push(current);
         current = '';
-        started = false;
+        isStarted = false;
       }
       continue;
     }
     current += character ?? '';
-    started = true;
+    isStarted = true;
   }
 
-  if (started) {
+  if (isStarted) {
     tokens.push(current);
   }
   return tokens.map((token) => token.replaceAll('%%', '%'));
 }
 
-/** Inverts the `sh` half of `quote`: single quotes, with `'\''` splicing in a literal quote. */
+/**
+ * Inverts the `sh` half of `quote`: single quotes, with `'\''` splicing in a literal quote.
+ */
 function tokenizeSh(command: string): string[] {
   const joined = command.replaceAll('\\\n', ' ');
   const tokens: string[] = [];
   let current = '';
-  let inQuote = false;
-  let started = false;
+  let isInQuote = false;
+  let isStarted = false;
 
-  for (let i = 0; i < joined.length; i++) {
-    const character = joined[i];
-    if (inQuote) {
+  for (let index = 0; index < joined.length; index++) {
+    const character = joined[index];
+    if (isInQuote) {
       if (character === '\'') {
-        inQuote = false;
+        isInQuote = false;
       } else {
         current += character ?? '';
       }
       continue;
     }
     if (character === '\'') {
-      inQuote = true;
-      started = true;
+      isInQuote = true;
+      isStarted = true;
       continue;
     }
     if (character === '\\') {
-      current += joined[i + 1] ?? '';
-      i++;
-      started = true;
+      current += joined[index + 1] ?? '';
+      index++;
+      isStarted = true;
       continue;
     }
     if (character === ' ' || character === '\n') {
-      if (started) {
+      if (isStarted) {
         tokens.push(current);
         current = '';
-        started = false;
+        isStarted = false;
       }
       continue;
     }
     current += character ?? '';
-    started = true;
+    isStarted = true;
   }
 
-  if (started) {
+  if (isStarted) {
     tokens.push(current);
   }
   return tokens;
@@ -172,8 +176,8 @@ describe('round-tripping the exported answers', () => {
     it(`carries the custom template, for ${shell}`, () => {
       const answers = getDefaultAnswers({ pluginId: 'my-tool' });
       const command = formatCreateCommand(answers, shell, '../my templates/100%');
-      const tokens = shell === 'cmd' ? tokenizeCmd(command) : tokenizeSh(command);
-      expect(parseCliArgs(flagsFrom(tokens)).customTemplate).toBe('../my templates/100%');
+      const tokens = shell === 'cmd' ? tokenizeCommand(command) : tokenizeSh(command);
+      expect(parseCliArguments(flagsFrom(tokens)).customTemplate).toBe('../my templates/100%');
       expect(formatCreateCommand(answers, shell)).not.toContain('--customTemplate');
     });
 
@@ -188,9 +192,9 @@ describe('round-tripping the exported answers', () => {
 
   it('reads back the answers file it wrote', () => {
     const answers = getDefaultAnswers({ authorName: NASTY, pluginId: 'my-tool' });
-    const path = join(tempDir, 'answers.json');
+    const path = join(temporaryDirectory, 'answers.json');
     writeFileSync(path, formatAnswersJson(answers));
-    expect(parseCliArgs([`--answersFile=${path}`]).answers).toStrictEqual(expectedAnswers(answers));
+    expect(parseCliArguments([`--answersFile=${path}`]).answers).toStrictEqual(expectedAnswers(answers));
   });
 });
 

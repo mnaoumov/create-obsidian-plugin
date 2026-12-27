@@ -5,7 +5,7 @@ import {
   isCancel
 } from '@clack/prompts';
 
-let lastCancelWasEscape = false;
+const cancelState = { wasEscape: false };
 
 export class GoBackError extends Error {
   public constructor() {
@@ -14,24 +14,26 @@ export class GoBackError extends Error {
 }
 
 export function assertNotCancelled<T>(value: T | typeof CANCEL_SYMBOL): asserts value is T {
-  if (isCancel(value)) {
-    cancel('Operation cancelled.');
-    process.exit(0);
+  if (!isCancel(value)) {
+    return;
   }
+
+  cancel('Operation cancelled.');
+  process.exit(0);
 }
 
 export function resetCancelFlag(): void {
-  lastCancelWasEscape = false;
+  cancelState.wasEscape = false;
 }
 
 export function setEscapeCancel(): void {
-  lastCancelWasEscape = true;
+  cancelState.wasEscape = true;
 }
 
 export function throwGoBackOnCancel<T>(value: T | typeof CANCEL_SYMBOL): T {
   if (isCancel(value)) {
-    if (lastCancelWasEscape) {
-      lastCancelWasEscape = false;
+    if (cancelState.wasEscape) {
+      cancelState.wasEscape = false;
       throw new GoBackError();
     }
     cancel('Operation cancelled.');

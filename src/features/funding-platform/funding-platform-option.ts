@@ -2,26 +2,42 @@ import type { Answers } from '../../answers/answers.ts';
 
 import { FeatureOption } from '../../feature-option.ts';
 
-/** How one funding platform is written into `FUNDING.yml` and drawn as a README badge. */
+/**
+ * How one funding platform is written into `FUNDING.yml` and drawn as a README badge.
+ */
 export interface FundingPlatformConfig {
-  /** The badge's background color, as shields.io takes it: a hex code without the `#`. */
+  /**
+   * The badge's background color, as shields.io takes it: a hex code without the `#`.
+   */
   readonly badgeColor: string;
-  /** The badge's text, which is also its alt text. */
+  /**
+   * The badge's text, which is also its alt text.
+   */
   readonly badgeLabel: string;
-  /** The simple-icons slug shields.io draws beside the label, where the icon set has one. */
+  /**
+   * The simple-icons slug shields.io draws beside the label, where the icon set has one.
+   */
   readonly badgeLogo?: string;
-  /** The shields.io `logoColor`, which only means something beside {@link badgeLogo}. */
+  /**
+   * The shields.io `logoColor`, which only means something beside {@link badgeLogo}.
+   */
   readonly badgeLogoColor?: string;
-  /** The key GitHub reads this platform from in `.github/FUNDING.yml`. */
+  /**
+   * The key GitHub reads this platform from in `.github/FUNDING.yml`.
+   */
   readonly fundingYmlKey: string;
   readonly promptHint: string;
   readonly promptLabel: string;
   readonly settingValue: string;
-  /** The platform's own published button, drawn as the README's `## Support` link where the platform has one. */
+  /**
+   * The platform's own published button, drawn as the README's `## Support` link where the platform has one.
+   */
   readonly supportButton?: FundingSupportButton;
 }
 
-/** A button image a funding platform publishes for linking to it, and the size it is meant to be drawn at. */
+/**
+ * A button image a funding platform publishes for linking to it, and the size it is meant to be drawn at.
+ */
 export interface FundingSupportButton {
   readonly alt: string;
   readonly height: number;
@@ -62,7 +78,9 @@ export abstract class FundingPlatformOption extends FeatureOption {
     this.supportButton = config.supportButton;
   }
 
-  /** The shields.io badge, as one markdown image link to {@link getUrl}. */
+  /**
+   * The shields.io badge, as one markdown image link to {@link getUrl}.
+   */
   public getBadge(answers: Answers): string {
     // Shields.io reads `-` as its field separator and `_` as a space, so both are doubled to stay literal.
     const label = encodeURIComponent(this.badgeLabel.replaceAll('-', '--').replaceAll('_', '__'));
@@ -76,7 +94,9 @@ export abstract class FundingPlatformOption extends FeatureOption {
     return `[![${this.badgeLabel}](https://img.shields.io/badge/${label}-${this.badgeColor}${query})](${this.getUrl(answers)})`;
   }
 
-  /** The value written after `<fundingYmlKey>: ` in `FUNDING.yml`. */
+  /**
+   * The value written after `<fundingYmlKey>: ` in `FUNDING.yml`.
+   */
   public getFundingYmlValue(answers: Answers): string {
     return answers.fundingUsername;
   }
@@ -96,7 +116,9 @@ export abstract class FundingPlatformOption extends FeatureOption {
     return `<a href="${href}" target="_blank"><img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(alt)}" height="${String(height)}" width="${String(width)}"></a>`;
   }
 
-  /** The page a supporter is sent to, or `''` when there is none to send them to. */
+  /**
+   * The page a supporter is sent to, or `''` when there is none to send them to.
+   */
   public abstract getUrl(answers: Answers): string;
 }
 

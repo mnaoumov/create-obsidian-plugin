@@ -29,7 +29,9 @@ export interface CommandResult {
   readonly output: string;
 }
 
-/** What one project's gate came to, and how long each step took. */
+/**
+ * What one project's gate came to, and how long each step took.
+ */
 export interface GateResult {
   /**
    * Why the gate could not start at all, when it could not: the case's package manager is not installed on this
@@ -38,14 +40,20 @@ export interface GateResult {
    */
   readonly couldNotRun?: string;
   readonly durationMs: number;
-  /** Steps that ran and passed, for a report that can say what was actually proven. */
+  /**
+   * Steps that ran and passed, for a report that can say what was actually proven.
+   */
   readonly passed: GateStep[];
-  /** Steps not run because the answers do not emit them. */
+  /**
+   * Steps not run because the answers do not emit them.
+   */
   readonly skipped: GateStep[];
   readonly violations: GateViolation[];
 }
 
-/** The gate steps, in the order they run. Each one's failure means something different. */
+/**
+ * The gate steps, in the order they run. Each one's failure means something different.
+ */
 export type GateStep =
   | 'audit'
   | 'build'
@@ -65,11 +73,15 @@ export type GateStep =
   | 'test'
   | 'wasm';
 
-/** One gate step's verdict on one generated project. */
+/**
+ * One gate step's verdict on one generated project.
+ */
 export interface GateViolation {
   readonly detail: string;
   readonly kind: GateViolationKind;
-  /** The gate step this came from, so a report can be read by step rather than by case. */
+  /**
+   * The gate step this came from, so a report can be read by step rather than by case.
+   */
   readonly step: GateStep;
 }
 
@@ -130,23 +142,31 @@ interface PinnedVersionsFile {
  */
 const AUDIT_LEVEL = 'high';
 
-/** An advisory as `npm audit --json` lists it in a package's `via`. */
+/**
+ * An advisory as `npm audit --json` lists it in a package's `via`.
+ */
 interface AuditAdvisory {
   readonly severity?: string;
   readonly url?: string;
 }
 
-/** The part of an `npm audit --json` report the gate reads. */
+/**
+ * The part of an `npm audit --json` report the gate reads.
+ */
 interface AuditReport {
   readonly vulnerabilities?: Record<string, AuditVulnerability>;
 }
 
-/** One package in an `npm audit --json` report: an advisory object, or the name of the package it came through. */
+/**
+ * One package in an `npm audit --json` report: an advisory object, or the name of the package it came through.
+ */
 interface AuditVulnerability {
   readonly via?: (AuditAdvisory | string)[];
 }
 
-/** The severities at or above {@link AUDIT_LEVEL}. */
+/**
+ * The severities at or above {@link AUDIT_LEVEL}.
+ */
 const BLOCKING_SEVERITIES = new Set(['critical', 'high']);
 
 /**
@@ -163,10 +183,7 @@ export function findBlockingAdvisories(report: unknown, accepted: ReadonlySet<st
   for (const vulnerability of Object.values(vulnerabilities)) {
     for (const advisory of vulnerability.via ?? []) {
       // A string names the package the advisory came through, which has its own entry.
-      if (typeof advisory === 'string') {
-        continue;
-      }
-      if (!BLOCKING_SEVERITIES.has(advisory.severity ?? '')) {
+      if (typeof advisory === 'string' || !BLOCKING_SEVERITIES.has(advisory.severity ?? '')) {
         continue;
       }
       const url = advisory.url ?? '';
@@ -179,14 +196,20 @@ export function findBlockingAdvisories(report: unknown, accepted: ReadonlySet<st
   return [...blocking].sort();
 }
 
-/** How much of a failing step's output to keep. Enough to diagnose, short enough to print per case. */
+/**
+ * How much of a failing step's output to keep. Enough to diagnose, short enough to print per case.
+ */
 const OUTPUT_LIMIT = 4000;
 
-/** How much output one step may write before `spawnSync` gives up on it: 256 MiB. */
+/**
+ * How much output one step may write before `spawnSync` gives up on it: 256 MiB.
+ */
 // eslint-disable-next-line no-magic-numbers -- A byte count reads best as its factors.
 const MAX_OUTPUT_BUFFER_BYTES = 256 * 1024 * 1024;
 
-/** The head keeps a quarter of the limit, the tail the rest: the cause is nearly always at the end. */
+/**
+ * The head keeps a quarter of the limit, the tail the rest: the cause is nearly always at the end.
+ */
 const OUTPUT_HEAD_SHARE_DIVISOR = 4;
 
 const COMMAND_TIMEOUT_MS = 900_000;
@@ -196,27 +219,37 @@ const COMMAND_TIMEOUT_MS = 900_000;
  *
  * Written with a forward slash rather than through `join`, because it is also printed: `join` yields
  * `dist\build` on Windows, and a violation naming `dist\build/styles.css` reads as a harness bug.
- * `join(targetDir, BUILD_DIST_FOLDER)` normalizes it for the filesystem either way.
+ * `join(targetDirectory, BUILD_DIST_FOLDER)` normalizes it for the filesystem either way.
  */
 const BUILD_DIST_FOLDER = 'dist/build';
 
-/** What the gate's own steps write into the project, none of which belongs in its first commit. */
+/**
+ * What the gate's own steps write into the project, none of which belongs in its first commit.
+ */
 const COMMITTED_OUTPUT_FOLDERS: readonly string[] = ['.parcel-cache', 'coverage', 'dist', 'node_modules'];
 
 const LINKINATOR_CONFIG_FILE = 'linkinator.config.json';
 
 const JSON_INDENT_SPACES = 2;
 
-/** The one script Obsidian loads. Any other `.js` beside it ships with no release and is never read. */
+/**
+ * The one script Obsidian loads. Any other `.js` beside it ships with no release and is never read.
+ */
 const MAIN_JS = 'main.js';
 
-/** The one stylesheet name Obsidian loads. Anything else ships with the plugin and is never read. */
+/**
+ * The one stylesheet name Obsidian loads. Anything else ships with the plugin and is never read.
+ */
 const STYLES_CSS = 'styles.css';
 
-/** Everything an Obsidian release carries. A file anywhere else in the build output is left behind. */
+/**
+ * Everything an Obsidian release carries. A file anywhere else in the build output is left behind.
+ */
 const RELEASE_FILES: ReadonlySet<string> = new Set([MAIN_JS, 'manifest.json', STYLES_CSS]);
 
-/** Output files that another gate step already owns, so the release-files step does not report them twice. */
+/**
+ * Output files that another gate step already owns, so the release-files step does not report them twice.
+ */
 const OWNED_BY_ANOTHER_STEP_PATTERN = /\.(?:[cm]?js|css|wasm)$/;
 
 /**
@@ -255,16 +288,24 @@ const DOCS_SHOWCASE_FOLDER = join('src', 'docs');
  */
 const REQUIRE_PATTERN = /\brequire\((?<Quote>["'])(?<Specifier>(?:(?!\$\{)[^"'])+)\k<Quote>\)/g;
 
-/** The packages Obsidian supplies at runtime, and so the only ones a plugin may leave to `require()`. */
+/**
+ * The packages Obsidian supplies at runtime, and so the only ones a plugin may leave to `require()`.
+ */
 const OBSIDIAN_SUPPLIED_PACKAGES: ReadonlySet<string> = new Set(['electron', 'obsidian']);
 
-/** How many `/`-separated segments a scoped package name has: `@scope/name`. */
+/**
+ * How many `/`-separated segments a scoped package name has: `@scope/name`.
+ */
 const SCOPED_PACKAGE_NAME_SEGMENTS = 2;
 
-/** The package scopes Obsidian supplies at runtime: the CodeMirror 6 its editor runs on. */
+/**
+ * The package scopes Obsidian supplies at runtime: the CodeMirror 6 its editor runs on.
+ */
 const OBSIDIAN_SUPPLIED_SCOPES: readonly string[] = ['@codemirror/', '@lezer/'];
 
-/** A JavaScript file in any of the module flavours a bundler may be told to write. */
+/**
+ * A JavaScript file in any of the module flavours a bundler may be told to write.
+ */
 const SCRIPT_FILE_PATTERN = /\.[cm]?js$/;
 
 /**
@@ -280,7 +321,9 @@ const SCRIPT_FILE_PATTERN = /\.[cm]?js$/;
  */
 const TESTS_LINE_PATTERN = /^\s*Tests:?\s(?<Totals>.*)$/m;
 
-/** Matches the passed count within the totals, which may follow a failed or skipped count. */
+/**
+ * Matches the passed count within the totals, which may follow a failed or skipped count.
+ */
 const PASSED_COUNT_PATTERN = /(?<Passed>\d+) passed/;
 
 /**
@@ -336,7 +379,7 @@ export function findUnbundledRequires(bundle: string): string[] {
   const found = new Set<string>();
   for (const match of bundle.matchAll(REQUIRE_PATTERN)) {
     const specifier = match.groups?.['Specifier'] ?? '';
-    const packageName = specifier.startsWith('@') ? specifier.split('/').slice(0, SCOPED_PACKAGE_NAME_SEGMENTS).join('/') : specifier.split('/')[0] ?? '';
+    const packageName = specifier.startsWith('@') ? specifier.split('/').slice(0, SCOPED_PACKAGE_NAME_SEGMENTS).join('/') : specifier.split('/', 1)[0] ?? '';
     const isSupplied = specifier.startsWith('.')
       || specifier.startsWith('node:')
       || builtins.has(packageName)
@@ -379,7 +422,7 @@ export function readCollectedTestCount(output: string): number {
  * Ordered so that a failure stops the steps that could not have succeeded anyway: nothing can compile
  * before it installs, and nothing can be linted before it compiles.
  */
-export function runGate(targetDir: string, answers: Answers): GateResult {
+export function runGate(targetDirectory: string, answers: Answers): GateResult {
   const started = Date.now();
   const violations: GateViolation[] = [];
   const passed: GateStep[] = [];
@@ -387,7 +430,7 @@ export function runGate(targetDir: string, answers: Answers): GateResult {
 
   // Probed first because a missing manager otherwise fails `install` with a bare `bun: not found`, which reads as the
   // Case being broken. That is how the docs-showcase sync PR reported a runner that simply had no bun.
-  if (!runGateCommand(`${answers.packageManager} --version`, targetDir).ok) {
+  if (!runGateCommand(`${answers.packageManager} --version`, targetDirectory).ok) {
     return {
       couldNotRun: `${answers.packageManager} not installed`,
       durationMs: Date.now() - started,
@@ -397,7 +440,7 @@ export function runGate(targetDir: string, answers: Answers): GateResult {
     };
   }
 
-  const install = runGateCommand(installCommand(answers.packageManager), targetDir);
+  const install = runGateCommand(installCommand(answers.packageManager), targetDirectory);
   if (!install.ok) {
     violations.push({ detail: install.output, kind: 'step-failed', step: 'install' });
     return {
@@ -409,34 +452,38 @@ export function runGate(targetDir: string, answers: Answers): GateResult {
   }
   passed.push('install');
 
-  violations.push(...checkAudit(targetDir, answers, skipped, passed));
-  violations.push(...checkPins(targetDir, answers, skipped, passed));
-  violations.push(...checkDependencies(targetDir, answers, readScripts(targetDir), passed, skipped));
+  violations.push(
+    ...checkAudit(targetDirectory, answers, skipped, passed),
+    ...checkPins(targetDirectory, answers, skipped, passed),
+    ...checkDependencies(targetDirectory, answers, readScripts(targetDirectory), passed, skipped)
+  );
 
-  const compile = runGateCommand(`${execCommand(answers.packageManager)} tsc --noEmit`, targetDir);
+  const compile = runGateCommand(`${execCommand(answers.packageManager)} tsc --noEmit`, targetDirectory);
   if (compile.ok) {
     passed.push('compile');
   } else {
     violations.push({ detail: compile.output, kind: 'step-failed', step: 'compile' });
   }
 
-  const scripts = readScripts(targetDir);
-  violations.push(...runScriptStep('build', 'build', targetDir, answers, scripts, passed, skipped));
-  violations.push(...checkBundle(targetDir, passed, skipped));
-  violations.push(...checkStyles(targetDir, passed, skipped));
-  violations.push(...checkWasm(targetDir, passed, skipped));
-  violations.push(...checkReleaseFiles(targetDir, passed, skipped));
-  violations.push(...runScriptStep('lint', 'lint', targetDir, answers, scripts, passed, skipped));
-  // The emitted `gate` and `version` scripts both run spellcheck first, so a word the scaffold writes and
-  // Its own `cspell.json` does not know leaves a fresh project red on its own release preflight.
-  violations.push(...runScriptStep('spellcheck', 'spellcheck', targetDir, answers, scripts, passed, skipped));
-  violations.push(...checkFormat(targetDir, answers, scripts, passed, skipped));
-  violations.push(...checkTests(targetDir, answers, scripts, passed, skipped));
-  violations.push(...runScriptStep('coverage', 'test:coverage', targetDir, answers, scripts, passed, skipped));
-  // The first spellcheck ran before anything wrote a report, so it cannot see one that `cspell.json` does not
-  // Ignore. A coverage report left the gate green and the next `spellcheck` red on about 80 words.
-  violations.push(...runScriptStep('spellcheck-after-outputs', 'spellcheck', targetDir, answers, scripts, passed, skipped));
-  violations.push(...checkCommit(targetDir, answers, scripts, passed));
+  const scripts = readScripts(targetDirectory);
+  violations.push(
+    ...runScriptStep('build', 'build', targetDirectory, answers, scripts, passed, skipped),
+    ...checkBundle(targetDirectory, passed, skipped),
+    ...checkStyles(targetDirectory, passed, skipped),
+    ...checkWasm(targetDirectory, passed, skipped),
+    ...checkReleaseFiles(targetDirectory, passed, skipped),
+    ...runScriptStep('lint', 'lint', targetDirectory, answers, scripts, passed, skipped),
+    // The emitted `gate` and `version` scripts both run spellcheck first, so a word the scaffold writes and
+    // Its own `cspell.json` does not know leaves a fresh project red on its own release preflight.
+    ...runScriptStep('spellcheck', 'spellcheck', targetDirectory, answers, scripts, passed, skipped),
+    ...checkFormat(targetDirectory, answers, scripts, passed, skipped),
+    ...checkTests(targetDirectory, answers, scripts, passed, skipped),
+    ...runScriptStep('coverage', 'test:coverage', targetDirectory, answers, scripts, passed, skipped),
+    // The first spellcheck ran before anything wrote a report, so it cannot see one that `cspell.json` does not
+    // Ignore. A coverage report left the gate green and the next `spellcheck` red on about 80 words.
+    ...runScriptStep('spellcheck-after-outputs', 'spellcheck', targetDirectory, answers, scripts, passed, skipped),
+    ...checkCommit(targetDirectory, answers, scripts, passed)
+  );
 
   return {
     durationMs: Date.now() - started,
@@ -486,20 +533,20 @@ export function truncateOutput(output: string): string {
  * the advisory set is a property of the dependency tree rather than of the installer, so running it once
  * under npm says what there is to say.
  */
-function checkAudit(targetDir: string, answers: Answers, skipped: GateStep[], passed: GateStep[]): GateViolation[] {
+function checkAudit(targetDirectory: string, answers: Answers, skipped: GateStep[], passed: GateStep[]): GateViolation[] {
   if (answers.packageManager !== 'npm') {
     skipped.push('audit');
     return [];
   }
 
-  const audit = runGateCommand(`npm audit --audit-level=${AUDIT_LEVEL}`, targetDir);
+  const audit = runGateCommand(`npm audit --audit-level=${AUDIT_LEVEL}`, targetDirectory);
   if (audit.ok) {
     passed.push('audit');
     return [];
   }
 
   // The text report is truncated for printing, so the decision reads the JSON one, which is not.
-  const json = spawnShellCommand('npm audit --json', targetDir);
+  const json = spawnShellCommand('npm audit --json', targetDirectory);
   let blocking: null | string[] = null;
   try {
     blocking = findBlockingAdvisories(JSON.parse(json.stdout), new Set(Object.keys(UNPATCHED_ADVISORIES)));
@@ -531,13 +578,13 @@ function checkAudit(targetDir: string, answers: Answers, skipped: GateStep[], pa
  * Two things are asserted: `main.js` exists, and it is the ONLY script in the folder. The second clause
  * is the whole check, exactly as the "only css" clause is in {@link checkStyles}.
  */
-function checkBundle(targetDir: string, passed: GateStep[], skipped: GateStep[]): GateViolation[] {
+function checkBundle(targetDirectory: string, passed: GateStep[], skipped: GateStep[]): GateViolation[] {
   if (!passed.includes('build')) {
     skipped.push('bundle');
     return [];
   }
 
-  const distFolder = join(targetDir, BUILD_DIST_FOLDER);
+  const distFolder = join(targetDirectory, BUILD_DIST_FOLDER);
   let emitted: string[];
   try {
     emitted = readdirSync(distFolder, { withFileTypes: true })
@@ -595,8 +642,8 @@ function checkBundle(targetDir: string, passed: GateStep[], skipped: GateStep[])
  * `.create-obsidian-plugin.json` failed the hook's cspell while `spellcheck` passed. And `committed-output` is an
  * output `.gitignore` does not name, which the commit takes in.
  */
-function checkCommit(targetDir: string, answers: Answers, scripts: Readonly<Record<string, string>>, passed: GateStep[]): GateViolation[] {
-  skipAuthorProfileLink(targetDir, answers);
+function checkCommit(targetDirectory: string, answers: Answers, scripts: Readonly<Record<string, string>>, passed: GateStep[]): GateViolation[] {
+  skipAuthorProfileLink(targetDirectory, answers);
   const commands = [
     `git init -b ${answers.defaultBranch}`,
     ...(Object.hasOwn(scripts, 'prepare') ? [runScriptCommand(answers, 'prepare')] : []),
@@ -604,13 +651,13 @@ function checkCommit(targetDir: string, answers: Answers, scripts: Readonly<Reco
     `git -c user.name=create-obsidian-plugin -c user.email=gate@create-obsidian-plugin.invalid commit -m "${INITIAL_COMMIT_MESSAGE}"`
   ];
   for (const command of commands) {
-    const result = runGateCommand(command, targetDir);
+    const result = runGateCommand(command, targetDirectory);
     if (!result.ok) {
       return [{ detail: `${command}\n${result.output}`, kind: 'step-failed', step: 'commit' }];
     }
   }
 
-  const committedOutputs = runGateCommand(`git ls-files -- ${COMMITTED_OUTPUT_FOLDERS.join(' ')}`, targetDir).output;
+  const committedOutputs = runGateCommand(`git ls-files -- ${COMMITTED_OUTPUT_FOLDERS.join(' ')}`, targetDirectory).output;
   if (committedOutputs) {
     return [{
       detail: `The first commit took in files the project's own steps wrote, which .gitignore does not name:\n${committedOutputs}`,
@@ -633,7 +680,7 @@ function checkCommit(targetDir: string, answers: Answers, scripts: Readonly<Reco
  * the tree.
  */
 function checkDependencies(
-  targetDir: string,
+  targetDirectory: string,
   answers: Answers,
   scripts: Readonly<Record<string, string>>,
   passed: GateStep[],
@@ -643,7 +690,7 @@ function checkDependencies(
     skipped.push('dependencies');
     return [];
   }
-  return runScriptStep('dependencies', 'check:dependencies', targetDir, answers, scripts, passed, skipped);
+  return runScriptStep('dependencies', 'check:dependencies', targetDirectory, answers, scripts, passed, skipped);
 }
 
 /**
@@ -656,7 +703,7 @@ function checkDependencies(
  * rather than about the templates. Running both still proves what matters: that the formatter is
  * configured well enough to run, and that its output is stable under its own check.
  */
-function checkFormat(targetDir: string, answers: Answers, scripts: Readonly<Record<string, string>>, passed: GateStep[], skipped: GateStep[]): GateViolation[] {
+function checkFormat(targetDirectory: string, answers: Answers, scripts: Readonly<Record<string, string>>, passed: GateStep[], skipped: GateStep[]): GateViolation[] {
   if (!Object.hasOwn(scripts, 'format:check')) {
     skipped.push('format');
     return [];
@@ -666,13 +713,13 @@ function checkFormat(targetDir: string, answers: Answers, scripts: Readonly<Reco
   // An installed project, and a `--yes` run's `Next steps` tell the user to run it. Formatting first under
   // Dprint too hid a template it rejects -- and a `--yes` project failed its own `format:check` on day one.
   if (needsInitialFormat(answers.formatter) && Object.hasOwn(scripts, 'format')) {
-    const format = runGateCommand(runScriptCommand(answers, 'format'), targetDir);
+    const format = runGateCommand(runScriptCommand(answers, 'format'), targetDirectory);
     if (!format.ok) {
       return [{ detail: format.output, kind: 'step-failed', step: 'format' }];
     }
   }
 
-  return runScriptStep('format', 'format:check', targetDir, answers, scripts, passed, skipped);
+  return runScriptStep('format', 'format:check', targetDirectory, answers, scripts, passed, skipped);
 }
 
 /**
@@ -683,15 +730,15 @@ function checkFormat(targetDir: string, answers: Answers, scripts: Readonly<Reco
  * fresh project. Only under npm, for the reason {@link checkAudit} gives, and because pnpm does not hoist the
  * nested packages several checks read off disk.
  */
-function checkPins(targetDir: string, answers: Answers, skipped: GateStep[], passed: GateStep[]): GateViolation[] {
-  const pinsPath = join(targetDir, 'pinned-versions.json');
+function checkPins(targetDirectory: string, answers: Answers, skipped: GateStep[], passed: GateStep[]): GateViolation[] {
+  const pinsPath = join(targetDirectory, 'pinned-versions.json');
   if (answers.packageManager !== 'npm' || !existsSync(pinsPath)) {
     skipped.push('pins');
     return [];
   }
 
   const stale = findStalePins(readFileSync(pinsPath, 'utf-8'), (command) => {
-    const result = runGateCommand(command, targetDir);
+    const result = runGateCommand(command, targetDirectory);
     return { ok: result.ok, output: result.output.trim() };
   });
   if (stale.length === 0) {
@@ -711,7 +758,7 @@ function checkPins(targetDir: string, answers: Answers, skipped: GateStep[], pas
  * loads that file, so the plugin runs; it just ships without the notices its dependencies are licensed
  * under, in a build that exited 0.
  */
-function checkReleaseFiles(targetDir: string, passed: GateStep[], skipped: GateStep[]): GateViolation[] {
+function checkReleaseFiles(targetDirectory: string, passed: GateStep[], skipped: GateStep[]): GateViolation[] {
   if (!passed.includes('build')) {
     skipped.push('release-files');
     return [];
@@ -719,7 +766,7 @@ function checkReleaseFiles(targetDir: string, passed: GateStep[], skipped: GateS
 
   let emitted: string[];
   try {
-    emitted = readdirSync(join(targetDir, BUILD_DIST_FOLDER), { withFileTypes: true })
+    emitted = readdirSync(join(targetDirectory, BUILD_DIST_FOLDER), { withFileTypes: true })
       .filter((entry) => entry.isFile())
       .map((entry) => entry.name);
   } catch {
@@ -754,19 +801,19 @@ function checkReleaseFiles(targetDir: string, passed: GateStep[], skipped: GateS
  * (an empty `styles.css` is exactly as inert), and it is the ONLY css in the folder -- which is what
  * catches a half-fix that writes `styles.css` and leaves the misnamed original beside it.
  */
-function checkStyles(targetDir: string, passed: GateStep[], skipped: GateStep[]): GateViolation[] {
+function checkStyles(targetDirectory: string, passed: GateStep[], skipped: GateStep[]): GateViolation[] {
   if (!passed.includes('build')) {
     skipped.push('styles');
     return [];
   }
 
-  const importingModule = findStylesheetImportingModule(targetDir);
+  const importingModule = findStylesheetImportingModule(targetDirectory);
   if (importingModule === null) {
     skipped.push('styles');
     return [];
   }
 
-  const distFolder = join(targetDir, BUILD_DIST_FOLDER);
+  const distFolder = join(targetDirectory, BUILD_DIST_FOLDER);
   let emitted: string[];
   try {
     emitted = readdirSync(distFolder, { withFileTypes: true })
@@ -809,13 +856,13 @@ function checkStyles(targetDir: string, passed: GateStep[], skipped: GateStep[])
  * The exit code alone is not evidence: jest and vitest both exit 0 having collected nothing, so a test
  * script pointed at a suffix no project declares reports success while running nothing at all.
  */
-function checkTests(targetDir: string, answers: Answers, scripts: Readonly<Record<string, string>>, passed: GateStep[], skipped: GateStep[]): GateViolation[] {
+function checkTests(targetDirectory: string, answers: Answers, scripts: Readonly<Record<string, string>>, passed: GateStep[], skipped: GateStep[]): GateViolation[] {
   if (!Object.hasOwn(scripts, 'test')) {
     skipped.push('test');
     return [];
   }
 
-  const result = runGateCommand(runScriptCommand(answers, 'test'), targetDir);
+  const result = runGateCommand(runScriptCommand(answers, 'test'), targetDirectory);
   if (!result.ok) {
     return [{ detail: result.output, kind: 'step-failed', step: 'test' }];
   }
@@ -856,15 +903,15 @@ function checkTests(targetDir: string, answers: Answers, scripts: Readonly<Recor
  * encoding fails here, which is the right outcome -- it means a bundler changed what it emits and
  * somebody should look at it.
  */
-function checkWasm(targetDir: string, passed: GateStep[], skipped: GateStep[]): GateViolation[] {
-  const modulePath = join(targetDir, WASM_MODULE_PATH);
+function checkWasm(targetDirectory: string, passed: GateStep[], skipped: GateStep[]): GateViolation[] {
+  const modulePath = join(targetDirectory, WASM_MODULE_PATH);
   if (!passed.includes('build') || !existsSync(modulePath)) {
     skipped.push('wasm');
     return [];
   }
 
   const moduleBytes = readFileSync(modulePath);
-  const distFolder = join(targetDir, BUILD_DIST_FOLDER);
+  const distFolder = join(targetDirectory, BUILD_DIST_FOLDER);
 
   let emitted: string[];
   try {
@@ -893,7 +940,7 @@ function checkWasm(targetDir: string, passed: GateStep[], skipped: GateStep[]): 
   // Encodings are ASCII, so they match under it unchanged.
   const bundleText = bundle.toString('latin1');
   const base64 = moduleBytes.toString('base64');
-  const inBundle = bundleText.includes(base64)
+  const isInBundle = bundleText.includes(base64)
     // Parcel percent-encodes the payload of its `data-url:` output, so the same base64 reaches the
     // Bundle with every `/` written `%2F`. Known here as its own encoding rather than by decoding
     // The whole bundle, which would be a much larger claim about a much larger string.
@@ -901,7 +948,7 @@ function checkWasm(targetDir: string, passed: GateStep[], skipped: GateStep[]): 
     || bundleText.includes([...moduleBytes].join(','))
     || bundle.includes(moduleBytes);
 
-  if (!inBundle) {
+  if (!isInBundle) {
     problems.push(`\`${BUILD_DIST_FOLDER}/main.js\` does not contain the module in any encoding this check knows.`);
   }
 
@@ -941,12 +988,12 @@ function execCommand(packageManager: string): string {
  * `null` when none does. `src/main.ts` is read first, since that is where every styling answer but
  * css-modules imports its stylesheet.
  */
-function findStylesheetImportingModule(targetDir: string): null | string {
+function findStylesheetImportingModule(targetDirectory: string): null | string {
   let modules: string[];
   try {
-    modules = readdirSync(join(targetDir, 'src'), { recursive: true, withFileTypes: true })
+    modules = readdirSync(join(targetDirectory, 'src'), { recursive: true, withFileTypes: true })
       .filter((entry) => entry.isFile() && /\.tsx?$/.test(entry.name))
-      .map((entry) => relative(targetDir, join(entry.parentPath, entry.name)))
+      .map((entry) => relative(targetDirectory, join(entry.parentPath, entry.name)))
       .filter((path) => !path.startsWith(DOCS_SHOWCASE_FOLDER + sep));
   } catch {
     return null;
@@ -954,7 +1001,7 @@ function findStylesheetImportingModule(targetDir: string): null | string {
 
   const mainTs = join('src', 'main.ts');
   modules.sort((a, b) => Number(b === mainTs) - Number(a === mainTs));
-  const found = modules.find((path) => STYLESHEET_IMPORT_PATTERN.test(readFileSync(join(targetDir, path), 'utf-8')));
+  const found = modules.find((path) => STYLESHEET_IMPORT_PATTERN.test(readFileSync(join(targetDirectory, path), 'utf-8')));
   return found?.replaceAll('\\', '/') ?? null;
 }
 
@@ -973,9 +1020,9 @@ function installCommand(packageManager: string): string {
   return packageManager === 'pnpm' ? `${command} --config.minimumReleaseAge=0` : command;
 }
 
-function readScripts(targetDir: string): Record<string, string> {
+function readScripts(targetDirectory: string): Record<string, string> {
   try {
-    return (JSON.parse(readFileSync(join(targetDir, 'package.json'), 'utf-8')) as PackageJsonScripts).scripts ?? {};
+    return (JSON.parse(readFileSync(join(targetDirectory, 'package.json'), 'utf-8')) as PackageJsonScripts).scripts ?? {};
   } catch {
     return {};
   }
@@ -998,7 +1045,7 @@ function runScriptCommand(answers: Answers, scriptName: string): string {
 function runScriptStep(
   step: GateStep,
   scriptName: string,
-  targetDir: string,
+  targetDirectory: string,
   answers: Answers,
   scripts: Readonly<Record<string, string>>,
   passed: GateStep[],
@@ -1009,7 +1056,7 @@ function runScriptStep(
     return [];
   }
 
-  const result = runGateCommand(runScriptCommand(answers, scriptName), targetDir);
+  const result = runGateCommand(runScriptCommand(answers, scriptName), targetDirectory);
   if (!result.ok) {
     return [{ detail: result.output, kind: 'step-failed', step }];
   }
@@ -1028,13 +1075,13 @@ function runScriptStep(
  * The fixture's funding page is skipped for the same reason: `testuser` has no page on most funding platforms, and
  * `polar.sh/testuser` answers 404, which failed every Polar case's first commit.
  */
-function skipAuthorProfileLink(targetDir: string, answers: Answers): void {
-  const configPath = join(targetDir, LINKINATOR_CONFIG_FILE);
+function skipAuthorProfileLink(targetDirectory: string, answers: Answers): void {
+  const configPath = join(targetDirectory, LINKINATOR_CONFIG_FILE);
   if (!existsSync(configPath)) {
     return;
   }
   const config = JSON.parse(readFileSync(configPath, 'utf-8')) as LinkinatorConfig;
-  const skip = [...config.skip ?? [], `^https://github\\.com/${answers.authorGitHubName}/?$`];
+  const skip = [...(config.skip ?? []), String.raw`^https://github\.com/${answers.authorGitHubName}/?$`];
   const fundingUrl = resolveFunding(answers)?.getUrl(answers);
   if (fundingUrl) {
     skip.push(`^${fundingUrl.replaceAll(/[$()*+.?[\\\]^{|}]/g, String.raw`\$&`)}/?$`);

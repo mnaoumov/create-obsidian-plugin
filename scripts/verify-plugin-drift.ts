@@ -20,7 +20,7 @@ import type {
 
 import {
   copyTemplates,
-  getScriptDir
+  getScriptDirectory
 } from '../src/templates.ts';
 import {
   buildConsensus,
@@ -38,7 +38,9 @@ import {
 const CLI_ARGUMENT_OFFSET = 2;
 const JSON_INDENT_SPACES = 2;
 
-/** Where the accepted differences are recorded, relative to the repo root. */
+/**
+ * Where the accepted differences are recorded, relative to the repo root.
+ */
 const BASELINE_FILE_NAME = 'plugin-drift-baseline.json';
 
 /**
@@ -63,7 +65,9 @@ interface Options {
 
 main();
 
-/** Generates one preset the way the compared plugins are shaped, and compares what comes out. */
+/**
+ * Generates one preset the way the compared plugins are shaped, and compares what comes out.
+ */
 function findingsFor(preset: string, consensus: ReturnType<typeof buildConsensus>): DriftFinding[] {
   const target = mkdtempSync(join(tmpdir(), `cop-plugin-drift-${preset}-`));
   try {
@@ -78,19 +82,15 @@ function findingsFor(preset: string, consensus: ReturnType<typeof buildConsensus
 
 function loadBaseline(repoRoot: string): Baseline {
   const path = join(repoRoot, BASELINE_FILE_NAME);
-  if (!existsSync(path)) {
-    return { accepted: {} };
-  }
-
-  return JSON.parse(readFileSync(path, 'utf-8')) as Baseline;
+  return existsSync(path) ? (JSON.parse(readFileSync(path, 'utf-8')) as Baseline) : { accepted: {} };
 }
 
 function main(): void {
-  const repoRoot = join(getScriptDir(), '..');
+  const repoRoot = join(getScriptDirectory(), '..');
   const options = parseOptions(process.argv.slice(CLI_ARGUMENT_OFFSET), repoRoot);
 
-  const pluginDirs = discoverPlugins(options.pluginsRoot);
-  if (pluginDirs.length === 0) {
+  const pluginDirectories = discoverPlugins(options.pluginsRoot);
+  if (pluginDirectories.length === 0) {
     // Not a pass. An empty plugin set means the comparison never happened, and the whole design of this
     // Repo's verification is shaped around never letting "nothing ran" look like "nothing was wrong".
     process.stderr.write(`No plugins found under ${options.pluginsRoot}.\n`);
@@ -100,20 +100,20 @@ function main(): void {
   }
 
   const notRepositories: string[] = [];
-  const profiles = pluginDirs.map((dir) => {
-    const files = listTrackedFiles(dir);
+  const profiles = pluginDirectories.map((directory) => {
+    const files = listTrackedFiles(directory);
     if (files.length === 0) {
-      notRepositories.push(dir);
+      notRepositories.push(directory);
     }
-    return extractProfile(dir, files);
+    return extractProfile(directory, files);
   });
 
   if (notRepositories.length > 0) {
     // Averaging a plugin that reported no files into the consensus would quietly lower every count,
     // Which is the one input every judgement in the baseline rests on.
     process.stderr.write('These plugin directories reported no tracked files, so the consensus would be wrong:\n');
-    for (const dir of notRepositories) {
-      process.stderr.write(`  ${dir}\n`);
+    for (const directory of notRepositories) {
+      process.stderr.write(`  ${directory}\n`);
     }
     process.exit(1);
   }
@@ -146,28 +146,39 @@ function parseOptions(argv: readonly string[], repoRoot: string): Options {
   // The workspace that holds the plugins is this repo's own parent, because that is where they live --
   // Each plugin is a sibling checkout. `--plugins-dir` is for anyone whose layout differs.
   let pluginsRoot = resolve(dirname(repoRoot));
-  let json = false;
-  let printBaseline = false;
+  let isJson = false;
+  let shouldPrintBaseline = false;
 
   for (let index = 0; index < argv.length; index++) {
     const argument = argv[index];
-    if (argument === '--plugins-dir') {
-      index++;
-      const value = argv[index];
-      if (value === undefined) {
-        throw new Error('--plugins-dir needs a directory.');
+    switch (argument) {
+      case '--json': {
+        isJson = true;
+
+        break;
       }
-      pluginsRoot = resolve(value);
-    } else if (argument === '--json') {
-      json = true;
-    } else if (argument === '--print-baseline') {
-      printBaseline = true;
-    } else {
-      throw new Error(`Unknown argument ${String(argument)}. Accepts --plugins-dir <dir>, --json, --print-baseline.`);
+      case '--plugins-dir': {
+        index++;
+        const value = argv[index];
+        if (value === undefined) {
+          throw new Error('--plugins-dir needs a directory.');
+        }
+        pluginsRoot = resolve(value);
+
+        break;
+      }
+      case '--print-baseline': {
+        shouldPrintBaseline = true;
+
+        break;
+      }
+      default: {
+        throw new Error(`Unknown argument ${String(argument)}. Accepts --plugins-dir <dir>, --json, --print-baseline.`);
+      }
     }
   }
 
-  return { json, pluginsRoot, printBaseline };
+  return { json: isJson, pluginsRoot, printBaseline: shouldPrintBaseline };
 }
 
 /**

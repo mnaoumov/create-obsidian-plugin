@@ -13,7 +13,7 @@ import process from 'node:process';
 
 import type { UpstreamLink } from '../src/verification/upstream-links.ts';
 
-import { getScriptDir } from '../src/templates.ts';
+import { getScriptDirectory } from '../src/templates.ts';
 import {
   findDeadUpstreamLinks,
   findUpstreamLinks
@@ -21,18 +21,20 @@ import {
 
 const CLI_ARGUMENT_OFFSET = 2;
 
-/** Where CI puts its checkout, since a runner has no sibling directory to find one in. */
+/**
+ * Where CI puts its checkout, since a runner has no sibling directory to find one in.
+ */
 const LIB_DIR_ENV = 'OBSIDIAN_LIB_DIR';
 
 const MAX_GIT_OUTPUT = 67_108_864;
 
 main();
 
-function listFilesAt(libDir: string, ref: string): null | ReadonlySet<string> {
+function listFilesAt(libDirectory: string, ref: string): null | ReadonlySet<string> {
   // The remote-tracking branch first: it is as fresh as the checkout's last fetch, where a local branch is
   // As fresh as its last pull. Nothing here fetches, so the answer is only ever as current as the checkout.
   for (const rev of [`origin/${ref}`, ref]) {
-    const result = spawnSync('git', ['ls-tree', '-r', '--name-only', rev], { cwd: libDir, encoding: 'utf-8', maxBuffer: MAX_GIT_OUTPUT });
+    const result = spawnSync('git', ['ls-tree', '-r', '--name-only', rev], { cwd: libDirectory, encoding: 'utf-8', maxBuffer: MAX_GIT_OUTPUT });
     if (result.status === 0) {
       return new Set(result.stdout.split('\n').map((line) => line.trim()).filter((line) => line !== ''));
     }
@@ -56,12 +58,12 @@ function listOwnFiles(repoRoot: string): string[] {
 
 function main(): void {
   loadEnvFileIfExists();
-  const repoRoot = join(getScriptDir(), '..');
-  const libDir = parseLibDir(process.argv.slice(CLI_ARGUMENT_OFFSET), repoRoot);
+  const repoRoot = join(getScriptDirectory(), '..');
+  const libDirectory = parseLibDirectory(process.argv.slice(CLI_ARGUMENT_OFFSET), repoRoot);
 
-  if (!existsSync(join(libDir, '.git'))) {
+  if (!existsSync(join(libDirectory, '.git'))) {
     // Not a pass. A check with nothing to check against is exactly how a dead link survived seven months.
-    process.stderr.write(`No obsidian-lib checkout at ${libDir}.\n`);
+    process.stderr.write(`No obsidian-lib checkout at ${libDirectory}.\n`);
     process.stderr.write(`Clone https://github.com/mnaoumov/obsidian-lib there, or point --lib-dir or ${LIB_DIR_ENV} at one.\n`);
     process.exit(1);
   }
@@ -84,12 +86,12 @@ function main(): void {
   const filesByRef = new Map<string, null | ReadonlySet<string>>();
   const dead = findDeadUpstreamLinks(links, (ref) => {
     if (!filesByRef.has(ref)) {
-      filesByRef.set(ref, listFilesAt(libDir, ref));
+      filesByRef.set(ref, listFilesAt(libDirectory, ref));
     }
     return filesByRef.get(ref) ?? null;
   });
 
-  process.stdout.write(`Checked ${String(links.length)} obsidian-lib link(s) against ${libDir}\n`);
+  process.stdout.write(`Checked ${String(links.length)} obsidian-lib link(s) against ${libDirectory}\n`);
   if (dead.length === 0) {
     return;
   }
@@ -102,9 +104,9 @@ function main(): void {
   process.exit(1);
 }
 
-function parseLibDir(argv: readonly string[], repoRoot: string): string {
+function parseLibDirectory(argv: readonly string[], repoRoot: string): string {
   // The default is the sibling checkout, which is where it sits in the workspace this repo lives in.
-  let libDir = process.env[LIB_DIR_ENV] ?? join(dirname(resolve(repoRoot)), 'obsidian-lib');
+  let libDirectory = process.env[LIB_DIR_ENV] ?? join(dirname(resolve(repoRoot)), 'obsidian-lib');
 
   for (let index = 0; index < argv.length; index++) {
     const argument = argv[index];
@@ -114,11 +116,11 @@ function parseLibDir(argv: readonly string[], repoRoot: string): string {
       if (value === undefined) {
         throw new Error('--lib-dir needs a directory.');
       }
-      libDir = value;
+      libDirectory = value;
     } else {
       throw new Error(`Unknown argument ${String(argument)}. Accepts --lib-dir <dir>.`);
     }
   }
 
-  return resolve(libDir);
+  return resolve(libDirectory);
 }

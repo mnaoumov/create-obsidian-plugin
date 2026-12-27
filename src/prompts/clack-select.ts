@@ -26,37 +26,37 @@ interface SelectOption {
   readonly value: string;
 }
 
-interface SelectWithGoBackOptions {
+interface SelectParams {
   readonly initialValue?: string;
   readonly message: string;
   readonly options: SelectOption[];
 }
 
-export async function select(opts: SelectWithGoBackOptions): Promise<string> {
-  const selectOpts: SelectOptions<SelectOption> = {
-    options: opts.options,
+export async function select(params: SelectParams): Promise<string> {
+  const selectOptions: SelectOptions<SelectOption> = {
+    options: params.options,
     render() {
-      const withGuide = settings.withGuide;
-      const header = `${withGuide ? `${styleText('gray', S_BAR)}\n` : ''}${$symbol(this.state)}  ${opts.message}\n`;
+      const hasGuide = settings.withGuide;
+      const header = `${hasGuide ? `${styleText('gray', S_BAR)}\n` : ''}${$symbol(this.state)}  ${params.message}\n`;
       const selected = this.options[this.cursor];
 
       switch (this.state) {
         case 'cancel': {
-          const bar = withGuide ? `${styleText('gray', S_BAR)}  ` : '';
+          const bar = hasGuide ? `${styleText('gray', S_BAR)}  ` : '';
           const label = selected?.label ?? '';
-          return `${header}${bar}${styleText(['strikethrough', 'dim'], label)}${withGuide ? `\n${styleText('gray', S_BAR)}` : ''}`;
+          return `${header}${bar}${styleText(['strikethrough', 'dim'], label)}${hasGuide ? `\n${styleText('gray', S_BAR)}` : ''}`;
         }
         case 'submit': {
-          const bar = withGuide ? `${styleText('gray', S_BAR)}  ` : '';
+          const bar = hasGuide ? `${styleText('gray', S_BAR)}  ` : '';
           const label = selected?.label ?? '';
           return `${header}${bar}${styleText('dim', label)}`;
         }
         default: {
-          const bar = withGuide ? `${styleText('cyan', S_BAR)}  ` : '';
-          const barEnd = withGuide ? styleText('cyan', S_BAR_END) : '';
-          const lines = this.options.map((opt, i) => {
+          const bar = hasGuide ? `${styleText('cyan', S_BAR)}  ` : '';
+          const barEnd = hasGuide ? styleText('cyan', S_BAR_END) : '';
+          const lines = this.options.map((opt, index) => {
             const o = opt;
-            const isActive = i === this.cursor;
+            const isActive = index === this.cursor;
             const radio = isActive ? styleText('green', S_RADIO_ACTIVE) : styleText('dim', S_RADIO_INACTIVE);
             const label = isActive ? o.label : styleText('dim', o.label);
             const hint = o.hint && isActive ? ` ${styleText('dim', `(${o.hint})`)}` : '';
@@ -68,11 +68,11 @@ export async function select(opts: SelectWithGoBackOptions): Promise<string> {
     }
   };
 
-  if (opts.initialValue !== undefined) {
-    selectOpts.initialValue = opts.initialValue;
+  if (params.initialValue !== undefined) {
+    selectOptions.initialValue = params.initialValue;
   }
 
-  const prompt = new SelectPrompt(selectOpts);
+  const prompt = new SelectPrompt(selectOptions);
 
   prompt.on('key', (_char: string | undefined, key: Key) => {
     if (key.name === 'escape') {

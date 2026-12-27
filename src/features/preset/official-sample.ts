@@ -1,6 +1,8 @@
 import { FeatureOption } from '../../feature-option.ts';
 
-/** The `preset` value that copies obsidianmd/obsidian-sample-plugin instead of rendering the templates. */
+/**
+ * The `preset` value that copies obsidianmd/obsidian-sample-plugin instead of rendering the templates.
+ */
 export const OFFICIAL_SAMPLE_PRESET = 'official-sample';
 
 /**

@@ -30,14 +30,18 @@
  * `invalid`.
  */
 
-/** One answer the directory would reject, named by the key that sets it. */
+/**
+ * One answer the directory would reject, named by the key that sets it.
+ */
 export interface ManifestAnswerProblem {
   readonly key: string;
   readonly message: string;
   readonly value: string;
 }
 
-/** The three answers that become `manifest.json`'s listed fields. */
+/**
+ * The three answers that become `manifest.json`'s listed fields.
+ */
 export interface ManifestAnswers {
   readonly pluginDescription: string;
   readonly pluginId: string;
@@ -90,25 +94,39 @@ export const CORE_FEATURE_NAMES: readonly string[] = [
   'Workspaces'
 ];
 
-/** The longest description the directory accepts. */
+/**
+ * The longest description the directory accepts.
+ */
 export const MAX_DESCRIPTION_LENGTH = 250;
 
-/** The shortest description that can plausibly say what a plugin does. */
+/**
+ * The shortest description that can plausibly say what a plugin does.
+ */
 export const MIN_DESCRIPTION_LENGTH = 10;
 
-/** The only characters an `id` may hold. */
+/**
+ * The only characters an `id` may hold.
+ */
 const ALLOWED_ID_CHARACTERS = /^[a-z0-9-]+$/;
 
-/** Basic Latin letters and digits, spaces, and the three punctuation marks a `name` may use. */
+/**
+ * Basic Latin letters and digits, spaces, and the three punctuation marks a `name` may use.
+ */
 const ALLOWED_NAME_CHARACTERS = /^[A-Za-z0-9 \-+()]+$/;
 
-/** Anything the Unicode tables call a pictograph, which is what the directory means by an emoji. */
+/**
+ * Anything the Unicode tables call a pictograph, which is what the directory means by an emoji.
+ */
 const EMOJI = /\p{Extended_Pictographic}/u;
 
-/** `Obsidian` as a whole word, which is the shape the directory objects to in a description. */
+/**
+ * `Obsidian` as a whole word, which is the shape the directory objects to in a description.
+ */
 const OBSIDIAN_WORD = /\bobsidian\b/i;
 
-/** `Obsidian` and the two abbreviations of it the directory also rejects in a `name`. */
+/**
+ * `Obsidian` and the two abbreviations of it the directory also rejects in a `name`.
+ */
 const OBSIDIAN_NAME_VARIANTS = /obsi|sidian/i;
 
 /**
@@ -130,7 +148,7 @@ const SELF_REFERENCE_PATTERNS = [
  * accept them.
  *
  * Exists for the answers NOBODY TYPED. Each of the three validators below already guards every answered
- * value -- the prompts and `cli-args.ts` share one table of them -- but a DERIVED value passes through
+ * value -- the prompts and `cli-arguments.ts` share one table of them -- but a DERIVED value passes through
  * neither: `--yes --pluginId=my-plugin-helper` asks no name question and computes `My Plugin Helper`
  * from the id, which the directory rejects for carrying `Plugin`. Checking the finished set once, just
  * before anything is written, is what closes that.
@@ -259,7 +277,9 @@ export function validatePluginName(input: string | undefined): string | undefine
   return undefined;
 }
 
-/** The core plugin or feature a name collides with, in its own spelling, or `null` if none does. */
+/**
+ * The core plugin or feature a name collides with, in its own spelling, or `null` if none does.
+ */
 function findCoreFeatureName(name: string): null | string {
   const normalized = name.trim().toLowerCase();
   return CORE_FEATURE_NAMES.find((candidate) => candidate.toLowerCase() === normalized) ?? null;

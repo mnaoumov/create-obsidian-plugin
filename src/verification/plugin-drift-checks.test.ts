@@ -33,18 +33,26 @@ import {
   reconcileBaseline
 } from './plugin-drift-checks.ts';
 
-/** How many plugins a consensus fixture pretends to have profiled, chosen so halves are exact. */
+/**
+ * How many plugins a consensus fixture pretends to have profiled, chosen so halves are exact.
+ */
 const PLUGIN_COUNT = 10;
 
-/** A pair and a triple, for the small fixtures whose expected counts are written out by hand. */
+/**
+ * A pair and a triple, for the small fixtures whose expected counts are written out by hand.
+ */
 const PAIR = 2;
 
 const TRIPLE = 3;
 
-/** The `package.json` of a plugin built on the toolkit, which is what makes it comparable. */
+/**
+ * The `package.json` of a plugin built on the toolkit, which is what makes it comparable.
+ */
 const TOOLKIT_PACKAGE_JSON = { devDependencies: { '@mnaoumov/obsidian-dev-toolkit': '^19.1.0' } };
 
-/** Exactly the partial-reporting floor of the fixture plugin set, so the boundary can be tested on both sides. */
+/**
+ * Exactly the partial-reporting floor of the fixture plugin set, so the boundary can be tested on both sides.
+ */
 const HALF_THE_PLUGINS = PLUGIN_COUNT / PAIR;
 
 describe('buildConsensus', () => {
@@ -90,7 +98,7 @@ describe('compareToPlugins', () => {
     expect(findings[0]?.pluginCount).toBe(PLUGIN_COUNT);
   });
 
-  it('reports a unanimous trait whose value differs as differs, not as missing plus extra', () => {
+  it('reports a unanimous trait whose value differs, not as missing plus extra', () => {
     const findings = compareToPlugins(unanimous({ build: 'node scripts/build.ts' }), profile({ scripts: { build: 'tsc' } }));
 
     expect(findings).toHaveLength(1);
@@ -222,19 +230,19 @@ describe('reconcileBaseline', () => {
 });
 
 describe('discoverPlugins', () => {
-  const rootDir = mkdtempSync(join(tmpdir(), 'cop-plugin-drift-'));
+  const rootDirectory = mkdtempSync(join(tmpdir(), 'cop-plugin-drift-'));
 
   afterAll(() => {
-    rmSync(rootDir, { force: true, recursive: true });
+    rmSync(rootDirectory, { force: true, recursive: true });
   });
 
   function makeProject(name: string, files: readonly string[], packageJson: Record<string, unknown> = TOOLKIT_PACKAGE_JSON): void {
     for (const file of files) {
-      const path = join(rootDir, name, file);
+      const path = join(rootDirectory, name, file);
       mkdirSync(join(path, '..'), { recursive: true });
       writeFileSync(path, '');
     }
-    writeFileSync(join(rootDir, name, 'package.json'), JSON.stringify(packageJson));
+    writeFileSync(join(rootDirectory, name, 'package.json'), JSON.stringify(packageJson));
   }
 
   makeProject('hand-written', ['manifest.json', 'src/main.ts']);
@@ -243,22 +251,22 @@ describe('discoverPlugins', () => {
   makeProject('own-tooling', ['manifest.json', 'src/main.ts'], { devDependencies: { esbuild: '1.0.0' } });
 
   it('takes a plugin built on the toolkit, but neither one this generator scaffolded nor one with its own tooling', () => {
-    expect(discoverPlugins(rootDir)).toEqual([join(rootDir, 'hand-written')]);
+    expect(discoverPlugins(rootDirectory)).toEqual([join(rootDirectory, 'hand-written')]);
   });
 });
 
 describe('extractProfile', () => {
-  const projectDir = mkdtempSync(join(tmpdir(), 'cop-plugin-profile-'));
+  const projectDirectory = mkdtempSync(join(tmpdir(), 'cop-plugin-profile-'));
 
   afterAll(() => {
-    rmSync(projectDir, { force: true, recursive: true });
+    rmSync(projectDirectory, { force: true, recursive: true });
   });
 
   // The real plugins move from `jiti` to `node` one repo at a time, so the runner is not a difference in shape.
   it('reads a script run by jiti as the same script run by node', () => {
-    writeFileSync(join(projectDir, 'package.json'), JSON.stringify({ scripts: { build: 'jiti scripts/build.ts', other: 'jiti other.ts' } }));
+    writeFileSync(join(projectDirectory, 'package.json'), JSON.stringify({ scripts: { build: 'jiti scripts/build.ts', other: 'jiti other.ts' } }));
 
-    expect(extractProfile(projectDir, []).get('scripts')).toEqual(
+    expect(extractProfile(projectDirectory, []).get('scripts')).toEqual(
       new Map([
         ['build', 'node scripts/build.ts'],
         ['other', 'jiti other.ts']
@@ -273,9 +281,11 @@ describe('findingKey', () => {
   });
 });
 
-/** A consensus in which `count` of {@link PLUGIN_COUNT} plugins carry `key` under `layout`. */
+/**
+ * A consensus in which `count` of {@link PLUGIN_COUNT} plugins carry `key` under `layout`.
+ */
 function divided(count: number, key: string): ReturnType<typeof buildConsensus> {
-  const profiles = Array.from({ length: PLUGIN_COUNT }, (_unused, index) => index < count ? profile({ layout: { [key]: '' } }) : profile({}));
+  const profiles = Array.from({ length: PLUGIN_COUNT }, (_unused, index) => profile(index < count ? { layout: { [key]: '' } } : {}));
   return buildConsensus(profiles);
 }
 
@@ -301,12 +311,16 @@ function profile(traits: Partial<Record<DriftDimension, Record<string, string>>>
   return new Map(entries.map(([dimension, keys]) => [dimension, new Map(Object.entries(keys))]));
 }
 
-/** The findings of a single `all-in-one` run, which is the scope every reconciliation test but one uses. */
+/**
+ * The findings of a single `all-in-one` run, which is the scope every reconciliation test but one uses.
+ */
 function scoped(findings: readonly DriftFinding[]): ReadonlyMap<string, readonly DriftFinding[]> {
   return new Map([['all-in-one', findings]]);
 }
 
-/** A consensus in which all {@link PLUGIN_COUNT} plugins carry every given script. */
+/**
+ * A consensus in which all {@link PLUGIN_COUNT} plugins carry every given script.
+ */
 function unanimous(scripts: Record<string, string>): ReturnType<typeof buildConsensus> {
   return buildConsensus(Array.from({ length: PLUGIN_COUNT }, () => profile({ scripts })));
 }

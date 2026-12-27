@@ -7,16 +7,24 @@ import {
 import {
   DEMO_PINNED_ANSWER_KEYS,
   getAnswerableKeys
-} from './cli-args.ts';
+} from './cli-arguments.ts';
 
-/** Which shell an exported create-script is written for. */
+/**
+ * Which shell an exported create-script is written for.
+ */
 export type Shell = 'cmd' | 'sh';
 
-/** One package manager's `create` invocation, split at the point flags stop being the manager's own. */
+/**
+ * One package manager's `create` invocation, split at the point flags stop being the manager's own.
+ */
 interface CreateCommand {
-  /** Everything up to and including the package name. */
+  /**
+   * Everything up to and including the package name.
+   */
   readonly prefix: string;
-  /** What has to sit between the package name and the initializer's flags, if anything. */
+  /**
+   * What has to sit between the package name and the initializer's flags, if anything.
+   */
   readonly separator: string;
 }
 
@@ -69,23 +77,22 @@ export function formatCreateCommand(answers: Answers, shell: Shell, customTempla
     flags.push(`--customTemplate=${quote(customTemplate, shell)}`);
   }
 
-  if (shell === 'cmd') {
-    // One long line. `cmd`'s `^` continuation is silently broken by a single trailing space, and a
-    // Generated file is exactly where nobody would look for that.
-    return [head, ...flags].join(' ');
-  }
-
-  return [head, ...flags].join(' \\\n  ');
+  // One long line. `cmd`'s `^` continuation is silently broken by a single trailing space, and a
+  // Generated file is exactly where nobody would look for that.
+  return shell === 'cmd'
+    ? [head, ...flags].join(' ')
+    : [head, ...flags].join(' \\\n  ');
 }
 
-/** A runnable script that regenerates this project non-interactively. */
+/**
+ * A runnable script that regenerates this project non-interactively.
+ */
 export function formatCreateScript(answers: Answers, shell: Shell, customTemplate?: string): string {
   const command = formatCreateCommand(answers, shell, customTemplate);
-  if (shell === 'cmd') {
-    // CRLF, because a batch file with bare LF endings misbehaves on older Windows shells.
-    return ['@echo off', command, ''].join('\r\n');
-  }
-  return ['#!/usr/bin/env sh', 'set -e', '', command, ''].join('\n');
+  // CRLF, because a batch file with bare LF endings misbehaves on older Windows shells.
+  return shell === 'cmd'
+    ? ['@echo off', command, ''].join('\r\n')
+    : ['#!/usr/bin/env sh', 'set -e', '', command, ''].join('\n');
 }
 
 /**
@@ -108,12 +115,16 @@ export function getExportableKeys(answers: Answers): string[] {
   return keys.filter((key) => !DEMO_PINNED_ANSWER_KEYS.includes(key));
 }
 
-/** The file extension an exported create-script takes on each shell. */
+/**
+ * The file extension an exported create-script takes on each shell.
+ */
 export function getScriptExtension(shell: Shell): string {
   return shell === 'cmd' ? '.cmd' : '.sh';
 }
 
-/** The shell to write a create-script for on this machine. */
+/**
+ * The shell to write a create-script for on this machine.
+ */
 export function getShellForPlatform(platform: string): Shell {
   return platform === 'win32' ? 'cmd' : 'sh';
 }
@@ -127,8 +138,5 @@ export function getShellForPlatform(platform: string): Shell {
  * the compared plugins' funding and badge URLs are percent-encoded.
  */
 function quote(value: string, shell: Shell): string {
-  if (shell === 'cmd') {
-    return `"${value.replaceAll('%', '%%').replaceAll('"', '""')}"`;
-  }
-  return `'${value.replaceAll('\'', '\'\\\'\'')}'`;
+  return shell === 'cmd' ? `"${value.replaceAll('%', '%%').replaceAll('"', '""')}"` : `'${value.replaceAll('\'', '\'\\\'\'')}'`;
 }

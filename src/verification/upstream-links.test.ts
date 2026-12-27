@@ -6,7 +6,7 @@ import {
   it
 } from 'vitest';
 
-import { getScriptDir } from '../templates.ts';
+import { getScriptDirectory } from '../templates.ts';
 import {
   findDeadUpstreamLinks,
   findUpstreamLinks
@@ -14,7 +14,9 @@ import {
 
 const BASE = 'https://github.com/mnaoumov/obsidian-lib';
 
-/** Both links in the first case sit on the text's second line. */
+/**
+ * Both links in the first case sit on the text's second line.
+ */
 const LINK_LINE = 2;
 
 describe('findUpstreamLinks', () => {
@@ -45,7 +47,7 @@ describe('findUpstreamLinks', () => {
   // Stopped matching would report every template clean. So it is held to the links the templates cite today.
   it('finds the links the stylesheet templates cite', () => {
     const file = 'templates/default/src/styles/main.css_framework.ejs';
-    const text = readFileSync(join(getScriptDir(), '..', file), 'utf-8');
+    const text = readFileSync(join(getScriptDirectory(), '..', file), 'utf-8');
     expect(findUpstreamLinks(file, text).map((link) => link.path)).toEqual(['src/styles/main.scss', 'src/css-class.ts']);
   });
 });

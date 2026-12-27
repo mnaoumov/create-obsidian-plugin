@@ -32,37 +32,37 @@ import {
 } from './render-checks.ts';
 
 describe('checkRenderedProject', () => {
-  let targetDir: string;
+  let targetDirectory: string;
 
   beforeEach(() => {
-    targetDir = mkdtempSync(join(tmpdir(), 'cop-render-check-'));
+    targetDirectory = mkdtempSync(join(tmpdir(), 'cop-render-check-'));
   });
 
   afterEach(() => {
-    rmSync(targetDir, { force: true, recursive: true });
+    rmSync(targetDirectory, { force: true, recursive: true });
   });
 
   function put(relativePath: string, content: string): void {
-    const full = join(targetDir, relativePath);
+    const full = join(targetDirectory, relativePath);
     mkdirSync(dirname(full), { recursive: true });
     writeFileSync(full, content);
   }
 
   function kindsFor(relativePath: string): string[] {
-    return checkRenderedProject(targetDir, makeAnswers())
+    return checkRenderedProject(targetDirectory, makeAnswers())
       .filter((violation) => violation.subject === relativePath)
       .map((violation) => violation.kind);
   }
 
   function detailFor(relativePath: string): string {
-    return checkRenderedProject(targetDir, makeAnswers()).find((violation: RenderViolation) => violation.subject === relativePath)?.detail ?? '';
+    return checkRenderedProject(targetDirectory, makeAnswers()).find((violation: RenderViolation) => violation.subject === relativePath)?.detail ?? '';
   }
 
   describe('.env.example', () => {
     const OBSIDIAN_CONFIG_FOLDER_LINES = '# The vault folder. Optional.\n# OBSIDIAN_CONFIG_FOLDER=path/to/vault/.obsidian\n';
 
     function detailsFor(preset: string): string[] {
-      return checkRenderedProject(targetDir, makeAnswers({ preset }))
+      return checkRenderedProject(targetDirectory, makeAnswers({ preset }))
         .filter((violation) => violation.kind === 'env-example')
         .map((violation) => violation.detail);
     }
@@ -359,22 +359,22 @@ describe('checkRenderedProject', () => {
 });
 
 describe('renderAndCheck', () => {
-  let targetDir: string;
+  let targetDirectory: string;
 
   beforeEach(() => {
-    targetDir = mkdtempSync(join(tmpdir(), 'cop-render-'));
+    targetDirectory = mkdtempSync(join(tmpdir(), 'cop-render-'));
   });
 
   afterEach(() => {
-    rmSync(targetDir, { force: true, recursive: true });
+    rmSync(targetDirectory, { force: true, recursive: true });
   });
 
   it('renders a real case cleanly', () => {
-    expect(renderAndCheck(makeAnswers(), targetDir)).toEqual([]);
+    expect(renderAndCheck(makeAnswers(), targetDirectory)).toEqual([]);
   });
 
   it('reports a render that throws instead of throwing', () => {
-    const violations = renderAndCheck(makeAnswers({ preset: 'no-such-preset' }), targetDir);
+    const violations = renderAndCheck(makeAnswers({ preset: 'no-such-preset' }), targetDirectory);
     expect(violations.map((violation) => violation.kind)).toEqual(['render-threw']);
   });
 });
@@ -395,14 +395,14 @@ describe('the answer space, rendered', () => {
 
   for (const valueIndices of buildCoveringArray({ dimensionSizes: ANSWER_SPACE_DIMENSION_SIZES, strength: SWEEP_STRENGTH })) {
     const answers = answersFromValueIndices(valueIndices);
-    const targetDir = mkdtempSync(join(tmpdir(), 'cop-render-sweep-'));
+    const targetDirectory = mkdtempSync(join(tmpdir(), 'cop-render-sweep-'));
     cases++;
     try {
-      for (const violation of renderAndCheck(answers, targetDir)) {
+      for (const violation of renderAndCheck(answers, targetDirectory)) {
         failures.push(`[${violation.kind}] ${violation.subject}: ${violation.detail}\n    case: ${describeCase(answers)}`);
       }
     } finally {
-      rmSync(targetDir, { force: true, recursive: true });
+      rmSync(targetDirectory, { force: true, recursive: true });
     }
   }
 

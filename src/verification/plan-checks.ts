@@ -9,35 +9,51 @@ import type { Answers } from '../answers/answers.ts';
 import type { TemplateBuilder } from '../template-builder.ts';
 
 import { describeCase } from '../answers/answer-space.ts';
-import { indexTemplateDir } from '../template-index.ts';
+import { indexTemplateDirectory } from '../template-index.ts';
 import {
   ASSET_EXTENSIONS,
   buildTemplate,
   getDestinationPath,
-  getScriptDir,
+  getScriptDirectory,
   isPartialTemplatePath
 } from '../templates.ts';
 
-/** What one case's plan came to: what is wrong with it, and the dependency set it declared. */
+/**
+ * What one case's plan came to: what is wrong with it, and the dependency set it declared.
+ */
 export interface CaseCheckResult {
-  /** `null` when the plan could not be built at all, so the case declares no dependency set. */
+  /**
+   * `null` when the plan could not be built at all, so the case declares no dependency set.
+   */
   readonly dependencySignature: null | string;
   readonly violations: PlanViolation[];
 }
 
-/** One partial file on disk, parsed into the three things the composition system keys it on. */
+/**
+ * One partial file on disk, parsed into the three things the composition system keys it on.
+ */
 export interface PartialFile {
-  /** The template this partial contributes to -- itself a partial path when the composition is nested. */
+  /**
+   * The template this partial contributes to -- itself a partial path when the composition is nested.
+   */
   readonly basePath: string;
-  /** The partial name a case has to contribute for this file to be included. */
+  /**
+   * The partial name a case has to contribute for this file to be included.
+   */
   readonly partialName: string;
-  /** Path relative to the templates directory, `.ejs` included. */
+  /**
+   * Path relative to the templates directory, `.ejs` included.
+   */
   readonly path: string;
-  /** The `render(section)` this file answers, or `null` for the whole-file form. */
+  /**
+   * The `render(section)` this file answers, or `null` for the whole-file form.
+   */
   readonly section: null | string;
 }
 
-/** What a plan-level check found, in a form a sweep can print without re-deriving anything. */
+/**
+ * What a plan-level check found, in a form a sweep can print without re-deriving anything.
+ */
 export interface PlanViolation {
   readonly detail: string;
   readonly kind: PlanViolationKind;
@@ -61,13 +77,17 @@ export type PlanViolationKind =
   | 'plan-threw'
   | 'unreachable-render-section';
 
-/** One `<%- render(...) %>` call site, and the template whose partials it composes. */
+/**
+ * One `<%- render(...) %>` call site, and the template whose partials it composes.
+ */
 export interface RenderSite {
   readonly basePath: string;
   readonly section: string;
 }
 
-/** Everything the checks need to know about `templates/default`, read from disk once. */
+/**
+ * Everything the checks need to know about `templates/default`, read from disk once.
+ */
 export interface TemplateInventory {
   /**
    * Registered paths carried verbatim by an asset template -- a file with no `.ejs` whose bytes are the
@@ -78,9 +98,13 @@ export interface TemplateInventory {
    * `empty-emitted-file`.
    */
   readonly assetTemplates: Set<string>;
-  /** Registered paths that have their own `.ejs` and so are not composed from partials. */
+  /**
+   * Registered paths that have their own `.ejs` and so are not composed from partials.
+   */
   readonly directTemplates: Set<string>;
-  /** Direct templates whose `.ejs` is byte-empty, which no case can render into anything. */
+  /**
+   * Direct templates whose `.ejs` is byte-empty, which no case can render into anything.
+   */
   readonly emptyTemplates: Set<string>;
   readonly partials: PartialFile[];
   readonly renderSites: RenderSite[];
@@ -108,7 +132,9 @@ export interface TemplateUsage {
 
 const EJS_SUFFIX = '.ejs';
 
-/** The `addScript` default command shape, whose tail is the `scripts/<name>.ts` the script needs. */
+/**
+ * The `addScript` default command shape, whose tail is the `scripts/<name>.ts` the script needs.
+ */
 const NODE_SCRIPT_PREFIX = 'node scripts/';
 
 /**
@@ -164,11 +190,11 @@ export function checkPlan(builder: TemplateBuilder, answers: Answers, inventory:
   const partials = builder.partials;
   const files = builder.templateFiles;
   const emitted: string[] = [];
-  let anySubstitution = false;
+  let hasAnySubstitution = false;
 
   for (const registeredPath of files) {
     emitted.push(registeredPath);
-    anySubstitution ||= registeredPath.includes('%');
+    hasAnySubstitution ||= registeredPath.includes('%');
 
     const emptyReason = findEmptyReason(registeredPath, partials, inventory);
     if (emptyReason !== null) {
@@ -183,7 +209,7 @@ export function checkPlan(builder: TemplateBuilder, answers: Answers, inventory:
   // `templateFiles` is a Set, so paths that pass through unchanged are already distinct -- only an
   // Answer substitution can make two of them land on one destination. Nothing registers a `%=` path
   // Today, so this whole pass is skipped, which matters at billions of cases.
-  if (anySubstitution) {
+  if (hasAnySubstitution) {
     violations.push(...checkDestinations(emitted, answers));
   }
 
@@ -235,7 +261,9 @@ export function checkUsage(usage: TemplateUsage, inventory: TemplateInventory): 
   return violations;
 }
 
-/** Reads the sections a `<%- render(...) %>` site names, ignoring the no-section whole-file form. */
+/**
+ * Reads the sections a `<%- render(...) %>` site names, ignoring the no-section whole-file form.
+ */
 export function collectRenderSections(templateBody: string): string[] {
   const sections: string[] = [];
   for (const match of templateBody.matchAll(RENDER_SITE_PATTERN)) {
@@ -252,7 +280,9 @@ export function collectRenderSections(templateBody: string): string[] {
   return sections;
 }
 
-/** Records what one case registered, so the repo-level checks can be run over a whole sweep. */
+/**
+ * Records what one case registered, so the repo-level checks can be run over a whole sweep.
+ */
 export function collectUsage(builder: TemplateBuilder, usage: TemplateUsage): void {
   for (const partialName of builder.partials) {
     usage.partialNames.add(partialName);
@@ -274,15 +304,17 @@ export function dependencySignature(builder: TemplateBuilder): string {
   return createHash('sha256').update(declared).digest('hex');
 }
 
-/** Reads `templates/default` into the shape the checks query, walking it once. */
-export function loadTemplateInventory(templatesDir: string = defaultTemplatesDir()): TemplateInventory {
+/**
+ * Reads `templates/default` into the shape the checks query, walking it once.
+ */
+export function loadTemplateInventory(templatesDirectory: string = defaultTemplatesDirectory()): TemplateInventory {
   const assetTemplates = new Set<string>();
   const directTemplates = new Set<string>();
   const emptyTemplates = new Set<string>();
   const partials: PartialFile[] = [];
   const renderSites: RenderSite[] = [];
 
-  for (const [relativePath, physicalPath] of indexTemplateDir(templatesDir)) {
+  for (const [relativePath, physicalPath] of indexTemplateDirectory(templatesDirectory)) {
     if (ASSET_EXTENSIONS.has(extname(relativePath))) {
       assetTemplates.add(relativePath);
       continue;
@@ -293,7 +325,7 @@ export function loadTemplateInventory(templatesDir: string = defaultTemplatesDir
     }
 
     const withoutSuffix = relativePath.slice(0, -EJS_SUFFIX.length);
-    const body = readFileSync(join(templatesDir, physicalPath), 'utf-8');
+    const body = readFileSync(join(templatesDirectory, physicalPath), 'utf-8');
 
     if (isPartialTemplatePath(relativePath)) {
       partials.push(parsePartialPath(relativePath));
@@ -329,7 +361,9 @@ export function loadTemplateInventory(templatesDir: string = defaultTemplatesDir
   };
 }
 
-/** An empty usage record, to be filled by {@link collectUsage} as a sweep visits cases. */
+/**
+ * An empty usage record, to be filled by {@link collectUsage} as a sweep visits cases.
+ */
 export function newUsage(): TemplateUsage {
   return {
     partialNames: new Set<string>(),
@@ -369,7 +403,9 @@ export function parsePartialPath(relativePath: string): PartialFile {
   };
 }
 
-/** Reports registered paths that resolve to one destination, so one silently overwrites the other. */
+/**
+ * Reports registered paths that resolve to one destination, so one silently overwrites the other.
+ */
 function checkDestinations(emitted: readonly string[], answers: Answers): PlanViolation[] {
   const violations: PlanViolation[] = [];
   const claimants = new Map<string, string>();
@@ -463,11 +499,13 @@ function checkScriptFiles(scripts: Readonly<Record<string, string>>, files: Read
   return violations;
 }
 
-function defaultTemplatesDir(): string {
-  return join(getScriptDir(), '..', 'templates', 'default');
+function defaultTemplatesDirectory(): string {
+  return join(getScriptDirectory(), '..', 'templates', 'default');
 }
 
-/** Says why a registered file would be written empty, or `null` when something will fill it. */
+/**
+ * Says why a registered file would be written empty, or `null` when something will fill it.
+ */
 function findEmptyReason(registeredPath: string, partials: ReadonlySet<string>, inventory: TemplateInventory): null | string {
   // An asset is its own bytes -- there is no partial for it to be composed from, and nothing that could
   // Render it empty. The render tier is what checks those bytes are a module.

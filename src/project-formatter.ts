@@ -22,13 +22,13 @@ export interface ProjectFormatter {
    * it (a file type it does not know). An ignored path may come back formatted: this is only ever compared
    * against what is on disk, never written.
    */
-  formatContent(destinationPath: string, content: string): null | string;
+  readonly formatContent: (destinationPath: string, content: string) => null | string;
 
   /**
    * Formats files in place. Paths are passed explicitly, and both formatters still honour their own ignore
    * settings for an explicit path, so a demo-vault file stays byte for byte what was rendered.
    */
-  formatFiles(destinationPaths: readonly string[]): void;
+  readonly formatFiles: (destinationPaths: readonly string[]) => void;
 }
 
 interface BinPackageJson {
@@ -36,21 +36,21 @@ interface BinPackageJson {
 }
 
 interface FormatterCli {
-  readonly checkArgs: (destinationPath: string) => string[];
+  readonly checkArguments: (destinationPath: string) => string[];
   readonly packageName: string;
-  readonly writeArgs: (destinationPaths: readonly string[]) => string[];
+  readonly writeArguments: (destinationPaths: readonly string[]) => string[];
 }
 
 const FORMATTER_COMMANDS: Readonly<Record<string, FormatterCli>> = {
   biome: {
-    checkArgs: (destinationPath) => ['format', `--stdin-file-path=${destinationPath}`],
+    checkArguments: (destinationPath) => ['format', `--stdin-file-path=${destinationPath}`],
     packageName: '@biomejs/biome',
-    writeArgs: (destinationPaths) => ['format', '--write', '--no-errors-on-unmatched', ...destinationPaths]
+    writeArguments: (destinationPaths) => ['format', '--write', '--no-errors-on-unmatched', ...destinationPaths]
   },
   prettier: {
-    checkArgs: (destinationPath) => ['--stdin-filepath', destinationPath],
+    checkArguments: (destinationPath) => ['--stdin-filepath', destinationPath],
     packageName: 'prettier',
-    writeArgs: (destinationPaths) => ['--write', '--ignore-unknown', ...destinationPaths]
+    writeArguments: (destinationPaths) => ['--write', '--ignore-unknown', ...destinationPaths]
   }
 };
 
@@ -61,43 +61,45 @@ const FORMATTER_COMMANDS: Readonly<Record<string, FormatterCli>> = {
  * project's files are byte for byte the render. The CLI is run through `node` from the package's own `bin`
  * entry rather than through `node_modules/.bin`, which is a `.cmd` shim on Windows.
  */
-export function createProjectFormatter(targetDir: string, formatter: string): null | ProjectFormatter {
+export function createProjectFormatter(targetDirectory: string, formatter: string): null | ProjectFormatter {
   const cli = FORMATTER_COMMANDS[formatter];
   if (!needsInitialFormat(formatter) || cli === undefined) {
     return null;
   }
 
-  const binPath = resolveBin(targetDir, cli.packageName);
+  const binPath = resolveBin(targetDirectory, cli.packageName);
   if (binPath === null) {
     return null;
   }
 
   return {
     formatContent(destinationPath: string, content: string): null | string {
-      return runCli(binPath, targetDir, cli.checkArgs(destinationPath), content);
+      return runCli(binPath, targetDirectory, cli.checkArguments(destinationPath), content);
     },
     formatFiles(destinationPaths: readonly string[]): void {
       if (destinationPaths.length > 0) {
-        runCli(binPath, targetDir, cli.writeArgs(destinationPaths));
+        runCli(binPath, targetDirectory, cli.writeArguments(destinationPaths));
       }
     }
   };
 }
 
-function resolveBin(targetDir: string, packageName: string): null | string {
-  const packageDir = join(targetDir, 'node_modules', packageName);
-  const packageJsonPath = join(packageDir, 'package.json');
+function resolveBin(targetDirectory: string, packageName: string): null | string {
+  const packageDirectory = join(targetDirectory, 'node_modules', packageName);
+  const packageJsonPath = join(packageDirectory, 'package.json');
   if (!existsSync(packageJsonPath)) {
     return null;
   }
 
   const { bin } = JSON.parse(readFileSync(packageJsonPath, 'utf-8')) as BinPackageJson;
   const relativeBin = typeof bin === 'string' ? bin : Object.values(bin ?? {})[0];
-  return relativeBin === undefined ? null : join(packageDir, relativeBin);
+  return relativeBin === undefined ? null : join(packageDirectory, relativeBin);
 }
 
-/** The CLI's stdout when it exits 0, otherwise `null`: a file type the formatter does not know, or a failure. */
-function runCli(binPath: string, targetDir: string, args: readonly string[], input?: string): null | string {
-  const result = spawnSync(process.execPath, [binPath, ...args], { cwd: targetDir, encoding: 'utf-8', input });
+/**
+ * The CLI's stdout when it exits 0, otherwise `null`: a file type the formatter does not know, or a failure.
+ */
+function runCli(binPath: string, targetDirectory: string, arguments_: readonly string[], input?: string): null | string {
+  const result = spawnSync(process.execPath, [binPath, ...arguments_], { cwd: targetDirectory, encoding: 'utf-8', input });
   return result.status === 0 ? result.stdout : null;
 }

@@ -44,7 +44,7 @@ import { Dependency } from './template-builder.ts';
 import {
   buildTemplate,
   copyTemplates,
-  getScriptDir,
+  getScriptDirectory,
   getToolkitWorkflowRef,
   isPartialTemplatePath,
   recordHashesOnDisk,
@@ -114,12 +114,12 @@ describe('buildTemplate', () => {
 
     it('always includes base dependencies', () => {
       const builder = buildTemplate(makeAnswers());
-      const depNames = builder.dependencies.map((d) => d.packageName);
-      expect(depNames).toContain('typescript');
-      expect(depNames).not.toContain('jiti');
-      expect(depNames).toContain('obsidian');
-      expect(depNames).toContain('tslib');
-      expect(depNames).toContain('@types/node');
+      const dependencyNames = builder.dependencies.map((d) => d.packageName);
+      expect(dependencyNames).toContain('typescript');
+      expect(dependencyNames).not.toContain('jiti');
+      expect(dependencyNames).toContain('obsidian');
+      expect(dependencyNames).toContain('tslib');
+      expect(dependencyNames).toContain('@types/node');
     });
 
     it('always includes base template files', () => {
@@ -197,10 +197,10 @@ describe('buildTemplate', () => {
 
     it('adds eslint dependencies', () => {
       const builder = buildTemplate(makeAnswers({ linter: 'eslint', preset: 'standalone' }));
-      const depNames = builder.dependencies.map((d) => d.packageName);
-      expect(depNames).toContain('eslint');
-      expect(depNames).toContain('@eslint/js');
-      expect(depNames).toContain('typescript-eslint');
+      const dependencyNames = builder.dependencies.map((d) => d.packageName);
+      expect(dependencyNames).toContain('eslint');
+      expect(dependencyNames).toContain('@eslint/js');
+      expect(dependencyNames).toContain('typescript-eslint');
     });
 
     // The toolkit presets get the shared config, which brings its own plugins, so the three
@@ -210,12 +210,12 @@ describe('buildTemplate', () => {
     // Manual one the moment the package leaves the project.
     it('declares only the eslint packages a framework preset actually uses', () => {
       const builder = buildTemplate(makeAnswers({ linter: 'eslint', preset: 'all-in-one' }));
-      const depNames = builder.dependencies.map((d) => d.packageName);
-      expect(depNames).toContain('eslint');
-      expect(depNames).toContain('typescript-eslint');
-      expect(depNames).not.toContain('@eslint/js');
-      expect(depNames).not.toContain('globals');
-      expect(depNames).not.toContain('eslint-plugin-obsidianmd');
+      const dependencyNames = builder.dependencies.map((d) => d.packageName);
+      expect(dependencyNames).toContain('eslint');
+      expect(dependencyNames).toContain('typescript-eslint');
+      expect(dependencyNames).not.toContain('@eslint/js');
+      expect(dependencyNames).not.toContain('globals');
+      expect(dependencyNames).not.toContain('eslint-plugin-obsidianmd');
     });
 
     it('emits the shared-config wrapper on a framework preset and not on standalone', () => {
@@ -229,8 +229,8 @@ describe('buildTemplate', () => {
       expect(builder.scripts['lint']).toBe('node scripts/lint.ts');
       expect(builder.scripts['lint:fix']).toBe('node scripts/lint-fix.ts');
       expect([...builder.templateFiles]).toContain('biome.jsonc');
-      const depNames = builder.dependencies.map((d) => d.packageName);
-      expect(depNames).toContain('@biomejs/biome');
+      const dependencyNames = builder.dependencies.map((d) => d.packageName);
+      expect(dependencyNames).toContain('@biomejs/biome');
     });
 
     it('does not add lint scripts when linter is none', () => {
@@ -253,9 +253,9 @@ describe('buildTemplate', () => {
       const builder = buildTemplate(makeAnswers({ formatter: 'dprint' }));
       expect(builder.scripts['format']).toBe('node scripts/format.ts');
       expect(builder.scripts['format:check']).toBe('node scripts/format-check.ts');
-      const depNames = builder.dependencies.map((d) => d.packageName);
-      expect(depNames).toContain('dprint');
-      expect(depNames).not.toContain('prettier');
+      const dependencyNames = builder.dependencies.map((d) => d.packageName);
+      expect(dependencyNames).toContain('dprint');
+      expect(dependencyNames).not.toContain('prettier');
     });
 
     it('adds biome formatter scripts and files', () => {
@@ -263,8 +263,8 @@ describe('buildTemplate', () => {
       expect(builder.scripts['format']).toBe('node scripts/format.ts');
       expect(builder.scripts['format:check']).toBe('node scripts/format-check.ts');
       expect([...builder.templateFiles]).toContain('biome.jsonc');
-      const depNames = builder.dependencies.map((d) => d.packageName);
-      expect(depNames).toContain('@biomejs/biome');
+      const dependencyNames = builder.dependencies.map((d) => d.packageName);
+      expect(dependencyNames).toContain('@biomejs/biome');
     });
   });
 
@@ -295,8 +295,8 @@ describe('buildTemplate', () => {
       for (const preset of ['standalone', 'all-in-one', 'demo']) {
         for (const testRunner of ['jest', 'vitest']) {
           const builder = buildTemplate(makeAnswers({ preset, testRunner }));
-          const depNames = builder.dependencies.map((d) => d.packageName);
-          expect(depNames, `${preset} + ${testRunner}`).toContain('obsidian-test-mocks');
+          const dependencyNames = builder.dependencies.map((d) => d.packageName);
+          expect(dependencyNames, `${preset} + ${testRunner}`).toContain('obsidian-test-mocks');
         }
 
         const withoutRunner = buildTemplate(makeAnswers({ preset, testRunner: 'none' }));
@@ -323,64 +323,64 @@ describe('buildTemplate', () => {
   describe('bundler feature', () => {
     it('adds esbuild dependency for esbuild on standalone, whose build script imports it', () => {
       const builder = buildTemplate(makeAnswers({ bundler: 'esbuild', preset: 'standalone' }));
-      const depNames = builder.dependencies.map((d) => d.packageName);
-      expect(depNames).toContain('esbuild');
+      const dependencyNames = builder.dependencies.map((d) => d.packageName);
+      expect(dependencyNames).toContain('esbuild');
     });
 
     it.each(['all-in-one', 'demo', 'docs-showcase'] as const)('leaves esbuild to obsidian-dev-toolkit on %s', (preset) => {
       const builder = buildTemplate(makeAnswers({ bundler: 'esbuild', preset }));
-      const depNames = builder.dependencies.map((d) => d.packageName);
-      expect(depNames).not.toContain('esbuild');
+      const dependencyNames = builder.dependencies.map((d) => d.packageName);
+      expect(dependencyNames).not.toContain('esbuild');
     });
 
     it('adds rollup files and dependencies', () => {
       const builder = buildTemplate(makeAnswers({ bundler: 'rollup' }));
-      const depNames = builder.dependencies.map((d) => d.packageName);
-      expect(depNames).toContain('rollup');
+      const dependencyNames = builder.dependencies.map((d) => d.packageName);
+      expect(dependencyNames).toContain('rollup');
       expect([...builder.templateFiles]).toContain('rollup.config.mjs');
       expect([...builder.templateFiles]).toContain('scripts/rollup.config.ts');
     });
 
     it('adds vite files and dependencies', () => {
       const builder = buildTemplate(makeAnswers({ bundler: 'vite' }));
-      const depNames = builder.dependencies.map((d) => d.packageName);
-      expect(depNames).toContain('vite');
+      const dependencyNames = builder.dependencies.map((d) => d.packageName);
+      expect(dependencyNames).toContain('vite');
       expect([...builder.templateFiles]).toContain('vite.config.ts');
     });
 
     it('adds webpack files and dependencies', () => {
       const builder = buildTemplate(makeAnswers({ bundler: 'webpack', preset: 'standalone' }));
-      const depNames = builder.dependencies.map((d) => d.packageName);
-      expect(depNames).toContain('webpack');
-      expect(depNames).toContain('webpack-cli');
-      expect(depNames).toContain('ts-loader');
+      const dependencyNames = builder.dependencies.map((d) => d.packageName);
+      expect(dependencyNames).toContain('webpack');
+      expect(dependencyNames).toContain('webpack-cli');
+      expect(dependencyNames).toContain('ts-loader');
       expect([...builder.templateFiles]).toContain('webpack.config.ts');
       expect([...builder.templateFiles]).toContain('scripts/webpack.config.ts');
     });
 
     it('adds parcel files and dependencies', () => {
       const builder = buildTemplate(makeAnswers({ bundler: 'parcel', preset: 'standalone' }));
-      const depNames = builder.dependencies.map((d) => d.packageName);
-      expect(depNames).toContain('@parcel/core');
-      expect(depNames).toContain('@parcel/reporter-cli');
-      expect(depNames).toContain('@parcel/config-default');
-      expect(depNames).not.toContain('parcel');
+      const dependencyNames = builder.dependencies.map((d) => d.packageName);
+      expect(dependencyNames).toContain('@parcel/core');
+      expect(dependencyNames).toContain('@parcel/reporter-cli');
+      expect(dependencyNames).toContain('@parcel/config-default');
+      expect(dependencyNames).not.toContain('parcel');
       expect([...builder.templateFiles]).toContain('.parcelrc');
       expect([...builder.templateFiles]).toContain('scripts/parcel.ts');
     });
 
     // `parcel build` has no `--watch`, so `npm run dev` died on an unknown option, and no tier runs `dev`.
     it('watches with parcel through a script that takes the --watch build.ts passes', () => {
-      const targetDir = mkdtempSync(join(tmpdir(), 'cop-parcel-watch-'));
+      const targetDirectory = mkdtempSync(join(tmpdir(), 'cop-parcel-watch-'));
       try {
-        copyTemplates(makeAnswers({ bundler: 'parcel', preset: 'standalone' }), targetDir, '1.0.0', null);
+        copyTemplates(makeAnswers({ bundler: 'parcel', preset: 'standalone' }), targetDirectory, '1.0.0', null);
         // eslint-disable-next-line no-template-curly-in-string -- The generated script's own template literal.
-        expect(readFileSync(join(targetDir, 'scripts/build.ts'), 'utf-8')).toContain('`node scripts/parcel.ts${watchFlag}`');
-        const script = readFileSync(join(targetDir, 'scripts/parcel.ts'), 'utf-8');
+        expect(readFileSync(join(targetDirectory, 'scripts/build.ts'), 'utf-8')).toContain('`node scripts/parcel.ts${watchFlag}`');
+        const script = readFileSync(join(targetDirectory, 'scripts/parcel.ts'), 'utf-8');
         expect(script).toContain('process.argv.includes(\'--watch\')');
         expect(script).toContain('await bundler.watch(');
       } finally {
-        rmSync(targetDir, { force: true, recursive: true });
+        rmSync(targetDirectory, { force: true, recursive: true });
       }
     });
 
@@ -388,14 +388,14 @@ describe('buildTemplate', () => {
     // Lockfile in a folder above a `bun` project made that folder the root. The other package managers' lockfiles stop it.
     it('makes a bun project its own parcel root', () => {
       for (const packageManager of ['bun', 'npm', 'pnpm', 'yarn']) {
-        const targetDir = mkdtempSync(join(tmpdir(), 'cop-parcel-root-'));
+        const targetDirectory = mkdtempSync(join(tmpdir(), 'cop-parcel-root-'));
         try {
-          copyTemplates(makeAnswers({ bundler: 'parcel', packageManager, preset: 'standalone' }), targetDir, '1.0.0', null);
-          const script = readFileSync(join(targetDir, 'scripts/parcel.ts'), 'utf-8');
+          copyTemplates(makeAnswers({ bundler: 'parcel', packageManager, preset: 'standalone' }), targetDirectory, '1.0.0', null);
+          const script = readFileSync(join(targetDirectory, 'scripts/parcel.ts'), 'utf-8');
           expect(script.includes('inputFS: createInputFileSystem()'), packageManager).toBe(packageManager === 'bun');
           expect(script.includes('function createInputFileSystem()'), packageManager).toBe(packageManager === 'bun');
         } finally {
-          rmSync(targetDir, { force: true, recursive: true });
+          rmSync(targetDirectory, { force: true, recursive: true });
         }
       }
     });
@@ -410,29 +410,29 @@ describe('buildTemplate', () => {
         webpack: ['scripts/webpack.config.ts', 'new ObsidianPluginWebpackPlugin()']
       };
       for (const [bundler, [file, marker]] of Object.entries(markers)) {
-        const targetDir = mkdtempSync(join(tmpdir(), 'cop-adapter-'));
+        const targetDirectory = mkdtempSync(join(tmpdir(), 'cop-adapter-'));
         try {
           // With no option to pass, the adapter is called bare and no options file is emitted, as in every real plugin.
-          copyTemplates(makeAnswers({ bundler, hotReload: 'hot-reload-plugin', preset: 'all-in-one' }), targetDir, '1.0.0', null);
-          expect(readFileSync(join(targetDir, file), 'utf-8'), bundler).toContain(marker);
-          expect(existsSync(join(targetDir, '.parcelrc')), bundler).toBe(false);
-          expect(existsSync(join(targetDir, 'scripts/build-options.ts')), bundler).toBe(false);
+          copyTemplates(makeAnswers({ bundler, hotReload: 'hot-reload-plugin', preset: 'all-in-one' }), targetDirectory, '1.0.0', null);
+          expect(readFileSync(join(targetDirectory, file), 'utf-8'), bundler).toContain(marker);
+          expect(existsSync(join(targetDirectory, '.parcelrc')), bundler).toBe(false);
+          expect(existsSync(join(targetDirectory, 'scripts/build-options.ts')), bundler).toBe(false);
         } finally {
-          rmSync(targetDir, { force: true, recursive: true });
+          rmSync(targetDirectory, { force: true, recursive: true });
         }
       }
     });
 
     // The adapters take one option set, and the answers decide it.
     it('collects the answers into the adapters\' build options', () => {
-      const targetDir = mkdtempSync(join(tmpdir(), 'cop-build-options-'));
+      const targetDirectory = mkdtempSync(join(tmpdir(), 'cop-build-options-'));
       try {
-        copyTemplates(makeAnswers({ bundler: 'vite', hotReload: 'obsidian-cli', preset: 'all-in-one', styling: 'tailwind', uiFramework: 'solid', wasmSupport: 'wasm' }), targetDir, '1.0.0', null);
-        expect(readFileSync(join(targetDir, 'scripts/build-options.ts'), 'utf-8')).toContain(
+        copyTemplates(makeAnswers({ bundler: 'vite', hotReload: 'obsidian-cli', preset: 'all-in-one', styling: 'tailwind', uiFramework: 'solid', wasmSupport: 'wasm' }), targetDirectory, '1.0.0', null);
+        expect(readFileSync(join(targetDirectory, 'scripts/build-options.ts'), 'utf-8')).toContain(
           '= {\n  framework: \'solid\',\n  reload: \'obsidian-cli\',\n  styles: { tailwind: true },\n  wasm: true\n};'
         );
       } finally {
-        rmSync(targetDir, { force: true, recursive: true });
+        rmSync(targetDirectory, { force: true, recursive: true });
       }
     });
   });
@@ -461,13 +461,13 @@ describe('buildTemplate', () => {
     });
 
     it('registers that transformer in .parcelrc, which declares none by default', () => {
-      const targetDir = mkdtempSync(join(tmpdir(), 'cop-parcelrc-'));
+      const targetDirectory = mkdtempSync(join(tmpdir(), 'cop-parcelrc-'));
       try {
-        copyTemplates(makeAnswers({ bundler: 'parcel', preset: 'standalone', uiFramework: 'svelte' }), targetDir, '1.0.0', null);
-        const parcelrc = readFileSync(join(targetDir, '.parcelrc'), 'utf-8');
+        copyTemplates(makeAnswers({ bundler: 'parcel', preset: 'standalone', uiFramework: 'svelte' }), targetDirectory, '1.0.0', null);
+        const parcelrc = readFileSync(join(targetDirectory, '.parcelrc'), 'utf-8');
         expect(parcelrc).toContain('./parcel-transformer-svelte.cjs');
       } finally {
-        rmSync(targetDir, { force: true, recursive: true });
+        rmSync(targetDirectory, { force: true, recursive: true });
       }
     });
 
@@ -478,18 +478,18 @@ describe('buildTemplate', () => {
     // Recognizes as a dynamic import and splits all the same.
     it('keeps every dynamic import inside main.js on parcel, with or without the svelte transformer', async () => {
       for (const uiFramework of ['none', 'svelte'] as const) {
-        const targetDir = mkdtempSync(join(tmpdir(), 'cop-parcel-inline-'));
+        const targetDirectory = mkdtempSync(join(tmpdir(), 'cop-parcel-inline-'));
         try {
-          copyTemplates(makeAnswers({ bundler: 'parcel', preset: 'standalone', uiFramework }), targetDir, '1.0.0', null);
-          const parcelrc = JSON.parse(readFileSync(join(targetDir, '.parcelrc'), 'utf-8')) as ParcelRc;
+          copyTemplates(makeAnswers({ bundler: 'parcel', preset: 'standalone', uiFramework }), targetDirectory, '1.0.0', null);
+          const parcelrc = JSON.parse(readFileSync(join(targetDirectory, '.parcelrc'), 'utf-8')) as ParcelRc;
           expect(parcelrc.transformers['*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}'], uiFramework).toEqual(['./parcel-transformer-inline-imports.cjs', '...']);
 
-          const transformer = loadParcelTransformer(readFileSync(join(targetDir, 'parcel-transformer-inline-imports.cjs'), 'utf-8'));
+          const transformer = loadParcelTransformer(readFileSync(join(targetDirectory, 'parcel-transformer-inline-imports.cjs'), 'utf-8'));
           expect(await transformer('const { a } = await import("../opener.mjs");\nconst b = await import(specifier);')).toBe(
             'const { a } = await (async () => require("../opener.mjs"))();\nconst b = await import(specifier);'
           );
         } finally {
-          rmSync(targetDir, { force: true, recursive: true });
+          rmSync(targetDirectory, { force: true, recursive: true });
         }
       }
     });
@@ -505,17 +505,17 @@ describe('buildTemplate', () => {
         expect(packages, preset).toContain('@babel/preset-typescript');
         expect(packages, preset).toContain('@rollup/plugin-babel');
 
-        const targetDir = mkdtempSync(join(tmpdir(), 'cop-rollup-vue-'));
+        const targetDirectory = mkdtempSync(join(tmpdir(), 'cop-rollup-vue-'));
         try {
-          copyTemplates(answers, targetDir, '1.0.0', null);
-          const config = readFileSync(join(targetDir, 'scripts/rollup.config.ts'), 'utf-8');
+          copyTemplates(answers, targetDirectory, '1.0.0', null);
+          const config = readFileSync(join(targetDirectory, 'scripts/rollup.config.ts'), 'utf-8');
           const vueIndex = config.indexOf('vue(),');
           const tsPassIndex = config.indexOf('presets: [\'@babel/preset-typescript\']');
           expect(vueIndex, preset).toBeGreaterThan(-1);
           expect(tsPassIndex, preset).toBeGreaterThan(vueIndex);
           expect(config.indexOf('typescript({'), preset).toBeGreaterThan(tsPassIndex);
         } finally {
-          rmSync(targetDir, { force: true, recursive: true });
+          rmSync(targetDirectory, { force: true, recursive: true });
         }
       }
     });
@@ -532,12 +532,12 @@ describe('buildTemplate', () => {
         }
       ] as const;
       for (const { expected, uiFramework } of cases) {
-        const targetDir = mkdtempSync(join(tmpdir(), 'cop-rollup-babel-'));
+        const targetDirectory = mkdtempSync(join(tmpdir(), 'cop-rollup-babel-'));
         try {
-          copyTemplates(makeAnswers({ bundler: 'rollup', preset: 'standalone', uiFramework }), targetDir, '1.0.0', null);
-          expect(readFileSync(join(targetDir, 'scripts/babel.config.ts'), 'utf-8'), uiFramework).toBe(expected);
+          copyTemplates(makeAnswers({ bundler: 'rollup', preset: 'standalone', uiFramework }), targetDirectory, '1.0.0', null);
+          expect(readFileSync(join(targetDirectory, 'scripts/babel.config.ts'), 'utf-8'), uiFramework).toBe(expected);
         } finally {
-          rmSync(targetDir, { force: true, recursive: true });
+          rmSync(targetDirectory, { force: true, recursive: true });
         }
       }
     });
@@ -547,13 +547,13 @@ describe('buildTemplate', () => {
     // Expected". Every answer but `none` and `scss` reaches it through ONE shared rollup-plugin-postcss line.
     it('gives rollup exactly one postcss plugin for every stylesheet answer it does not compile with scss', () => {
       for (const styling of ['css', 'css-modules', 'postcss', 'tailwind'] as const) {
-        const targetDir = mkdtempSync(join(tmpdir(), 'cop-rollup-css-'));
+        const targetDirectory = mkdtempSync(join(tmpdir(), 'cop-rollup-css-'));
         try {
-          copyTemplates(makeAnswers({ bundler: 'rollup', preset: 'standalone', styling }), targetDir, '1.0.0', null);
-          const config = readFileSync(join(targetDir, 'scripts/rollup.config.ts'), 'utf-8');
+          copyTemplates(makeAnswers({ bundler: 'rollup', preset: 'standalone', styling }), targetDirectory, '1.0.0', null);
+          const config = readFileSync(join(targetDirectory, 'scripts/rollup.config.ts'), 'utf-8');
           expect(config.match(/postcss\(\{ extract: 'styles\.css' \}\)/gu), styling).toHaveLength(1);
         } finally {
-          rmSync(targetDir, { force: true, recursive: true });
+          rmSync(targetDirectory, { force: true, recursive: true });
         }
       }
     });
@@ -562,15 +562,15 @@ describe('buildTemplate', () => {
     // Directive rendered from inside the import partial only when that partial came first, so the rule is
     // Exempted for the whole file instead, and no import carries a directive of its own.
     it('exempts the rollup config from no-rename-default rather than each import', () => {
-      const targetDir = mkdtempSync(join(tmpdir(), 'cop-rollup-rename-'));
+      const targetDirectory = mkdtempSync(join(tmpdir(), 'cop-rollup-rename-'));
       try {
-        copyTemplates(makeAnswers({ bundler: 'rollup', preset: 'all-in-one', styling: 'scss', uiFramework: 'react', wasmSupport: 'wasm' }), targetDir, '1.0.0', null);
-        expect(readFileSync(join(targetDir, 'scripts/rollup.config.ts'), 'utf-8')).not.toContain('no-rename-default');
-        expect(readFileSync(join(targetDir, 'scripts/eslint-config.ts'), 'utf-8')).toMatch(
+        copyTemplates(makeAnswers({ bundler: 'rollup', preset: 'all-in-one', styling: 'scss', uiFramework: 'react', wasmSupport: 'wasm' }), targetDirectory, '1.0.0', null);
+        expect(readFileSync(join(targetDirectory, 'scripts/rollup.config.ts'), 'utf-8')).not.toContain('no-rename-default');
+        expect(readFileSync(join(targetDirectory, 'scripts/eslint-config.ts'), 'utf-8')).toMatch(
           /files: \['scripts\/rollup\.config\.ts'\],\n\s+rules: \{\n\s+'import-x\/no-rename-default': 'off'/u
         );
       } finally {
-        rmSync(targetDir, { force: true, recursive: true });
+        rmSync(targetDirectory, { force: true, recursive: true });
       }
     });
 
@@ -580,16 +580,16 @@ describe('buildTemplate', () => {
     // On every production build. No tier fails on a build warning, so only this test pins either fix.
     it('keeps the rollup TypeScript plugin warning-free', () => {
       for (const preset of ['standalone'] as const) {
-        const targetDir = mkdtempSync(join(tmpdir(), 'cop-rollup-ts-'));
+        const targetDirectory = mkdtempSync(join(tmpdir(), 'cop-rollup-ts-'));
         try {
-          copyTemplates(makeAnswers({ bundler: 'rollup', editorExtensions: 'codemirror', preset }), targetDir, '1.0.0', null);
-          const config = readFileSync(join(targetDir, 'scripts/rollup.config.ts'), 'utf-8');
+          copyTemplates(makeAnswers({ bundler: 'rollup', editorExtensions: 'codemirror', preset }), targetDirectory, '1.0.0', null);
+          const config = readFileSync(join(targetDirectory, 'scripts/rollup.config.ts'), 'utf-8');
           expect(config, preset).toContain('getModeForResolutionAtIndex(file, index, { module: ModuleKind.Node16 })');
           expect(config, preset).toContain('typescript: typescriptWithResolutionModes');
           expect(config, preset).toContain('inlineSourceMap: !isProduction,');
           expect(config, preset).toContain('inlineSources: !isProduction,');
         } finally {
-          rmSync(targetDir, { force: true, recursive: true });
+          rmSync(targetDirectory, { force: true, recursive: true });
         }
       }
     });
@@ -598,11 +598,11 @@ describe('buildTemplate', () => {
   describe('uiFramework feature', () => {
     it('adds svelte packages and build plugin', () => {
       const builder = buildTemplate(makeAnswers({ bundler: 'esbuild', preset: 'standalone', uiFramework: 'svelte' }));
-      const depNames = builder.dependencies.map((d) => d.packageName);
-      expect(depNames).toContain('svelte');
-      expect(depNames).toContain('svelte-check');
-      expect(depNames).toContain('svelte-preprocess');
-      expect(depNames).toContain('esbuild-svelte');
+      const dependencyNames = builder.dependencies.map((d) => d.packageName);
+      expect(dependencyNames).toContain('svelte');
+      expect(dependencyNames).toContain('svelte-check');
+      expect(dependencyNames).toContain('svelte-preprocess');
+      expect(dependencyNames).toContain('esbuild-svelte');
     });
 
     // Obsidian-dev-toolkit's esbuild build compiles Svelte through `svelte/compiler` itself, so a declaration of these two
@@ -610,12 +610,12 @@ describe('buildTemplate', () => {
     // Build unless package.json declares it.
     it.each(['all-in-one', 'demo'])('declares only svelte-check of the svelte build tooling on %s + esbuild', (preset) => {
       const builder = buildTemplate(makeAnswers({ bundler: 'esbuild', preset, uiFramework: 'svelte' }));
-      const depNames = builder.dependencies.map((d) => d.packageName);
-      expect(depNames).toContain('svelte');
-      expect(depNames).toContain('svelte-check');
+      const dependencyNames = builder.dependencies.map((d) => d.packageName);
+      expect(dependencyNames).toContain('svelte');
+      expect(dependencyNames).toContain('svelte-check');
       expect(builder.depcheckIgnores.map((ignore) => ignore.packageName)).toContain('svelte-check');
-      expect(depNames).not.toContain('esbuild-svelte');
-      expect(depNames).not.toContain('svelte-preprocess');
+      expect(dependencyNames).not.toContain('esbuild-svelte');
+      expect(dependencyNames).not.toContain('svelte-preprocess');
     });
 
     // On the framework presets obsidian-dev-toolkit compiles Svelte on every bundler, so none of them declares it.
@@ -626,34 +626,34 @@ describe('buildTemplate', () => {
       ['vite', false],
       ['parcel', false]
     ])('declares svelte-preprocess on %s only where its config imports it', (bundler, expected) => {
-      const frameworkDepNames = buildTemplate(makeAnswers({ bundler, preset: 'all-in-one', uiFramework: 'svelte' })).dependencies.map((d) => d.packageName);
-      expect(frameworkDepNames).not.toContain('svelte-preprocess');
+      const frameworkDependencyNames = buildTemplate(makeAnswers({ bundler, preset: 'all-in-one', uiFramework: 'svelte' })).dependencies.map((d) => d.packageName);
+      expect(frameworkDependencyNames).not.toContain('svelte-preprocess');
       const answers = makeAnswers({ bundler, preset: 'standalone', uiFramework: 'svelte' });
-      const depNames = buildTemplate(answers).dependencies.map((d) => d.packageName);
-      expect(depNames.includes('svelte-preprocess')).toBe(expected);
-      const targetDir = mkdtempSync(join(tmpdir(), 'cop-svelte-preprocess-'));
+      const dependencyNames = buildTemplate(answers).dependencies.map((d) => d.packageName);
+      expect(dependencyNames.includes('svelte-preprocess')).toBe(expected);
+      const targetDirectory = mkdtempSync(join(tmpdir(), 'cop-svelte-preprocess-'));
       try {
-        copyTemplates(answers, targetDir, '1.0.0', null);
-        const importers = readdirSync(join(targetDir, 'scripts')).filter((name) => readFileSync(join(targetDir, 'scripts', name), 'utf-8').includes('from \'svelte-preprocess\''));
+        copyTemplates(answers, targetDirectory, '1.0.0', null);
+        const importers = readdirSync(join(targetDirectory, 'scripts')).filter((name) => readFileSync(join(targetDirectory, 'scripts', name), 'utf-8').includes('from \'svelte-preprocess\''));
         expect(importers.length > 0, importers.join(', ')).toBe(expected);
       } finally {
-        rmSync(targetDir, { force: true, recursive: true });
+        rmSync(targetDirectory, { force: true, recursive: true });
       }
     });
 
     it('adds react packages and build plugin for vite', () => {
       const builder = buildTemplate(makeAnswers({ bundler: 'vite', preset: 'standalone', uiFramework: 'react' }));
-      const depNames = builder.dependencies.map((d) => d.packageName);
-      expect(depNames).toContain('react');
-      expect(depNames).toContain('react-dom');
-      expect(depNames).toContain('@vitejs/plugin-react');
+      const dependencyNames = builder.dependencies.map((d) => d.packageName);
+      expect(dependencyNames).toContain('react');
+      expect(dependencyNames).toContain('react-dom');
+      expect(dependencyNames).toContain('@vitejs/plugin-react');
     });
 
     it('adds preact packages and build plugin for vite', () => {
       const builder = buildTemplate(makeAnswers({ bundler: 'vite', preset: 'standalone', uiFramework: 'preact' }));
-      const depNames = builder.dependencies.map((d) => d.packageName);
-      expect(depNames).toContain('preact');
-      expect(depNames).toContain('@preact/preset-vite');
+      const dependencyNames = builder.dependencies.map((d) => d.packageName);
+      expect(dependencyNames).toContain('preact');
+      expect(dependencyNames).toContain('@preact/preset-vite');
     });
 
     it('adds preact component files', () => {
@@ -665,9 +665,9 @@ describe('buildTemplate', () => {
 
     it('adds solid packages and build plugin for vite', () => {
       const builder = buildTemplate(makeAnswers({ bundler: 'vite', preset: 'standalone', uiFramework: 'solid' }));
-      const depNames = builder.dependencies.map((d) => d.packageName);
-      expect(depNames).toContain('solid-js');
-      expect(depNames).toContain('vite-plugin-solid');
+      const dependencyNames = builder.dependencies.map((d) => d.packageName);
+      expect(dependencyNames).toContain('solid-js');
+      expect(dependencyNames).toContain('vite-plugin-solid');
     });
 
     it('adds solid component files', () => {
@@ -679,8 +679,8 @@ describe('buildTemplate', () => {
 
     it('adds lit packages and files', () => {
       const builder = buildTemplate(makeAnswers({ uiFramework: 'lit' }));
-      const depNames = builder.dependencies.map((d) => d.packageName);
-      expect(depNames).toContain('lit');
+      const dependencyNames = builder.dependencies.map((d) => d.packageName);
+      expect(dependencyNames).toContain('lit');
       const files = [...builder.templateFiles];
       expect(files).toContain('src/lit-elements/sample-lit-element.ts');
       expect(files).toContain('src/views/sample-lit-view.ts');
@@ -690,15 +690,15 @@ describe('buildTemplate', () => {
   describe('preset feature', () => {
     it('standalone includes none of the @mnaoumov packages', () => {
       const builder = buildTemplate(makeAnswers({ preset: 'standalone' }));
-      const depNames = builder.dependencies.map((d) => d.packageName);
-      expect(depNames.filter((name) => name.startsWith('@mnaoumov/') || name === 'obsidian-dev-utils')).toEqual([]);
+      const dependencyNames = builder.dependencies.map((d) => d.packageName);
+      expect(dependencyNames.filter((name) => name.startsWith('@mnaoumov/') || name === 'obsidian-dev-utils')).toEqual([]);
     });
 
     it('all-in-one includes the runtime library and both toolkits, and not obsidian-dev-utils', () => {
       const builder = buildTemplate(makeAnswers({ preset: 'all-in-one' }));
-      const depNames = builder.dependencies.map((d) => d.packageName);
-      expect(depNames).toEqual(expect.arrayContaining(['@mnaoumov/obsidian-lib', '@mnaoumov/obsidian-dev-toolkit', '@mnaoumov/typescript-dev-toolkit']));
-      expect(depNames).not.toContain('obsidian-dev-utils');
+      const dependencyNames = builder.dependencies.map((d) => d.packageName);
+      expect(dependencyNames).toEqual(expect.arrayContaining(['@mnaoumov/obsidian-lib', '@mnaoumov/obsidian-dev-toolkit', '@mnaoumov/typescript-dev-toolkit']));
+      expect(dependencyNames).not.toContain('obsidian-dev-utils');
     });
 
     it('emits the branch gate on both toolkit presets and not on standalone', () => {
@@ -783,10 +783,10 @@ describe('buildTemplate', () => {
     // Thing, the loader because each reaches the bytes differently -- and a sixth bundler added without
     // Either is a project whose `src/wasm/answer.ts` renders EMPTY and still compiles.
     it('has a declaration and a loader on disk for every bundler', () => {
-      const templatesDir = join(getScriptDir(), '..', 'templates', 'default', 'src');
+      const templatesDirectory = join(getScriptDirectory(), '..', 'templates', 'default', 'src');
       for (const bundler of BUNDLERS) {
-        expect(existsSync(join(templatesDir, `wasm.d.ts_wasm-${bundler}.ejs`)), `wasm.d.ts_wasm-${bundler}.ejs`).toBe(true);
-        expect(existsSync(join(templatesDir, 'wasm', `answer.ts_wasm-${bundler}.ejs`)), `answer.ts_wasm-${bundler}.ejs`).toBe(true);
+        expect(existsSync(join(templatesDirectory, `wasm.d.ts_wasm-${bundler}.ejs`)), `wasm.d.ts_wasm-${bundler}.ejs`).toBe(true);
+        expect(existsSync(join(templatesDirectory, 'wasm', `answer.ts_wasm-${bundler}.ejs`)), `answer.ts_wasm-${bundler}.ejs`).toBe(true);
       }
     });
 
@@ -807,7 +807,7 @@ describe('buildTemplate', () => {
     // Tree is a module rather than 39 bytes that look like one.
     it('ships a module that really answers 42', () => {
       const WASM_ANSWER = 42;
-      const modulePath = join(getScriptDir(), '..', 'templates', 'default', 'src', 'wasm', 'module.wasm');
+      const modulePath = join(getScriptDirectory(), '..', 'templates', 'default', 'src', 'wasm', 'module.wasm');
       const instance = new WebAssembly.Instance(new WebAssembly.Module(readFileSync(modulePath)));
       expect((instance.exports['answer'] as () => number)()).toBe(WASM_ANSWER);
     });
@@ -894,23 +894,23 @@ describe('buildTemplate', () => {
   describe('styling feature', () => {
     it('adds postcss packages and files', () => {
       const builder = buildTemplate(makeAnswers({ styling: 'postcss' }));
-      const depNames = builder.dependencies.map((d) => d.packageName);
-      expect(depNames).toContain('postcss');
-      expect(depNames).toContain('autoprefixer');
+      const dependencyNames = builder.dependencies.map((d) => d.packageName);
+      expect(dependencyNames).toContain('postcss');
+      expect(dependencyNames).toContain('autoprefixer');
       expect([...builder.templateFiles]).toContain('postcss.config.cjs');
       expect([...builder.templateFiles]).toContain('scripts/postcss.config.ts');
     });
 
     it('adds tailwind packages and files', () => {
       const builder = buildTemplate(makeAnswers({ preset: 'standalone', styling: 'tailwind' }));
-      const depNames = builder.dependencies.map((d) => d.packageName);
-      expect(depNames).toContain('tailwindcss');
+      const dependencyNames = builder.dependencies.map((d) => d.packageName);
+      expect(dependencyNames).toContain('tailwindcss');
       // Tailwind 4 is compiled by its own CLI, not through PostCSS: PostCSS was unreachable on the
       // Esbuild path of obsidian-dev-utils (the toolkits' predecessor), whose sass plugin claimed `.css` ahead of the seam a project can
       // Add plugins to. Compiling first means every bundler receives ordinary CSS.
-      expect(depNames).toContain('@tailwindcss/cli');
-      expect(depNames).not.toContain('@tailwindcss/postcss');
-      expect(depNames).not.toContain('postcss');
+      expect(dependencyNames).toContain('@tailwindcss/cli');
+      expect(dependencyNames).not.toContain('@tailwindcss/postcss');
+      expect(dependencyNames).not.toContain('postcss');
       expect([...builder.templateFiles]).toContain('scripts/build-styles.ts');
       expect([...builder.templateFiles]).not.toContain('scripts/postcss.config.ts');
       // Tailwind 4 detects its sources itself and needs no JavaScript config, so neither file is emitted
@@ -923,9 +923,9 @@ describe('buildTemplate', () => {
     // There is no CLI, no pre-build script and no generated stylesheet.
     it('compiles tailwind inside the build on the framework presets', () => {
       const builder = buildTemplate(makeAnswers({ preset: 'all-in-one', styling: 'tailwind' }));
-      const depNames = builder.dependencies.map((d) => d.packageName);
-      expect(depNames).toContain('@tailwindcss/postcss');
-      expect(depNames).not.toContain('@tailwindcss/cli');
+      const dependencyNames = builder.dependencies.map((d) => d.packageName);
+      expect(dependencyNames).toContain('@tailwindcss/postcss');
+      expect(dependencyNames).not.toContain('@tailwindcss/cli');
       expect([...builder.templateFiles]).not.toContain('scripts/build-styles.ts');
       expect(builder.scripts['build:styles']).toBeUndefined();
       expect(builder.buildOptions).toContainEqual({ key: 'styles', value: '{ tailwind: true }' });
@@ -941,8 +941,8 @@ describe('buildTemplate', () => {
   describe('internationalization feature', () => {
     it('adds i18next files and dependency', () => {
       const builder = buildTemplate(makeAnswers({ internationalization: 'i18next' }));
-      const depNames = builder.dependencies.map((d) => d.packageName);
-      expect(depNames).toContain('i18next');
+      const dependencyNames = builder.dependencies.map((d) => d.packageName);
+      expect(dependencyNames).toContain('i18next');
       const files = [...builder.templateFiles];
       expect(files).toContain('src/i18n/index.ts');
       expect(files).toContain('src/i18n/locales/en.json');
@@ -952,26 +952,26 @@ describe('buildTemplate', () => {
     it('gives rollup a JSON plugin for i18next, and no other bundler one', () => {
       for (const bundler of ['esbuild', 'parcel', 'rollup', 'vite', 'webpack']) {
         const builder = buildTemplate(makeAnswers({ bundler, internationalization: 'i18next' }));
-        const depNames = builder.dependencies.map((d) => d.packageName);
-        expect(depNames.includes('@rollup/plugin-json'), bundler).toBe(bundler === 'rollup');
+        const dependencyNames = builder.dependencies.map((d) => d.packageName);
+        expect(dependencyNames.includes('@rollup/plugin-json'), bundler).toBe(bundler === 'rollup');
       }
 
-      const targetDir = mkdtempSync(join(tmpdir(), 'cop-rollup-json-'));
+      const targetDirectory = mkdtempSync(join(tmpdir(), 'cop-rollup-json-'));
       try {
-        copyTemplates(makeAnswers({ bundler: 'rollup', internationalization: 'i18next' }), targetDir, '1.0.0', null);
-        const config = readFileSync(join(targetDir, 'scripts/rollup.config.ts'), 'utf-8');
+        copyTemplates(makeAnswers({ bundler: 'rollup', internationalization: 'i18next' }), targetDirectory, '1.0.0', null);
+        const config = readFileSync(join(targetDirectory, 'scripts/rollup.config.ts'), 'utf-8');
         expect(config).toContain('import jsonModule from \'@rollup/plugin-json\';');
         expect(config).toContain('const json = asPluginFactory(jsonModule);');
         expect(config).toContain('    json(),');
       } finally {
-        rmSync(targetDir, { force: true, recursive: true });
+        rmSync(targetDirectory, { force: true, recursive: true });
       }
     });
 
     it('adds typesafe-i18n files and dependency', () => {
       const builder = buildTemplate(makeAnswers({ internationalization: 'typesafe-i18n' }));
-      const depNames = builder.dependencies.map((d) => d.packageName);
-      expect(depNames).toContain('typesafe-i18n');
+      const dependencyNames = builder.dependencies.map((d) => d.packageName);
+      expect(dependencyNames).toContain('typesafe-i18n');
       const files = [...builder.templateFiles];
       expect(files).toContain('src/i18n/index.ts');
       expect(files).toContain('src/i18n/en/index.ts');
@@ -1022,20 +1022,20 @@ describe('buildTemplate', () => {
 
     it('adds commitlint and husky dependencies', () => {
       const builder = buildTemplate(makeAnswers({ commitLinting: 'conventional-commits' }));
-      const depNames = builder.dependencies.map((d) => d.packageName);
-      expect(depNames).toContain('@commitlint/cli');
-      expect(depNames).toContain('husky');
-      expect(depNames).toContain('nano-staged');
+      const dependencyNames = builder.dependencies.map((d) => d.packageName);
+      expect(dependencyNames).toContain('@commitlint/cli');
+      expect(dependencyNames).toContain('husky');
+      expect(dependencyNames).toContain('nano-staged');
     });
 
     // The toolkit's `commitlintConfig` resolves `@commitlint/config-conventional` from its own
     // Dependencies, so only the preset that extends it by name declares it.
     it('declares the conventional preset and its types only where the config is the project\'s own', () => {
       for (const preset of ['standalone', 'all-in-one', 'demo']) {
-        const depNames = buildTemplate(makeAnswers({ commitLinting: 'conventional-commits', preset })).dependencies.map((d) => d.packageName);
+        const dependencyNames = new Set(buildTemplate(makeAnswers({ commitLinting: 'conventional-commits', preset })).dependencies.map((d) => d.packageName));
         const isOwnConfig = preset === 'standalone';
-        expect(depNames.includes('@commitlint/config-conventional'), preset).toBe(isOwnConfig);
-        expect(depNames.includes('@commitlint/types'), preset).toBe(isOwnConfig);
+        expect(dependencyNames.has('@commitlint/config-conventional'), preset).toBe(isOwnConfig);
+        expect(dependencyNames.has('@commitlint/types'), preset).toBe(isOwnConfig);
       }
     });
 
@@ -1068,28 +1068,28 @@ describe('buildTemplate', () => {
     it('keeps the pre-commit hook when commit linting is declined but a linter is chosen', () => {
       const builder = buildTemplate(makeAnswers({ commitLinting: 'none', formatter: 'none', linter: 'eslint', markdownLinter: 'none' }));
       const files = [...builder.templateFiles];
-      const depNames = builder.dependencies.map((d) => d.packageName);
+      const dependencyNames = builder.dependencies.map((d) => d.packageName);
       expect(files).toContain('.husky/pre-commit');
       expect(files).toContain('.nano-staged.mjs');
       expect(files).toContain('scripts/nano-staged-config.ts');
       expect(files).toContain('scripts/prepare.ts');
       expect(files).not.toContain('.husky/commit-msg');
-      expect(depNames).toContain('husky');
-      expect(depNames).toContain('nano-staged');
-      expect(depNames).not.toContain('@commitlint/cli');
+      expect(dependencyNames).toContain('husky');
+      expect(dependencyNames).toContain('nano-staged');
+      expect(dependencyNames).not.toContain('@commitlint/cli');
       expect(builder.scripts).toHaveProperty('prepare');
     });
 
     it('emits only the commit-msg hook when nothing registers a staged-files command', () => {
       const builder = buildTemplate(makeAnswers({ commitLinting: 'conventional-commits', formatter: 'none', linter: 'none', markdownLinter: 'none' }));
       const files = [...builder.templateFiles];
-      const depNames = builder.dependencies.map((d) => d.packageName);
+      const dependencyNames = builder.dependencies.map((d) => d.packageName);
       expect(files).toContain('.husky/commit-msg');
       expect(files).toContain('scripts/prepare.ts');
       expect(files).not.toContain('.husky/pre-commit');
       expect(files).not.toContain('scripts/nano-staged-config.ts');
-      expect(depNames).toContain('husky');
-      expect(depNames).not.toContain('nano-staged');
+      expect(dependencyNames).toContain('husky');
+      expect(dependencyNames).not.toContain('nano-staged');
     });
 
     it('emits no husky at all when no hook has anything to run', () => {
@@ -1112,11 +1112,11 @@ describe('buildTemplate', () => {
         uiFramework: 'none'
       }));
       // Demo should activate react, svelte, eslint, markdownlint, cspell, scss, codemirror
-      const depNames = builder.dependencies.map((d) => d.packageName);
-      expect(depNames).toContain('react');
-      expect(depNames).toContain('svelte');
-      expect(depNames).toContain('eslint');
-      expect(depNames).toContain('cspell');
+      const dependencyNames = builder.dependencies.map((d) => d.packageName);
+      expect(dependencyNames).toContain('react');
+      expect(dependencyNames).toContain('svelte');
+      expect(dependencyNames).toContain('eslint');
+      expect(dependencyNames).toContain('cspell');
 
       expect(builder.partials.has('react')).toBe(true);
       expect(builder.partials.has('svelte')).toBe(true);
@@ -1153,15 +1153,15 @@ describe('buildTemplate', () => {
     // A forced framework whose view nothing registers is dead code the bundler never compiles -- which
     // Is how the demo preset advertised Vue while rollup could not build it.
     it('registers a view for every framework it forces in', () => {
-      const targetDir = mkdtempSync(join(tmpdir(), 'cop-demo-views-'));
+      const targetDirectory = mkdtempSync(join(tmpdir(), 'cop-demo-views-'));
       try {
-        copyTemplates(makeAnswers({ preset: 'demo' }), targetDir, '1.0.0', null);
-        const plugin = readFileSync(join(targetDir, 'src/plugin.ts'), 'utf-8');
+        copyTemplates(makeAnswers({ preset: 'demo' }), targetDirectory, '1.0.0', null);
+        const plugin = readFileSync(join(targetDirectory, 'src/plugin.ts'), 'utf-8');
         for (const view of ['SampleReactView', 'SampleSvelteView', 'SampleVueView']) {
           expect(plugin, view).toContain(`(leaf) => new ${view}(leaf)`);
         }
       } finally {
-        rmSync(targetDir, { force: true, recursive: true });
+        rmSync(targetDirectory, { force: true, recursive: true });
       }
     });
 
@@ -1179,14 +1179,14 @@ describe('buildTemplate', () => {
     it.each(['standalone', 'all-in-one'].flatMap((preset) => FRAMEWORK_VIEWS.map(([uiFramework, view]) => [preset, uiFramework, view])))(
       'registers the %s + %s view',
       (preset, uiFramework, view) => {
-        const targetDir = mkdtempSync(join(tmpdir(), 'cop-views-'));
+        const targetDirectory = mkdtempSync(join(tmpdir(), 'cop-views-'));
         try {
-          copyTemplates(makeAnswers({ preset, uiFramework }), targetDir, '1.0.0', null);
-          const plugin = readFileSync(join(targetDir, 'src/plugin.ts'), 'utf-8');
+          copyTemplates(makeAnswers({ preset, uiFramework }), targetDirectory, '1.0.0', null);
+          const plugin = readFileSync(join(targetDirectory, 'src/plugin.ts'), 'utf-8');
           expect(plugin).toContain(`(leaf) => new ${view}(leaf)`);
           expect(plugin.match(/private openViewOnLayoutReady\(/g)).toHaveLength(1);
         } finally {
-          rmSync(targetDir, { force: true, recursive: true });
+          rmSync(targetDirectory, { force: true, recursive: true });
         }
       }
     );
@@ -1217,17 +1217,17 @@ describe('buildTemplate', () => {
     it.each(
       ['standalone', 'all-in-one', 'demo']
         .flatMap((preset) => ENTRY_MODULES.map(([key, value, specifier]) => [preset, key, value, specifier]))
-        .filter(([preset, key, value]) => preset !== 'demo' || key !== 'uiFramework' || DEMO_FORCED_FRAMEWORKS.has(value ?? ''))
+        .filter(([preset, key, value = '']) => preset !== 'demo' || key !== 'uiFramework' || DEMO_FORCED_FRAMEWORKS.has(value))
     )(
       'imports the %s + %s=%s entry module %s from plugin.ts',
       (preset, key, value, specifier) => {
-        const targetDir = mkdtempSync(join(tmpdir(), 'cop-entry-modules-'));
+        const targetDirectory = mkdtempSync(join(tmpdir(), 'cop-entry-modules-'));
         try {
-          copyTemplates(makeAnswers({ [key]: value, preset }), targetDir, '1.0.0', null);
-          expect(existsSync(join(targetDir, 'src', specifier))).toBe(true);
-          expect(readFileSync(join(targetDir, 'src/plugin.ts'), 'utf-8')).toContain(`from '${specifier}';`);
+          copyTemplates(makeAnswers({ [key]: value, preset }), targetDirectory, '1.0.0', null);
+          expect(existsSync(join(targetDirectory, 'src', specifier))).toBe(true);
+          expect(readFileSync(join(targetDirectory, 'src/plugin.ts'), 'utf-8')).toContain(`from '${specifier}';`);
         } finally {
-          rmSync(targetDir, { force: true, recursive: true });
+          rmSync(targetDirectory, { force: true, recursive: true });
         }
       }
     );
@@ -1237,17 +1237,17 @@ describe('buildTemplate', () => {
     it.each(['standalone', 'all-in-one', 'demo'].flatMap((preset) => FRAMEWORK_VIEWS.map(([uiFramework]) => [preset, uiFramework])))(
       'imports only emitted modules from plugin.ts on %s + %s',
       (preset, uiFramework) => {
-        const targetDir = mkdtempSync(join(tmpdir(), 'cop-emitted-imports-'));
+        const targetDirectory = mkdtempSync(join(tmpdir(), 'cop-emitted-imports-'));
         try {
-          copyTemplates(makeAnswers({ editorExtensions: 'codemirror', internationalization: 'i18next', preset, uiFramework, wasmSupport: 'wasm' }), targetDir, '1.0.0', null);
-          const plugin = readFileSync(join(targetDir, 'src/plugin.ts'), 'utf-8');
+          copyTemplates(makeAnswers({ editorExtensions: 'codemirror', internationalization: 'i18next', preset, uiFramework, wasmSupport: 'wasm' }), targetDirectory, '1.0.0', null);
+          const plugin = readFileSync(join(targetDirectory, 'src/plugin.ts'), 'utf-8');
           const specifiers = [...plugin.matchAll(/from '(?<specifier>\.\/[^']+)';/g)].map((match) => match.groups?.['specifier'] ?? '');
           expect(specifiers.length).toBeGreaterThan(0);
           for (const specifier of specifiers) {
-            expect(existsSync(join(targetDir, 'src', specifier)), specifier).toBe(true);
+            expect(existsSync(join(targetDirectory, 'src', specifier)), specifier).toBe(true);
           }
         } finally {
-          rmSync(targetDir, { force: true, recursive: true });
+          rmSync(targetDirectory, { force: true, recursive: true });
         }
       }
     );
@@ -1260,22 +1260,22 @@ describe('buildTemplate', () => {
   // Obsidian-dev-toolkit depends on its own esbuild-sass-plugin, and no sample imports type-fest or @codemirror/language.
   describe('packages nothing in the project reaches', () => {
     it.each(['all-in-one', 'demo'])('declares no esbuild-sass-plugin on %s + esbuild', (preset) => {
-      const depNames = buildTemplate(makeAnswers({ bundler: 'esbuild', preset, styling: 'scss' })).dependencies.map((d) => d.packageName);
-      expect(depNames).not.toContain('esbuild-sass-plugin');
-      expect(depNames).toContain('sass-embedded');
+      const dependencyNames = buildTemplate(makeAnswers({ bundler: 'esbuild', preset, styling: 'scss' })).dependencies.map((d) => d.packageName);
+      expect(dependencyNames).not.toContain('esbuild-sass-plugin');
+      expect(dependencyNames).toContain('sass-embedded');
     });
 
     it('declares esbuild-sass-plugin on standalone + esbuild, whose build script imports it', () => {
-      const depNames = buildTemplate(makeAnswers({ bundler: 'esbuild', preset: 'standalone', styling: 'scss' })).dependencies.map((d) => d.packageName);
-      expect(depNames).toContain('esbuild-sass-plugin');
+      const dependencyNames = buildTemplate(makeAnswers({ bundler: 'esbuild', preset: 'standalone', styling: 'scss' })).dependencies.map((d) => d.packageName);
+      expect(dependencyNames).toContain('esbuild-sass-plugin');
     });
 
     it.each(['standalone', 'all-in-one', 'demo'])('declares neither type-fest nor @codemirror/language on %s', (preset) => {
-      const depNames = buildTemplate(makeAnswers({ editorExtensions: 'codemirror', preset })).dependencies.map((d) => d.packageName);
-      expect(depNames).not.toContain('type-fest');
-      expect(depNames).not.toContain('@codemirror/language');
-      expect(depNames).toContain('@codemirror/state');
-      expect(depNames).toContain('@codemirror/view');
+      const dependencyNames = buildTemplate(makeAnswers({ editorExtensions: 'codemirror', preset })).dependencies.map((d) => d.packageName);
+      expect(dependencyNames).not.toContain('type-fest');
+      expect(dependencyNames).not.toContain('@codemirror/language');
+      expect(dependencyNames).toContain('@codemirror/state');
+      expect(dependencyNames).toContain('@codemirror/view');
     });
   });
 
@@ -1412,40 +1412,40 @@ describe('copyTemplates', () => {
     };
   }
 
-  let targetDir: string;
+  let targetDirectory: string;
 
   beforeEach(() => {
-    targetDir = mkdtempSync(join(tmpdir(), 'obsidian-plugin-test-'));
+    targetDirectory = mkdtempSync(join(tmpdir(), 'obsidian-plugin-test-'));
   });
 
   afterEach(() => {
-    rmSync(targetDir, { force: true, recursive: true });
+    rmSync(targetDirectory, { force: true, recursive: true });
   });
 
   it('creates package.json with correct metadata', () => {
-    copyTemplates(makeAnswers(), targetDir, '1.0.0', null);
-    const pkg = JSON.parse(readFileSync(join(targetDir, 'package.json'), 'utf-8')) as Record<string, unknown>;
-    expect(pkg['name']).toBe('my-tool');
+    copyTemplates(makeAnswers(), targetDirectory, '1.0.0', null);
+    const package_ = JSON.parse(readFileSync(join(targetDirectory, 'package.json'), 'utf-8')) as Record<string, unknown>;
+    expect(package_['name']).toBe('my-tool');
   });
 
   it.each(['all-in-one', 'demo', 'docs-showcase', 'standalone'] as const)('exposes the local scanner only with the toolkit on %s', (preset) => {
-    copyTemplates(makeAnswers({ preset }), targetDir, '1.0.0', null);
-    const pkg = JSON.parse(readFileSync(join(targetDir, 'package.json'), 'utf-8')) as ParsedPackageJson;
-    const readme = readFileSync(join(targetDir, 'README.md'), 'utf-8');
-    const contributing = readFileSync(join(targetDir, 'CONTRIBUTING.md'), 'utf-8');
+    copyTemplates(makeAnswers({ preset }), targetDirectory, '1.0.0', null);
+    const package_ = JSON.parse(readFileSync(join(targetDirectory, 'package.json'), 'utf-8')) as ParsedPackageJson;
+    const readme = readFileSync(join(targetDirectory, 'README.md'), 'utf-8');
+    const contributing = readFileSync(join(targetDirectory, 'CONTRIBUTING.md'), 'utf-8');
     if (preset === 'standalone') {
-      expect(pkg.scripts['check']).toBeUndefined();
-      expect(existsSync(join(targetDir, 'scripts/check.ts'))).toBe(false);
-      expect(pkg.scripts['check:reproducible']).toBeUndefined();
-      expect(existsSync(join(targetDir, 'scripts/check-reproducible.ts'))).toBe(false);
+      expect(package_.scripts['check']).toBeUndefined();
+      expect(existsSync(join(targetDirectory, 'scripts/check.ts'))).toBe(false);
+      expect(package_.scripts['check:reproducible']).toBeUndefined();
+      expect(existsSync(join(targetDirectory, 'scripts/check-reproducible.ts'))).toBe(false);
       expect(readme).not.toContain('npm run check');
       expect(contributing).not.toContain('npm run check');
     } else {
-      expect(pkg.scripts['check']).toBe('node scripts/check.ts');
-      expect(readFileSync(join(targetDir, 'scripts/check.ts'), 'utf-8')).toContain('await execFromRoot(\'check-plugin --scanner\')');
-      expect(pkg.devDependencies).toHaveProperty('@mnaoumov/obsidian-dev-toolkit');
-      expect(pkg.scripts['check:reproducible']).toBe('node scripts/check-reproducible.ts');
-      expect(readFileSync(join(targetDir, 'scripts/check-reproducible.ts'), 'utf-8')).toContain('assertObsidianPluginReproducibleBuild(');
+      expect(package_.scripts['check']).toBe('node scripts/check.ts');
+      expect(readFileSync(join(targetDirectory, 'scripts/check.ts'), 'utf-8')).toContain('await execFromRoot(\'check-plugin --scanner\')');
+      expect(package_.devDependencies).toHaveProperty('@mnaoumov/obsidian-dev-toolkit');
+      expect(package_.scripts['check:reproducible']).toBe('node scripts/check-reproducible.ts');
+      expect(readFileSync(join(targetDirectory, 'scripts/check-reproducible.ts'), 'utf-8')).toContain('assertObsidianPluginReproducibleBuild(');
       expect(contributing).toContain('npm run check:reproducible');
       expect(readme).toContain('npm run check');
       expect(contributing).toContain('check-plugin --scanner');
@@ -1453,22 +1453,22 @@ describe('copyTemplates', () => {
   });
 
   it.each(['all-in-one', 'demo', 'docs-showcase', 'standalone'] as const)('opts in to the dependency check only with the toolkit on %s', (preset) => {
-    copyTemplates(makeAnswers({ preset }), targetDir, '1.0.0', null);
-    const pkg = JSON.parse(readFileSync(join(targetDir, 'package.json'), 'utf-8')) as ParsedPackageJson;
+    copyTemplates(makeAnswers({ preset }), targetDirectory, '1.0.0', null);
+    const package_ = JSON.parse(readFileSync(join(targetDirectory, 'package.json'), 'utf-8')) as ParsedPackageJson;
     if (preset === 'standalone') {
-      expect(pkg.scripts['check:dependencies']).toBeUndefined();
-      expect(pkg.allowScripts).toEqual({});
-      expect(existsSync(join(targetDir, 'scripts/check-dependencies.ts'))).toBe(false);
-      expect(existsSync(join(targetDir, 'dependency-check-exceptions.json'))).toBe(false);
+      expect(package_.scripts['check:dependencies']).toBeUndefined();
+      expect(package_.allowScripts).toEqual({});
+      expect(existsSync(join(targetDirectory, 'scripts/check-dependencies.ts'))).toBe(false);
+      expect(existsSync(join(targetDirectory, 'dependency-check-exceptions.json'))).toBe(false);
       return;
     }
 
-    expect(pkg.scripts['check:dependencies']).toBe('node scripts/check-dependencies.ts');
-    expect(readFileSync(join(targetDir, 'scripts/check-dependencies.ts'), 'utf-8')).toContain('await wrapCliTask(() => assertCleanDependencies());');
-    expect(Object.keys(pkg.allowScripts ?? {})).toEqual([...DENIED_INSTALL_SCRIPTS.keys()].sort((a, b) => a.localeCompare(b)));
-    expect(Object.values(pkg.allowScripts ?? {}).every((isAllowed) => !isAllowed)).toBe(true);
-    const exceptions = JSON.parse(readFileSync(join(targetDir, 'dependency-check-exceptions.json'), 'utf-8')) as DependencyCheckException[];
-    const devDependencies = Object.keys(pkg.devDependencies ?? {});
+    expect(package_.scripts['check:dependencies']).toBe('node scripts/check-dependencies.ts');
+    expect(readFileSync(join(targetDirectory, 'scripts/check-dependencies.ts'), 'utf-8')).toContain('await wrapCliTask(() => assertCleanDependencies());');
+    expect(Object.keys(package_.allowScripts ?? {})).toEqual([...DENIED_INSTALL_SCRIPTS.keys()].sort((a, b) => a.localeCompare(b)));
+    expect(Object.values(package_.allowScripts ?? {}).every((isAllowed) => !isAllowed)).toBe(true);
+    const exceptions = JSON.parse(readFileSync(join(targetDirectory, 'dependency-check-exceptions.json'), 'utf-8')) as DependencyCheckException[];
+    const devDependencies = Object.keys(package_.devDependencies ?? {});
     const reached = Object.entries(UNPATCHED_ADVISORIES)
       .filter(([, unpatched]) => unpatched.requires.some((packageName) => devDependencies.includes(packageName)))
       .map(([advisory]) => advisory);
@@ -1481,8 +1481,8 @@ describe('copyTemplates', () => {
   });
 
   it('creates manifest.json with correct fields', () => {
-    copyTemplates(makeAnswers(), targetDir, '1.0.0', null);
-    const manifest = JSON.parse(readFileSync(join(targetDir, 'manifest.json'), 'utf-8')) as Record<string, unknown>;
+    copyTemplates(makeAnswers(), targetDirectory, '1.0.0', null);
+    const manifest = JSON.parse(readFileSync(join(targetDirectory, 'manifest.json'), 'utf-8')) as Record<string, unknown>;
     expect(manifest['id']).toBe('my-tool');
     expect(manifest['name']).toBe('My Tool');
     expect(manifest['author']).toBe('testuser');
@@ -1493,21 +1493,21 @@ describe('copyTemplates', () => {
   // But `platformSupport` was absent from `FEATURE_REGISTRIES`, so nothing ever contributed either name
   // And the section rendered as nothing. The answer was prompted for and discarded.
   it('stamps the platform support answer into the manifest', () => {
-    copyTemplates(makeAnswers({ platformSupport: 'desktop-only' }), targetDir, '1.0.0', null);
-    const desktopOnly = JSON.parse(readFileSync(join(targetDir, 'manifest.json'), 'utf-8')) as Record<string, unknown>;
+    copyTemplates(makeAnswers({ platformSupport: 'desktop-only' }), targetDirectory, '1.0.0', null);
+    const desktopOnly = JSON.parse(readFileSync(join(targetDirectory, 'manifest.json'), 'utf-8')) as Record<string, unknown>;
     expect(desktopOnly['isDesktopOnly']).toBe(true);
   });
 
   it('stamps mobile support into the manifest when both platforms are supported', () => {
-    copyTemplates(makeAnswers({ platformSupport: 'desktop-and-mobile' }), targetDir, '1.0.0', null);
-    const both = JSON.parse(readFileSync(join(targetDir, 'manifest.json'), 'utf-8')) as Record<string, unknown>;
+    copyTemplates(makeAnswers({ platformSupport: 'desktop-and-mobile' }), targetDirectory, '1.0.0', null);
+    const both = JSON.parse(readFileSync(join(targetDirectory, 'manifest.json'), 'utf-8')) as Record<string, unknown>;
     expect(both['isDesktopOnly']).toBe(false);
   });
 
   it('stamps the resolved minAppVersion into the manifest and versions.json', () => {
-    copyTemplates(makeAnswers(), targetDir, '1.0.0', null, new Map(), '1.13.7');
-    const manifest = JSON.parse(readFileSync(join(targetDir, 'manifest.json'), 'utf-8')) as Record<string, unknown>;
-    const versions = JSON.parse(readFileSync(join(targetDir, 'versions.json'), 'utf-8')) as Record<string, unknown>;
+    copyTemplates(makeAnswers(), targetDirectory, '1.0.0', null, new Map(), '1.13.7');
+    const manifest = JSON.parse(readFileSync(join(targetDirectory, 'manifest.json'), 'utf-8')) as Record<string, unknown>;
+    const versions = JSON.parse(readFileSync(join(targetDirectory, 'versions.json'), 'utf-8')) as Record<string, unknown>;
     expect(manifest['minAppVersion']).toBe('1.13.7');
     // `versions.json` maps each released version to the app version it needs, so its only entry has to
     // Agree with the manifest it ships next to.
@@ -1516,8 +1516,8 @@ describe('copyTemplates', () => {
 
   // The standalone settings tab is built from `getSettingDefinitions()`, which 1.13.0 introduced.
   it('falls back to the first app version the settings tab runs on', () => {
-    copyTemplates(makeAnswers(), targetDir, '1.0.0', null);
-    const manifest = JSON.parse(readFileSync(join(targetDir, 'manifest.json'), 'utf-8')) as Record<string, unknown>;
+    copyTemplates(makeAnswers(), targetDirectory, '1.0.0', null);
+    const manifest = JSON.parse(readFileSync(join(targetDirectory, 'manifest.json'), 'utf-8')) as Record<string, unknown>;
     expect(manifest['minAppVersion']).toBe('1.13.0');
   });
 
@@ -1525,44 +1525,44 @@ describe('copyTemplates', () => {
   // Untouched and overwrote it, listed under "Updated". The protection was one update deep.
   it('keeps skipping a hand-edited file on every later update', () => {
     const edited = 'My own README.\n';
-    let config = copyTemplates(makeAnswers(), targetDir, '1.0.0', null);
+    let config = copyTemplates(makeAnswers(), targetDirectory, '1.0.0', null);
     const generatedHash = config.fileHashes['README.md'];
-    writeFileSync(join(targetDir, 'README.md'), edited);
+    writeFileSync(join(targetDirectory, 'README.md'), edited);
 
     for (const version of ['1.0.1', '1.0.2', '1.0.3']) {
-      config = copyTemplates(makeAnswers(), targetDir, version, config);
-      expect(readFileSync(join(targetDir, 'README.md'), 'utf-8'), version).toBe(edited);
+      config = copyTemplates(makeAnswers(), targetDirectory, version, config);
+      expect(readFileSync(join(targetDirectory, 'README.md'), 'utf-8'), version).toBe(edited);
       expect(config.fileHashes['README.md'], version).toBe(generatedHash);
     }
   });
 
   it('resumes updating a hand-edited file once it is deleted', () => {
-    const config = copyTemplates(makeAnswers(), targetDir, '1.0.0', null);
-    const generated = readFileSync(join(targetDir, 'README.md'), 'utf-8');
-    writeFileSync(join(targetDir, 'README.md'), 'My own README.\n');
-    const skipping = copyTemplates(makeAnswers(), targetDir, '1.0.1', config);
-    rmSync(join(targetDir, 'README.md'));
-    copyTemplates(makeAnswers(), targetDir, '1.0.2', skipping);
-    expect(readFileSync(join(targetDir, 'README.md'), 'utf-8')).toBe(generated);
+    const config = copyTemplates(makeAnswers(), targetDirectory, '1.0.0', null);
+    const generated = readFileSync(join(targetDirectory, 'README.md'), 'utf-8');
+    writeFileSync(join(targetDirectory, 'README.md'), 'My own README.\n');
+    const skipping = copyTemplates(makeAnswers(), targetDirectory, '1.0.1', config);
+    rmSync(join(targetDirectory, 'README.md'));
+    copyTemplates(makeAnswers(), targetDirectory, '1.0.2', skipping);
+    expect(readFileSync(join(targetDirectory, 'README.md'), 'utf-8')).toBe(generated);
   });
 
   // A path the previous run never emitted has no recorded hash, and the protection above only compared
   // Against a recorded one -- so the user's own file there was overwritten and listed under "Updated".
   it('keeps skipping a user\'s own file at a path the previous run never emitted', () => {
     const own = 'My own commit script.\n';
-    let config = copyTemplates(makeAnswers({ commitLinting: 'none' }), targetDir, '1.0.0', null);
+    let config = copyTemplates(makeAnswers({ commitLinting: 'none' }), targetDirectory, '1.0.0', null);
     expect(config.fileHashes).not.toHaveProperty('scripts/commit.ts');
-    writeFileSync(join(targetDir, 'scripts', 'commit.ts'), own);
+    writeFileSync(join(targetDirectory, 'scripts', 'commit.ts'), own);
 
     for (const version of ['1.0.1', '1.0.2']) {
-      config = copyTemplates(makeAnswers({ commitLinting: 'conventional-commits' }), targetDir, version, config);
-      expect(readFileSync(join(targetDir, 'scripts', 'commit.ts'), 'utf-8'), version).toBe(own);
+      config = copyTemplates(makeAnswers({ commitLinting: 'conventional-commits' }), targetDirectory, version, config);
+      expect(readFileSync(join(targetDirectory, 'scripts', 'commit.ts'), 'utf-8'), version).toBe(own);
       expect(config.fileHashes, version).not.toHaveProperty('scripts/commit.ts');
     }
 
-    rmSync(join(targetDir, 'scripts', 'commit.ts'));
-    config = copyTemplates(makeAnswers({ commitLinting: 'conventional-commits' }), targetDir, '1.0.3', config);
-    expect(readFileSync(join(targetDir, 'scripts', 'commit.ts'), 'utf-8')).not.toBe(own);
+    rmSync(join(targetDirectory, 'scripts', 'commit.ts'));
+    config = copyTemplates(makeAnswers({ commitLinting: 'conventional-commits' }), targetDirectory, '1.0.3', config);
+    expect(readFileSync(join(targetDirectory, 'scripts', 'commit.ts'), 'utf-8')).not.toBe(own);
     expect(config.fileHashes).toHaveProperty('scripts/commit.ts');
   });
 
@@ -1583,7 +1583,7 @@ describe('copyTemplates', () => {
         formatContent: (_destinationPath: string, content: string): string => format(content),
         formatFiles(destinationPaths: readonly string[]): void {
           for (const destinationPath of destinationPaths) {
-            const fullPath = join(targetDir, destinationPath);
+            const fullPath = join(targetDirectory, destinationPath);
             writeFileSync(fullPath, format(readFileSync(fullPath, 'utf-8')));
           }
         }
@@ -1597,18 +1597,18 @@ describe('copyTemplates', () => {
     // The `--yes` path: the hashes are recorded before anything is installed, and the user runs `format` by
     // Hand afterwards. Every file it rewrote used to match neither hash and was skipped on every update.
     it('reads a file the formatter rewrote as the generator\'s, on every later update', () => {
-      let config = copyTemplates(makeAnswers(), targetDir, '1.0.0', null);
+      let config = copyTemplates(makeAnswers(), targetDirectory, '1.0.0', null);
       formatAll(config);
-      const formattedReadme = readFileSync(join(targetDir, 'README.md'), 'utf-8');
+      const formattedReadme = readFileSync(join(targetDirectory, 'README.md'), 'utf-8');
 
       for (const version of ['1.0.1', '1.0.2']) {
-        config = copyTemplates(makeAnswers(), targetDir, version, config, new Map(), undefined, null, makeFormatter());
-        expect(readFileSync(join(targetDir, 'README.md'), 'utf-8'), version).toBe(formattedReadme);
+        config = copyTemplates(makeAnswers(), targetDirectory, version, config, new Map(), undefined, null, makeFormatter());
+        expect(readFileSync(join(targetDirectory, 'README.md'), 'utf-8'), version).toBe(formattedReadme);
         expect(config.fileHashes['README.md'], version).toBe(sha256(formattedReadme));
       }
 
-      config = copyTemplates(makeAnswers({ pluginDescription: 'Another test plugin.' }), targetDir, '1.0.3', config, new Map(), undefined, null, makeFormatter());
-      const manifest = readFileSync(join(targetDir, 'manifest.json'), 'utf-8');
+      config = copyTemplates(makeAnswers({ pluginDescription: 'Another test plugin.' }), targetDirectory, '1.0.3', config, new Map(), undefined, null, makeFormatter());
+      const manifest = readFileSync(join(targetDirectory, 'manifest.json'), 'utf-8');
       expect(manifest).toContain('Another test plugin.');
       // Written the way the project's own `format` would, so `format:check` stays green after an update.
       expect(manifest.endsWith(FORMATTED_MARK)).toBe(true);
@@ -1616,54 +1616,54 @@ describe('copyTemplates', () => {
     });
 
     it('still skips a hand edit to a formatted file', () => {
-      const config = copyTemplates(makeAnswers(), targetDir, '1.0.0', null);
+      const config = copyTemplates(makeAnswers(), targetDirectory, '1.0.0', null);
       formatAll(config);
       const edited = 'My own README.\n';
-      writeFileSync(join(targetDir, 'README.md'), edited);
-      copyTemplates(makeAnswers(), targetDir, '1.0.1', config, new Map(), undefined, null, makeFormatter());
-      expect(readFileSync(join(targetDir, 'README.md'), 'utf-8')).toBe(edited);
+      writeFileSync(join(targetDirectory, 'README.md'), edited);
+      copyTemplates(makeAnswers(), targetDirectory, '1.0.1', config, new Map(), undefined, null, makeFormatter());
+      expect(readFileSync(join(targetDirectory, 'README.md'), 'utf-8')).toBe(edited);
     });
 
     // The interactive create formats after recording the hashes. Re-hashing straight after that format is what
     // Lets the first update overwrite a file whose template changed, with no formatter to compare against.
     it('lets an update overwrite a formatted file once its hashes are re-recorded from disk', () => {
-      const generated = copyTemplates(makeAnswers(), targetDir, '1.0.0', null);
+      const generated = copyTemplates(makeAnswers(), targetDirectory, '1.0.0', null);
       formatAll(generated);
-      const config = recordHashesOnDisk(targetDir, generated);
-      expect(config.fileHashes['manifest.json']).toBe(sha256(readFileSync(join(targetDir, 'manifest.json'), 'utf-8')));
+      const config = recordHashesOnDisk(targetDirectory, generated);
+      expect(config.fileHashes['manifest.json']).toBe(sha256(readFileSync(join(targetDirectory, 'manifest.json'), 'utf-8')));
 
-      copyTemplates(makeAnswers({ pluginDescription: 'Another test plugin.' }), targetDir, '1.0.1', config);
-      expect(readFileSync(join(targetDir, 'manifest.json'), 'utf-8')).toContain('Another test plugin.');
+      copyTemplates(makeAnswers({ pluginDescription: 'Another test plugin.' }), targetDirectory, '1.0.1', config);
+      expect(readFileSync(join(targetDirectory, 'manifest.json'), 'utf-8')).toContain('Another test plugin.');
     });
   });
 
   it('adopts an unrecorded file whose content already matches the render', () => {
-    const generated = copyTemplates(makeAnswers({ commitLinting: 'conventional-commits' }), targetDir, '1.0.0', null);
-    const script = readFileSync(join(targetDir, 'scripts', 'commit.ts'), 'utf-8');
+    const generated = copyTemplates(makeAnswers({ commitLinting: 'conventional-commits' }), targetDirectory, '1.0.0', null);
+    const script = readFileSync(join(targetDirectory, 'scripts', 'commit.ts'), 'utf-8');
     const { 'scripts/commit.ts': commitHash, ...otherHashes } = generated.fileHashes;
-    const config = copyTemplates(makeAnswers({ commitLinting: 'conventional-commits' }), targetDir, '1.0.1', { ...generated, fileHashes: otherHashes });
-    expect(readFileSync(join(targetDir, 'scripts', 'commit.ts'), 'utf-8')).toBe(script);
+    const config = copyTemplates(makeAnswers({ commitLinting: 'conventional-commits' }), targetDirectory, '1.0.1', { ...generated, fileHashes: otherHashes });
+    expect(readFileSync(join(targetDirectory, 'scripts', 'commit.ts'), 'utf-8')).toBe(script);
     expect(config.fileHashes['scripts/commit.ts']).toBe(commitHash);
   });
 
   it('adds the commit script only when commit linting is on', () => {
-    copyTemplates(makeAnswers({ commitLinting: 'conventional-commits' }), targetDir, '1.0.0', null);
-    const withLinting = JSON.parse(readFileSync(join(targetDir, 'package.json'), 'utf-8')) as ParsedPackageJson;
+    copyTemplates(makeAnswers({ commitLinting: 'conventional-commits' }), targetDirectory, '1.0.0', null);
+    const withLinting = JSON.parse(readFileSync(join(targetDirectory, 'package.json'), 'utf-8')) as ParsedPackageJson;
     expect(withLinting.scripts['commit']).toBe('node scripts/commit.ts');
-    expect(existsSync(join(targetDir, 'scripts', 'commit.ts'))).toBe(true);
+    expect(existsSync(join(targetDirectory, 'scripts', 'commit.ts'))).toBe(true);
 
-    rmSync(targetDir, { force: true, recursive: true });
-    targetDir = mkdtempSync(join(tmpdir(), 'obsidian-plugin-test-'));
-    copyTemplates(makeAnswers({ commitLinting: 'none' }), targetDir, '1.0.0', null);
-    const withoutLinting = JSON.parse(readFileSync(join(targetDir, 'package.json'), 'utf-8')) as ParsedPackageJson;
+    rmSync(targetDirectory, { force: true, recursive: true });
+    targetDirectory = mkdtempSync(join(tmpdir(), 'obsidian-plugin-test-'));
+    copyTemplates(makeAnswers({ commitLinting: 'none' }), targetDirectory, '1.0.0', null);
+    const withoutLinting = JSON.parse(readFileSync(join(targetDirectory, 'package.json'), 'utf-8')) as ParsedPackageJson;
     expect(withoutLinting.scripts).not.toHaveProperty('commit');
   });
 
   it('triggers the CI workflow on the chosen default branch', () => {
     for (const defaultBranch of ['main', 'master', 'trunk']) {
-      rmSync(targetDir, { force: true, recursive: true });
-      copyTemplates(makeAnswers({ defaultBranch, gitHubActions: 'ci' }), targetDir, '1.0.0', null);
-      const ci = readFileSync(join(targetDir, '.github', 'workflows', 'ci.yml'), 'utf-8');
+      rmSync(targetDirectory, { force: true, recursive: true });
+      copyTemplates(makeAnswers({ defaultBranch, gitHubActions: 'ci' }), targetDirectory, '1.0.0', null);
+      const ci = readFileSync(join(targetDirectory, '.github', 'workflows', 'ci.yml'), 'utf-8');
       // `git init -b <defaultBranch>` uses the same answer, so a workflow naming a different branch is
       // A workflow that never fires.
       expect(ci, defaultBranch).toContain(`branches: [${defaultBranch}]`);
@@ -1671,22 +1671,22 @@ describe('copyTemplates', () => {
   });
 
   it('excludes fundingUrl from manifest when empty', () => {
-    copyTemplates(makeAnswers({ fundingUrl: '' }), targetDir, '1.0.0', null);
-    const manifest = JSON.parse(readFileSync(join(targetDir, 'manifest.json'), 'utf-8')) as Record<string, unknown>;
+    copyTemplates(makeAnswers({ fundingUrl: '' }), targetDirectory, '1.0.0', null);
+    const manifest = JSON.parse(readFileSync(join(targetDirectory, 'manifest.json'), 'utf-8')) as Record<string, unknown>;
     expect(manifest).not.toHaveProperty('fundingUrl');
   });
 
   it('includes fundingUrl in manifest when set', () => {
-    copyTemplates(makeAnswers({ fundingUrl: 'https://example.com/sponsor' }), targetDir, '1.0.0', null);
-    const manifest = JSON.parse(readFileSync(join(targetDir, 'manifest.json'), 'utf-8')) as Record<string, unknown>;
+    copyTemplates(makeAnswers({ fundingUrl: 'https://example.com/sponsor' }), targetDirectory, '1.0.0', null);
+    const manifest = JSON.parse(readFileSync(join(targetDirectory, 'manifest.json'), 'utf-8')) as Record<string, unknown>;
     expect(manifest['fundingUrl']).toBe('https://example.com/sponsor');
   });
 
   it('derives one funding URL for the manifest, the README and FUNDING.yml from the platform and handle', () => {
-    copyTemplates(makeAnswers({ fundingPlatform: 'buy-me-a-coffee', fundingUrl: 'https://ignored.example.com', fundingUsername: 'someone' }), targetDir, '1.0.0', null);
-    const manifest = JSON.parse(readFileSync(join(targetDir, 'manifest.json'), 'utf-8')) as Record<string, unknown>;
+    copyTemplates(makeAnswers({ fundingPlatform: 'buy-me-a-coffee', fundingUrl: 'https://ignored.example.com', fundingUsername: 'someone' }), targetDirectory, '1.0.0', null);
+    const manifest = JSON.parse(readFileSync(join(targetDirectory, 'manifest.json'), 'utf-8')) as Record<string, unknown>;
     expect(manifest['fundingUrl']).toBe('https://www.buymeacoffee.com/someone');
-    const readme = readFileSync(join(targetDir, 'README.md'), 'utf-8');
+    const readme = readFileSync(join(targetDirectory, 'README.md'), 'utf-8');
     expect(readme).toContain('<a href="https://www.buymeacoffee.com/someone"');
     // The Support section draws Buy Me a Coffee's own button, never the plain text link.
     expect(readme).toContain(
@@ -1694,38 +1694,38 @@ describe('copyTemplates', () => {
     );
     expect(readme).not.toContain('Support this plugin');
     // Exactly the line every real plugin carries -- not GitHub's stock template with every platform blank.
-    expect(readFileSync(join(targetDir, '.github', 'FUNDING.yml'), 'utf-8')).toBe('# These are supported funding model platforms\n\nbuy_me_a_coffee: someone\n');
+    expect(readFileSync(join(targetDirectory, '.github', 'FUNDING.yml'), 'utf-8')).toBe('# These are supported funding model platforms\n\nbuy_me_a_coffee: someone\n');
   });
 
   // The issue-filing block still opens a Support section of its own, so the funding link is what must be missing.
   it('emits no FUNDING.yml, funding badge or Support link when the platform is none', () => {
-    copyTemplates(makeAnswers({ fundingPlatform: 'none', fundingUrl: 'https://ignored.example.com' }), targetDir, '1.0.0', null);
-    expect(existsSync(join(targetDir, '.github', 'FUNDING.yml'))).toBe(false);
-    const readme = readFileSync(join(targetDir, 'README.md'), 'utf-8');
+    copyTemplates(makeAnswers({ fundingPlatform: 'none', fundingUrl: 'https://ignored.example.com' }), targetDirectory, '1.0.0', null);
+    expect(existsSync(join(targetDirectory, '.github', 'FUNDING.yml'))).toBe(false);
+    const readme = readFileSync(join(targetDirectory, 'README.md'), 'utf-8');
     expect(readme).not.toContain('Support this plugin');
     expect(readme).not.toContain('ignored.example.com');
-    const manifest = JSON.parse(readFileSync(join(targetDir, 'manifest.json'), 'utf-8')) as Record<string, unknown>;
+    const manifest = JSON.parse(readFileSync(join(targetDirectory, 'manifest.json'), 'utf-8')) as Record<string, unknown>;
     expect(manifest).not.toHaveProperty('fundingUrl');
   });
 
   it('writes a custom funding URL into FUNDING.yml as a quoted one-element list', () => {
-    copyTemplates(makeAnswers({ fundingPlatform: 'custom', fundingUrl: 'https://example.com/it\'s#me' }), targetDir, '1.0.0', null);
-    expect(readFileSync(join(targetDir, '.github', 'FUNDING.yml'), 'utf-8')).toContain('custom: [\'https://example.com/it\'\'s#me\']\n');
+    copyTemplates(makeAnswers({ fundingPlatform: 'custom', fundingUrl: 'https://example.com/it\'s#me' }), targetDirectory, '1.0.0', null);
+    expect(readFileSync(join(targetDirectory, '.github', 'FUNDING.yml'), 'utf-8')).toContain('custom: [\'https://example.com/it\'\'s#me\']\n');
   });
 
   // EJS's `<%=` escapes for HTML, which is right in the README's `<a href>` and wrong in JSON: a funding
   // URL with two query parameters shipped as `&amp;`, and Obsidian reads the manifest verbatim.
   it('writes a funding URL into manifest.json unescaped, and still as valid JSON', () => {
     const fundingUrl = 'https://example.com/pay?ref=a%20b&x=1&q="<it\'s>"\\';
-    copyTemplates(makeAnswers({ fundingPlatform: 'custom', fundingUrl }), targetDir, '1.0.0', null);
-    const manifest = JSON.parse(readFileSync(join(targetDir, 'manifest.json'), 'utf-8')) as Record<string, unknown>;
+    copyTemplates(makeAnswers({ fundingPlatform: 'custom', fundingUrl }), targetDirectory, '1.0.0', null);
+    const manifest = JSON.parse(readFileSync(join(targetDirectory, 'manifest.json'), 'utf-8')) as Record<string, unknown>;
     expect(manifest['fundingUrl']).toBe(fundingUrl);
   });
 
   it('round-trips a free-text description through manifest.json', () => {
     const pluginDescription = 'Links notes & attachments, "quoted" <tags> and a back\\slash.';
-    copyTemplates(makeAnswers({ pluginDescription }), targetDir, '1.0.0', null);
-    const manifest = JSON.parse(readFileSync(join(targetDir, 'manifest.json'), 'utf-8')) as Record<string, unknown>;
+    copyTemplates(makeAnswers({ pluginDescription }), targetDirectory, '1.0.0', null);
+    const manifest = JSON.parse(readFileSync(join(targetDirectory, 'manifest.json'), 'utf-8')) as Record<string, unknown>;
     expect(manifest['description']).toBe(pluginDescription);
   });
 
@@ -1735,13 +1735,13 @@ describe('copyTemplates', () => {
     const pluginDescription = 'Shows a note\'s "tags" & <kbd> keys, 2 < 3 and `<br>`.';
     const markdown = 'Shows a note\'s "tags" & \\<kbd> keys, 2 < 3 and `<br>`.';
     for (const { settingValue } of PRESET_OPTIONS) {
-      const presetDir = join(targetDir, settingValue);
-      copyTemplates(makeAnswers({ authorName: 'Pat O\'Brien', pluginDescription, preset: settingValue }), presetDir, '1.0.0', null);
-      const readme = readFileSync(join(presetDir, 'README.md'), 'utf-8');
+      const presetDirectory = join(targetDirectory, settingValue);
+      copyTemplates(makeAnswers({ authorName: 'Pat O\'Brien', pluginDescription, preset: settingValue }), presetDirectory, '1.0.0', null);
+      const readme = readFileSync(join(presetDirectory, 'README.md'), 'utf-8');
       expect(readme.split('\n'), settingValue).toContain(markdown);
       expect(readme, settingValue).toContain('© [Pat O\'Brien](');
-      expect(readFileSync(join(presetDir, 'LICENSE'), 'utf-8'), settingValue).toContain(' Pat O\'Brien\n');
-      const startNotePath = join(presetDir, 'demo-vault', '00 Start.md');
+      expect(readFileSync(join(presetDirectory, 'LICENSE'), 'utf-8'), settingValue).toContain(' Pat O\'Brien\n');
+      const startNotePath = join(presetDirectory, 'demo-vault', '00 Start.md');
       expect(existsSync(startNotePath), settingValue).toBe(settingValue !== 'standalone');
       if (existsSync(startNotePath)) {
         expect(readFileSync(startNotePath, 'utf-8').split('\n'), settingValue).toContain(markdown);
@@ -1752,8 +1752,8 @@ describe('copyTemplates', () => {
   it('writes the default branch into the CI workflow as valid YAML, quoted only when it has to be', () => {
     for (const preset of ['standalone', 'all-in-one']) {
       for (const defaultBranch of ['release/1.x', 'it\'s,"a"&b#c', '1.0']) {
-        copyTemplates(makeAnswers({ defaultBranch, gitHubActions: 'ci-and-release', preset }), targetDir, '1.0.0', null);
-        const workflowText = readFileSync(join(targetDir, '.github', 'workflows', 'ci.yml'), 'utf-8');
+        copyTemplates(makeAnswers({ defaultBranch, gitHubActions: 'ci-and-release', preset }), targetDirectory, '1.0.0', null);
+        const workflowText = readFileSync(join(targetDirectory, '.github', 'workflows', 'ci.yml'), 'utf-8');
         const workflow = parseYaml(workflowText) as unknown;
         expect(workflow).toHaveProperty('on.push.branches', [defaultBranch]);
         expect(workflow).toHaveProperty('on.pull_request.branches', [defaultBranch]);
@@ -1764,52 +1764,52 @@ describe('copyTemplates', () => {
 
   // The tests above cover the answers known today; this covers the next interpolation somebody adds.
   it('HTML-escapes nothing in a Markdown, YAML or LICENSE template', () => {
-    const templatesDir = join(getScriptDir(), '..', 'templates', 'default');
-    const paths = readdirSync(templatesDir, { recursive: true }).map(String)
+    const templatesDirectory = join(getScriptDirectory(), '..', 'templates', 'default');
+    const paths = readdirSync(templatesDirectory, { recursive: true }).map(String)
       .filter((path) => /(?:\.md|\.ya?ml|^LICENSE)(?:[_@].*)?\.ejs$/.test(basename(path)));
     expect(paths).not.toEqual([]);
-    expect(paths.filter((path) => readFileSync(join(templatesDir, path), 'utf-8').includes('<%='))).toEqual([]);
+    expect(paths.filter((path) => readFileSync(join(templatesDirectory, path), 'utf-8').includes('<%='))).toEqual([]);
   });
 
   // A plugin is never published to npm, and the toolkit's `plugin-package-json-description` rule refuses the copy.
   it('leaves the description out of package.json, on every preset', () => {
     for (const { settingValue } of PRESET_OPTIONS) {
-      const presetDir = join(targetDir, settingValue);
-      copyTemplates(makeAnswers({ preset: settingValue }), presetDir, '1.0.0', null);
-      expect(JSON.parse(readFileSync(join(presetDir, 'package.json'), 'utf-8')), settingValue).not.toHaveProperty('description');
+      const presetDirectory = join(targetDirectory, settingValue);
+      copyTemplates(makeAnswers({ preset: settingValue }), presetDirectory, '1.0.0', null);
+      expect(JSON.parse(readFileSync(join(presetDirectory, 'package.json'), 'utf-8')), settingValue).not.toHaveProperty('description');
     }
   });
 
   // `eslint-plugin-obsidianmd` lints manifest.json and LICENSE without registering `depend` for them, so an entry for
   // Every file stops ESLint from starting.
   it('scopes the standalone `depend/ban-dependencies` entry to the files the plugin registers `depend` for', () => {
-    copyTemplates(makeAnswers({ linter: 'eslint', preset: 'standalone' }), targetDir, '1.0.0', null);
-    const config = readFileSync(join(targetDir, 'eslint.config.mjs'), 'utf-8');
+    copyTemplates(makeAnswers({ linter: 'eslint', preset: 'standalone' }), targetDirectory, '1.0.0', null);
+    const config = readFileSync(join(targetDirectory, 'eslint.config.mjs'), 'utf-8');
     expect(config).toMatch(/files: \[\.\.\.typeScriptFiles, 'package\.json'\],\s+rules: \{[^}]*'depend\/ban-dependencies'/);
   });
 
   it('writes the vault config folder into .env verbatim, not HTML-escaped', () => {
     const obsidianConfigFolder = 'C:\\Users\\Tom & Jerry\\vault\\.obsidian';
-    copyTemplates(makeAnswers({ obsidianConfigFolder }), targetDir, '1.0.0', null);
-    expect(readFileSync(join(targetDir, '.env'), 'utf-8')).toContain(`OBSIDIAN_CONFIG_FOLDER=${obsidianConfigFolder}\n`);
+    copyTemplates(makeAnswers({ obsidianConfigFolder }), targetDirectory, '1.0.0', null);
+    expect(readFileSync(join(targetDirectory, '.env'), 'utf-8')).toContain(`OBSIDIAN_CONFIG_FOLDER=${obsidianConfigFolder}\n`);
     // The committed example holds the placeholder, never the author's own path.
-    expect(readFileSync(join(targetDir, '.env.example'), 'utf-8')).not.toContain('Tom & Jerry');
+    expect(readFileSync(join(targetDirectory, '.env.example'), 'utf-8')).not.toContain('Tom & Jerry');
   });
 
   // The tests above cover the answers known today; this covers the next interpolation somebody adds.
   // Inside a JSON string, `<%=` escapes for HTML and `<%-` escapes for nothing, so both are wrong there.
   it('interpolates into no JSON template string except through JSON.stringify', () => {
-    const templatesDir = join(getScriptDir(), '..', 'templates', 'default');
-    function walk(dir: string): string[] {
-      return readdirSync(join(templatesDir, dir), { withFileTypes: true }).flatMap((entry) => {
-        const relativePath = dir === '' ? entry.name : `${dir}/${entry.name}`;
-        return entry.isDirectory() ? walk(relativePath) : [relativePath];
+    const templatesDirectory = join(getScriptDirectory(), '..', 'templates', 'default');
+    function walk(directory: string): string[] {
+      return readdirSync(join(templatesDirectory, directory), { withFileTypes: true }).flatMap((entry) => {
+        const relativePath = directory === '' ? entry.name : `${directory}/${entry.name}`;
+        return entry.isDirectory() ? walk(relativePath) : relativePath;
       });
     }
     const offenders = walk('')
       .filter((path) => /\.jsonc?[_@.]/.test(path.split('/').pop() ?? ''))
       .flatMap((path) =>
-        readFileSync(join(templatesDir, path), 'utf-8')
+        readFileSync(join(templatesDirectory, path), 'utf-8')
           .split('\n')
           // An odd number of quotes before the tag puts it inside a JSON string.
           .filter((line) => [...line.matchAll(/<%[=-]/g)].some((match) => /^[^"]*"(?:[^"]*"[^"]*")*[^"]*$/.test(line.slice(0, match.index))))
@@ -1819,9 +1819,9 @@ describe('copyTemplates', () => {
   });
 
   it('puts the badges on one source line, in the order the real plugins use', () => {
-    copyTemplates(makeAnswers({ coverageBadge: 'coverage-badge', fundingPlatform: 'buy-me-a-coffee', fundingUsername: 'testuser' }), targetDir, '1.0.0', null);
+    copyTemplates(makeAnswers({ coverageBadge: 'coverage-badge', fundingPlatform: 'buy-me-a-coffee', fundingUsername: 'testuser' }), targetDirectory, '1.0.0', null);
     // Line 3: the title, a blank line, then the badges.
-    const [, , badgeLine] = readFileSync(join(targetDir, 'README.md'), 'utf-8').split('\n');
+    const [, , badgeLine] = readFileSync(join(targetDirectory, 'README.md'), 'utf-8').split('\n', 3);
     // Byte-identical to the real plugins' line, so the generator and the plugins cannot drift apart unseen.
     expect(badgeLine).toBe([
       '[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?logo=buy-me-a-coffee&logoColor=black)](https://www.buymeacoffee.com/testuser)',
@@ -1834,13 +1834,13 @@ describe('copyTemplates', () => {
 
   it('adds the CI badge before the coverage badge exactly when the project ships ci.yml', () => {
     for (const gitHubActions of ['none', 'ci', 'ci-and-release']) {
-      rmSync(targetDir, { force: true, recursive: true });
-      copyTemplates(makeAnswers({ coverageBadge: 'coverage-badge', defaultBranch: 'trunk', gitHubActions }), targetDir, '1.0.0', null);
-      const [, , badgeLine = ''] = readFileSync(join(targetDir, 'README.md'), 'utf-8').split('\n');
-      const ciBadge = '[![CI](https://img.shields.io/github/actions/workflow/status/testuser/obsidian-my-tool/ci.yml?branch=trunk&label=CI)](https://github.com/testuser/obsidian-my-tool/actions/workflows/ci.yml)';
+      rmSync(targetDirectory, { force: true, recursive: true });
+      copyTemplates(makeAnswers({ coverageBadge: 'coverage-badge', defaultBranch: 'trunk', gitHubActions }), targetDirectory, '1.0.0', null);
+      const [, , badgeLine = ''] = readFileSync(join(targetDirectory, 'README.md'), 'utf-8').split('\n', 3);
       if (gitHubActions === 'none') {
         expect(badgeLine, gitHubActions).not.toContain('[![CI]');
       } else {
+        const ciBadge = '[![CI](https://img.shields.io/github/actions/workflow/status/testuser/obsidian-my-tool/ci.yml?branch=trunk&label=CI)](https://github.com/testuser/obsidian-my-tool/actions/workflows/ci.yml)';
         expect(badgeLine.indexOf(ciBadge), gitHubActions).toBeGreaterThan(badgeLine.indexOf('[![Minimum Obsidian version]'));
         expect(badgeLine.indexOf(ciBadge), gitHubActions).toBeLessThan(badgeLine.indexOf('[![Coverage'));
       }
@@ -1850,29 +1850,29 @@ describe('copyTemplates', () => {
   // The shared config's `prefer-setting-definitions` warns on a tab without it.
   // An imperative `display()` is invisible to Obsidian's settings search from 1.13.0 on.
   it('builds the standalone settings tab declaratively, with no display()', () => {
-    copyTemplates(makeAnswers(), targetDir, '1.0.0', null);
-    const settings = readFileSync(join(targetDir, 'src/settings.ts'), 'utf-8');
+    copyTemplates(makeAnswers(), targetDirectory, '1.0.0', null);
+    const settings = readFileSync(join(targetDirectory, 'src/settings.ts'), 'utf-8');
     expect(settings).toContain('public override getSettingDefinitions(): SettingDefinitionItem[] {');
     expect(settings).toContain('key: \'sampleText\'');
     expect(settings).not.toContain('display(');
   });
 
   it('creates README with plugin name', () => {
-    copyTemplates(makeAnswers(), targetDir, '1.0.0', null);
-    const readme = readFileSync(join(targetDir, 'README.md'), 'utf-8');
+    copyTemplates(makeAnswers(), targetDirectory, '1.0.0', null);
+    const readme = readFileSync(join(targetDirectory, 'README.md'), 'utf-8');
     expect(readme).toContain('# My Tool');
   });
 
   it('leads the README with the plugin description', () => {
-    copyTemplates(makeAnswers(), targetDir, '1.0.0', null);
-    const readme = readFileSync(join(targetDir, 'README.md'), 'utf-8');
+    copyTemplates(makeAnswers(), targetDirectory, '1.0.0', null);
+    const readme = readFileSync(join(targetDirectory, 'README.md'), 'utf-8');
     // The README skeleton puts a lead paragraph between the title block and the first section.
-    expect(readme.split('## Installation')[0]).toContain('A test plugin.');
+    expect(readme.split('## Installation', 1)[0]).toContain('A test plugin.');
   });
 
   it('orders the README sections per the house skeleton', () => {
-    copyTemplates(makeAnswers({ fundingUrl: 'https://example.com/sponsor', preset: 'all-in-one' }), targetDir, '1.0.0', null);
-    const readme = readFileSync(join(targetDir, 'README.md'), 'utf-8');
+    copyTemplates(makeAnswers({ fundingUrl: 'https://example.com/sponsor', preset: 'all-in-one' }), targetDirectory, '1.0.0', null);
+    const readme = readFileSync(join(targetDirectory, 'README.md'), 'utf-8');
     const sections = [...readme.matchAll(/^## (?<Title>.+)$/gm)].map((match) => match.groups?.['Title']);
     // The skeleton puts `Demo vault` first, before any feature section, and `See also` after the last one.
     expect(sections).toStrictEqual([
@@ -1889,9 +1889,9 @@ describe('copyTemplates', () => {
 
   it('links the demo vault from the README for the toolkit presets', () => {
     for (const preset of ['all-in-one', 'demo']) {
-      rmSync(targetDir, { force: true, recursive: true });
-      copyTemplates(makeAnswers({ preset }), targetDir, '1.0.0', null);
-      const readme = readFileSync(join(targetDir, 'README.md'), 'utf-8');
+      rmSync(targetDirectory, { force: true, recursive: true });
+      copyTemplates(makeAnswers({ preset }), targetDirectory, '1.0.0', null);
+      const readme = readFileSync(join(targetDirectory, 'README.md'), 'utf-8');
       expect(readme, preset).toContain('## Demo vault');
       // All three access routes the skeleton names, plus the plain-markdown entry point.
       expect(readme, preset).toContain('[Start reading here](<./demo-vault/00 Start.md>)');
@@ -1899,7 +1899,7 @@ describe('copyTemplates', () => {
       expect(readme, preset).toContain('`my-tool-demo-vault.zip`');
       expect(readme, preset).toContain('a single `my-tool-demo-vault-<version>` folder');
       // The vault's own README names the same unversioned asset and the folder it unzips into.
-      const vaultReadme = readFileSync(join(targetDir, 'demo-vault/README.md'), 'utf-8');
+      const vaultReadme = readFileSync(join(targetDirectory, 'demo-vault/README.md'), 'utf-8');
       expect(vaultReadme, preset).toContain('download `my-tool-demo-vault.zip`');
       expect(vaultReadme, preset).toContain('select the `my-tool-demo-vault-<version>` folder it unzips into');
       expect(readme, preset).toContain('[`demo-vault/`](./demo-vault/README.md)');
@@ -1910,20 +1910,20 @@ describe('copyTemplates', () => {
   // A mobile user to the zip; a desktop-only plugin is never installed on mobile, so the clause would be noise there.
   it('says the Open demo vault command is desktop-only exactly when the plugin also runs on mobile', () => {
     for (const preset of ['all-in-one', 'demo']) {
-      rmSync(targetDir, { force: true, recursive: true });
-      copyTemplates(makeAnswers({ platformSupport: 'desktop-and-mobile', preset }), targetDir, '1.0.0', null);
-      let readme = readFileSync(join(targetDir, 'README.md'), 'utf-8');
-      let vaultReadme = readFileSync(join(targetDir, 'demo-vault/README.md'), 'utf-8');
+      rmSync(targetDirectory, { force: true, recursive: true });
+      copyTemplates(makeAnswers({ platformSupport: 'desktop-and-mobile', preset }), targetDirectory, '1.0.0', null);
+      let readme = readFileSync(join(targetDirectory, 'README.md'), 'utf-8');
+      let vaultReadme = readFileSync(join(targetDirectory, 'demo-vault/README.md'), 'utf-8');
       expect(readme, preset).toContain(
         'Open demo vault` command, on desktop. The command is not available on mobile, so use the next option there.\n'
       );
       expect(vaultReadme, preset).toContain('**If you already have the plugin installed on desktop**, run the');
       expect(vaultReadme, preset).toContain('**Otherwise, and always on mobile, where the command is not available**, download');
 
-      rmSync(targetDir, { force: true, recursive: true });
-      copyTemplates(makeAnswers({ platformSupport: 'desktop-only', preset }), targetDir, '1.0.0', null);
-      readme = readFileSync(join(targetDir, 'README.md'), 'utf-8');
-      vaultReadme = readFileSync(join(targetDir, 'demo-vault/README.md'), 'utf-8');
+      rmSync(targetDirectory, { force: true, recursive: true });
+      copyTemplates(makeAnswers({ platformSupport: 'desktop-only', preset }), targetDirectory, '1.0.0', null);
+      readme = readFileSync(join(targetDirectory, 'README.md'), 'utf-8');
+      vaultReadme = readFileSync(join(targetDirectory, 'demo-vault/README.md'), 'utf-8');
       expect(readme, preset).toContain('Open demo vault` command.\n');
       expect(readme, preset).not.toContain('mobile');
       expect(vaultReadme, preset).toContain('**If you already have the plugin installed**, run the');
@@ -1945,16 +1945,16 @@ describe('copyTemplates', () => {
     }
 
     for (const preset of ['standalone', 'all-in-one', 'demo']) {
-      rmSync(targetDir, { force: true, recursive: true });
-      copyTemplates(makeAnswers({ markdownLinter: 'markdownlint', preset }), targetDir, '1.0.0', null);
-      const config = JSON.parse(readFileSync(join(targetDir, 'linkinator.config.json'), 'utf-8')) as ParsedLinkinatorConfig;
+      rmSync(targetDirectory, { force: true, recursive: true });
+      copyTemplates(makeAnswers({ markdownLinter: 'markdownlint', preset }), targetDirectory, '1.0.0', null);
+      const config = JSON.parse(readFileSync(join(targetDirectory, 'linkinator.config.json'), 'utf-8')) as ParsedLinkinatorConfig;
       const isSkipped = createSkipMatcher(config.skip);
 
-      const projectDir = targetDir;
-      const ownRepoUrls = readdirSync(projectDir, { recursive: true })
+      const projectDirectory = targetDirectory;
+      const ownRepoUrls = readdirSync(projectDirectory, { recursive: true })
         .map(String)
         .filter((path) => path.endsWith('.md'))
-        .flatMap((path) => [...readFileSync(join(projectDir, path), 'utf-8').matchAll(/\]\((?<Url>[^)\s]+)\)/g)])
+        .flatMap((path) => [...readFileSync(join(projectDirectory, path), 'utf-8').matchAll(/\]\((?<Url>[^)\s]+)\)/g)])
         .map((match) => match.groups?.['Url'] ?? '')
         .filter((url) => url.startsWith('https://github.com/testuser/obsidian-my-tool'));
       expect(ownRepoUrls, preset).toContain('https://github.com/testuser/obsidian-my-tool/releases');
@@ -1971,86 +1971,86 @@ describe('copyTemplates', () => {
         .toBe(false);
     }
 
-    rmSync(targetDir, { force: true, recursive: true });
-    copyTemplates(makeAnswers({ markdownLinter: 'none' }), targetDir, '1.0.0', null);
-    expect(existsSync(join(targetDir, 'linkinator.config.json'))).toBe(false);
+    rmSync(targetDirectory, { force: true, recursive: true });
+    copyTemplates(makeAnswers({ markdownLinter: 'none' }), targetDirectory, '1.0.0', null);
+    expect(existsSync(join(targetDirectory, 'linkinator.config.json'))).toBe(false);
   });
 
   it('omits the Demo vault section and the vault for the standalone preset', () => {
-    copyTemplates(makeAnswers({ preset: 'standalone' }), targetDir, '1.0.0', null);
-    const readme = readFileSync(join(targetDir, 'README.md'), 'utf-8');
+    copyTemplates(makeAnswers({ preset: 'standalone' }), targetDirectory, '1.0.0', null);
+    const readme = readFileSync(join(targetDirectory, 'README.md'), 'utf-8');
     // `standalone` has no toolkit release flow, so nothing would archive the vault into a
     // Release -- and the skeleton omits a section rather than linking a file that does not exist.
     expect(readme).not.toContain('## Demo vault');
-    expect(existsSync(join(targetDir, 'demo-vault'))).toBe(false);
+    expect(existsSync(join(targetDirectory, 'demo-vault'))).toBe(false);
   });
 
   it('omits the Changelog section, which the generator scaffolds no file for', () => {
-    copyTemplates(makeAnswers({ preset: 'all-in-one' }), targetDir, '1.0.0', null);
-    const readme = readFileSync(join(targetDir, 'README.md'), 'utf-8');
+    copyTemplates(makeAnswers({ preset: 'all-in-one' }), targetDirectory, '1.0.0', null);
+    const readme = readFileSync(join(targetDirectory, 'README.md'), 'utf-8');
     expect(readme).not.toContain('## Changelog');
-    expect(existsSync(join(targetDir, 'CHANGELOG.md'))).toBe(false);
+    expect(existsSync(join(targetDirectory, 'CHANGELOG.md'))).toBe(false);
   });
 
   it('scaffolds a demo vault for the toolkit presets', () => {
-    copyTemplates(makeAnswers({ preset: 'all-in-one' }), targetDir, '1.0.0', null);
+    copyTemplates(makeAnswers({ preset: 'all-in-one' }), targetDirectory, '1.0.0', null);
 
     for (const relativePath of ['00 Start.md', '01 Sample commands.md', '02 Settings.md', 'README.md']) {
-      const note = readFileSync(join(targetDir, 'demo-vault', relativePath), 'utf-8');
+      const note = readFileSync(join(targetDirectory, 'demo-vault', relativePath), 'utf-8');
       // Every note opens with an `# H1`; the coverage suite fails one that does not.
       expect(note.startsWith('# '), relativePath).toBe(true);
     }
 
-    const startNote = readFileSync(join(targetDir, 'demo-vault', '00 Start.md'), 'utf-8');
+    const startNote = readFileSync(join(targetDirectory, 'demo-vault', '00 Start.md'), 'utf-8');
     expect(startNote).toContain('```code-button');
     // Links between notes are Markdown links -- a wikilink renders as literal brackets on GitHub.
     expect(startNote).not.toMatch(/\[\[/);
 
-    const demoSetup = readFileSync(join(targetDir, 'demo-vault/_assets/CodeScriptToolkit/demoSetup.ts'), 'utf-8');
+    const demoSetup = readFileSync(join(targetDirectory, 'demo-vault/_assets/CodeScriptToolkit/demoSetup.ts'), 'utf-8');
     // The plugin id keys both the command ids and `data.json`; getting it wrong breaks every button.
     expect(demoSetup).toContain('const PLUGIN_ID = \'my-tool\';');
 
-    const startupScript = readFileSync(join(targetDir, 'demo-vault/_assets/CodeScriptToolkit/startup.ts'), 'utf-8');
+    const startupScript = readFileSync(join(targetDirectory, 'demo-vault/_assets/CodeScriptToolkit/startup.ts'), 'utf-8');
     // A top-level script throws `this.startupScript.invoke is not a function` when the vault loads.
     expect(startupScript).toContain('export async function invoke(');
   });
 
   it('documents the WebAssembly command in the demo vault only when both answers ask for it', () => {
-    const wasmNote = join(targetDir, 'demo-vault', '03 WebAssembly.md');
+    const wasmNote = join(targetDirectory, 'demo-vault', '03 WebAssembly.md');
 
-    copyTemplates(makeAnswers({ preset: 'all-in-one', wasmSupport: 'wasm' }), targetDir, '1.0.0', null);
+    copyTemplates(makeAnswers({ preset: 'all-in-one', wasmSupport: 'wasm' }), targetDirectory, '1.0.0', null);
     const note = readFileSync(wasmNote, 'utf-8');
     expect(note.startsWith('# WebAssembly\n')).toBe(true);
     expect(note).toContain('require(\'/demoSetup.ts\').runSampleWasmAnswerCommand(app);');
     // The coverage suite fails a note that `00 Start.md` does not reach.
-    expect(readFileSync(join(targetDir, 'demo-vault', '00 Start.md'), 'utf-8')).toContain('| [03 WebAssembly](<./03 WebAssembly.md>) |');
-    expect(readFileSync(join(targetDir, 'demo-vault', '01 Sample commands.md'), 'utf-8')).toContain('## Sample WASM answer');
+    expect(readFileSync(join(targetDirectory, 'demo-vault', '00 Start.md'), 'utf-8')).toContain('| [03 WebAssembly](<./03 WebAssembly.md>) |');
+    expect(readFileSync(join(targetDirectory, 'demo-vault', '01 Sample commands.md'), 'utf-8')).toContain('## Sample WASM answer');
     // The id the button runs has to be the one `src/wasm/sample-command.ts` registers.
-    expect(readFileSync(join(targetDir, 'demo-vault/_assets/CodeScriptToolkit/demoSetup.ts'), 'utf-8')).toContain(':sample-wasm-answer`);');
-    expect(readFileSync(join(targetDir, 'src/wasm/sample-command.ts'), 'utf-8')).toContain('id: \'sample-wasm-answer\'');
+    expect(readFileSync(join(targetDirectory, 'demo-vault/_assets/CodeScriptToolkit/demoSetup.ts'), 'utf-8')).toContain(':sample-wasm-answer`);');
+    expect(readFileSync(join(targetDirectory, 'src/wasm/sample-command.ts'), 'utf-8')).toContain('id: \'sample-wasm-answer\'');
 
-    rmSync(targetDir, { force: true, recursive: true });
-    copyTemplates(makeAnswers({ preset: 'all-in-one', wasmSupport: 'none' }), targetDir, '1.0.0', null);
+    rmSync(targetDirectory, { force: true, recursive: true });
+    copyTemplates(makeAnswers({ preset: 'all-in-one', wasmSupport: 'none' }), targetDirectory, '1.0.0', null);
     expect(existsSync(wasmNote)).toBe(false);
-    const startNote = readFileSync(join(targetDir, 'demo-vault', '00 Start.md'), 'utf-8');
+    const startNote = readFileSync(join(targetDirectory, 'demo-vault', '00 Start.md'), 'utf-8');
     expect(startNote).not.toContain('WebAssembly');
     // The seam renders nothing: the table still ends where the next heading starts.
     expect(startNote).toContain('`data.json`. |\n\n## Materials');
-    expect(readFileSync(join(targetDir, 'demo-vault', '01 Sample commands.md'), 'utf-8')).not.toContain('WASM');
-    expect(readFileSync(join(targetDir, 'demo-vault/_assets/CodeScriptToolkit/demoSetup.ts'), 'utf-8')).not.toContain('wasm');
+    expect(readFileSync(join(targetDirectory, 'demo-vault', '01 Sample commands.md'), 'utf-8')).not.toContain('WASM');
+    expect(readFileSync(join(targetDirectory, 'demo-vault/_assets/CodeScriptToolkit/demoSetup.ts'), 'utf-8')).not.toContain('wasm');
 
     // `standalone` answers `wasm` and still ships no vault to document it in.
     expect(buildTemplate(makeAnswers({ preset: 'standalone', wasmSupport: 'wasm' })).templateFiles).not.toContain('demo-vault/03 WebAssembly.md');
   });
 
   it('commits both plugin ids and none of the injected app.json settings in the demo vault', () => {
-    copyTemplates(makeAnswers({ preset: 'all-in-one' }), targetDir, '1.0.0', null);
+    copyTemplates(makeAnswers({ preset: 'all-in-one' }), targetDirectory, '1.0.0', null);
 
-    const communityPlugins = JSON.parse(readFileSync(join(targetDir, 'demo-vault/.obsidian/community-plugins.json'), 'utf-8')) as string[];
+    const communityPlugins = JSON.parse(readFileSync(join(targetDirectory, 'demo-vault/.obsidian/community-plugins.json'), 'utf-8')) as string[];
     // Listing only the helper is a silent failure: it enables `CodeScript Toolkit`, not the plugin itself.
     expect(communityPlugins).toStrictEqual(['demo-vault-helper', 'my-tool']);
 
-    const appJson = JSON.parse(readFileSync(join(targetDir, 'demo-vault/.obsidian/app.json'), 'utf-8')) as Record<string, unknown>;
+    const appJson = JSON.parse(readFileSync(join(targetDirectory, 'demo-vault/.obsidian/app.json'), 'utf-8')) as Record<string, unknown>;
     // These four are injected into the ARCHIVED vault by obsidian-dev-toolkit; a committed copy is a second
     // Source of truth that nothing reconciles, and the coverage suite fails a vault that carries one.
     for (const injectedSetting of ['defaultViewMode', 'livePreview', 'newLinkFormat', 'useMarkdownLinks']) {
@@ -2061,48 +2061,48 @@ describe('copyTemplates', () => {
   it('wires both demo-vault suites only for an toolkit preset running vitest', () => {
     const suiteFiles = ['src/demo-vault.no-app.integration.test.ts', 'src/demo-vault-buttons.demo-vault.integration.test.ts'];
 
-    copyTemplates(makeAnswers({ preset: 'all-in-one', testRunner: 'vitest' }), targetDir, '1.0.0', null);
+    copyTemplates(makeAnswers({ preset: 'all-in-one', testRunner: 'vitest' }), targetDirectory, '1.0.0', null);
     for (const suiteFile of suiteFiles) {
-      expect(existsSync(join(targetDir, suiteFile)), suiteFile).toBe(true);
+      expect(existsSync(join(targetDirectory, suiteFile)), suiteFile).toBe(true);
     }
     // A suite whose suffix matches no declared project is collected by nothing and reads like passing.
-    const vitestConfig = readFileSync(join(targetDir, 'scripts/vitest-config.ts'), 'utf-8');
+    const vitestConfig = readFileSync(join(targetDirectory, 'scripts/vitest-config.ts'), 'utf-8');
     expect(vitestConfig).toContain('integration-tests:demo-vault');
-    expect(readFileSync(join(targetDir, 'scripts/test-integration.ts'), 'utf-8')).toContain('integration-tests:demo-vault');
-    expect(existsSync(join(targetDir, 'scripts/demo-vault-global-setup.ts'))).toBe(true);
+    expect(readFileSync(join(targetDirectory, 'scripts/test-integration.ts'), 'utf-8')).toContain('integration-tests:demo-vault');
+    expect(existsSync(join(targetDirectory, 'scripts/demo-vault-global-setup.ts'))).toBe(true);
 
-    rmSync(targetDir, { force: true, recursive: true });
-    copyTemplates(makeAnswers({ preset: 'standalone', testRunner: 'vitest' }), targetDir, '1.0.0', null);
+    rmSync(targetDirectory, { force: true, recursive: true });
+    copyTemplates(makeAnswers({ preset: 'standalone', testRunner: 'vitest' }), targetDirectory, '1.0.0', null);
     for (const suiteFile of suiteFiles) {
-      expect(existsSync(join(targetDir, suiteFile)), suiteFile).toBe(false);
+      expect(existsSync(join(targetDirectory, suiteFile)), suiteFile).toBe(false);
     }
   });
 
   it('renders each preset-specific file exactly once for the demo preset', () => {
-    copyTemplates(makeAnswers({ preset: 'demo' }), targetDir, '1.0.0', null);
+    copyTemplates(makeAnswers({ preset: 'demo' }), targetDirectory, '1.0.0', null);
     // A registered file with no `.ejs` on disk is composed by concatenating EVERY matching partial, so
     // While `demo` also carried the `all-in-one` partial each of these was emitted twice over.
     for (const relativePath of ['src/plugin.ts', 'src/plugin-settings.ts', 'src/plugin-settings-component.ts', 'src/plugin-settings-tab.ts']) {
-      const content = readFileSync(join(targetDir, relativePath), 'utf-8');
+      const content = readFileSync(join(targetDirectory, relativePath), 'utf-8');
       const declarationCount = [...content.matchAll(/^export class (?<ClassName>\w+)/gm)].filter((match) => match.groups?.['ClassName'] !== 'TypedItem').length;
       expect(declarationCount, relativePath).toBe(1);
     }
   });
 
   it('creates CONTRIBUTING.md and links it from the README', () => {
-    copyTemplates(makeAnswers({ linter: 'eslint' }), targetDir, '1.0.0', null);
-    const readme = readFileSync(join(targetDir, 'README.md'), 'utf-8');
+    copyTemplates(makeAnswers({ linter: 'eslint' }), targetDirectory, '1.0.0', null);
+    const readme = readFileSync(join(targetDirectory, 'README.md'), 'utf-8');
     expect(readme).toContain('[CONTRIBUTING](./CONTRIBUTING.md)');
 
-    const contributing = readFileSync(join(targetDir, 'CONTRIBUTING.md'), 'utf-8');
+    const contributing = readFileSync(join(targetDirectory, 'CONTRIBUTING.md'), 'utf-8');
     expect(contributing).toContain('# Contributing');
     // The per-tool script list moved here with the rest of the development instructions.
     expect(contributing).toContain('`npm run lint` — Run linter');
   });
 
   it('includes Support section in README when fundingUrl is set', () => {
-    copyTemplates(makeAnswers({ fundingUrl: 'https://example.com/sponsor' }), targetDir, '1.0.0', null);
-    const readme = readFileSync(join(targetDir, 'README.md'), 'utf-8');
+    copyTemplates(makeAnswers({ fundingUrl: 'https://example.com/sponsor' }), targetDirectory, '1.0.0', null);
+    const readme = readFileSync(join(targetDirectory, 'README.md'), 'utf-8');
     expect(readme).toContain('## Support');
     // A platform that publishes no button of its own gets a text link.
     expect(readme).toContain('<a href="https://example.com/sponsor" target="_blank">Support this plugin</a>');
@@ -2110,14 +2110,14 @@ describe('copyTemplates', () => {
 
   // The link is HTML, so the README's `href` is escaped there and only there.
   it('HTML-escapes a custom funding URL in the README Support link', () => {
-    copyTemplates(makeAnswers({ fundingPlatform: 'custom', fundingUrl: 'https://example.com/pay?a=1&b="2"' }), targetDir, '1.0.0', null);
-    const readme = readFileSync(join(targetDir, 'README.md'), 'utf-8');
+    copyTemplates(makeAnswers({ fundingPlatform: 'custom', fundingUrl: 'https://example.com/pay?a=1&b="2"' }), targetDirectory, '1.0.0', null);
+    const readme = readFileSync(join(targetDirectory, 'README.md'), 'utf-8');
     expect(readme).toContain('<a href="https://example.com/pay?a=1&amp;b=&quot;2&quot;" target="_blank">Support this plugin</a>');
   });
 
   it('excludes the Support link from README when fundingUrl is empty', () => {
-    copyTemplates(makeAnswers({ fundingUrl: '' }), targetDir, '1.0.0', null);
-    const readme = readFileSync(join(targetDir, 'README.md'), 'utf-8');
+    copyTemplates(makeAnswers({ fundingUrl: '' }), targetDirectory, '1.0.0', null);
+    const readme = readFileSync(join(targetDirectory, 'README.md'), 'utf-8');
     expect(readme).not.toContain('Support this plugin');
     expect(readme).not.toContain('cdn.buymeacoffee.com/buttons');
   });
@@ -2128,8 +2128,8 @@ describe('copyTemplates', () => {
   // Already named what they need; standalone was the one that did not.
   it('names the node types in the tsconfig, for both presets', () => {
     for (const preset of ['standalone', 'all-in-one', 'demo']) {
-      copyTemplates(makeAnswers({ preset }), targetDir, '1.0.0', null);
-      const tsconfig = JSON.parse(readFileSync(join(targetDir, 'tsconfig.json'), 'utf-8')) as Record<string, Record<string, unknown>>;
+      copyTemplates(makeAnswers({ preset }), targetDirectory, '1.0.0', null);
+      const tsconfig = JSON.parse(readFileSync(join(targetDirectory, 'tsconfig.json'), 'utf-8')) as Record<string, Record<string, unknown>>;
       expect(tsconfig['compilerOptions']?.['types'], preset).toContain('node');
     }
   });
@@ -2140,12 +2140,12 @@ describe('copyTemplates', () => {
   // Names the scoped package in both places and carries no import of the old name at all.
   it('names the typings package it actually installs, on both presets', () => {
     for (const preset of ['standalone', 'all-in-one']) {
-      copyTemplates(makeAnswers({ apiSubset: 'with-unofficial', preset }), targetDir, '1.0.0', null);
-      const tsconfig = JSON.parse(readFileSync(join(targetDir, 'tsconfig.json'), 'utf-8')) as Record<string, Record<string, unknown>>;
-      const packageJson = readFileSync(join(targetDir, 'package.json'), 'utf-8');
+      copyTemplates(makeAnswers({ apiSubset: 'with-unofficial', preset }), targetDirectory, '1.0.0', null);
+      const tsconfig = JSON.parse(readFileSync(join(targetDirectory, 'tsconfig.json'), 'utf-8')) as Record<string, Record<string, unknown>>;
+      const packageJson = readFileSync(join(targetDirectory, 'package.json'), 'utf-8');
       expect(tsconfig['compilerOptions']?.['types'], preset).toContain('@obsidian-typings/obsidian-public-latest');
       expect(packageJson, preset).toContain('@obsidian-typings/obsidian-public-latest');
-      expect(readFileSync(join(targetDir, 'src/main.ts'), 'utf-8'), preset).not.toContain('obsidian-typings\'');
+      expect(readFileSync(join(targetDirectory, 'src/main.ts'), 'utf-8'), preset).not.toContain('obsidian-typings\'');
     }
   });
 
@@ -2153,8 +2153,8 @@ describe('copyTemplates', () => {
   // Renders `import` -- the other four import `execSync` themselves. So esbuild, the DEFAULT bundler,
   // Emitted a build script calling a name it never imported: `tsc` failed and `npm run build` died.
   it('imports execSync into the standalone build script that calls it', () => {
-    copyTemplates(makeAnswers({ bundler: 'esbuild', preset: 'standalone', uiFramework: 'svelte' }), targetDir, '1.0.0', null);
-    const build = readFileSync(join(targetDir, 'scripts/build.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ bundler: 'esbuild', preset: 'standalone', uiFramework: 'svelte' }), targetDirectory, '1.0.0', null);
+    const build = readFileSync(join(targetDirectory, 'scripts/build.ts'), 'utf-8');
     expect(build).toContain('svelte-check');
     expect(build).toContain('from \'node:child_process\'');
   });
@@ -2181,8 +2181,8 @@ describe('copyTemplates', () => {
     ];
 
     for (const [preset, linter, marker] of expected) {
-      copyTemplates(makeAnswers({ linter: String(linter), preset: String(preset) }), targetDir, '1.0.0', null);
-      const lint = readFileSync(join(targetDir, 'scripts/lint.ts'), 'utf-8');
+      copyTemplates(makeAnswers({ linter: String(linter), preset: String(preset) }), targetDirectory, '1.0.0', null);
+      const lint = readFileSync(join(targetDirectory, 'scripts/lint.ts'), 'utf-8');
       expect(lint, `${String(preset)} + ${String(linter)}`).toContain(String(marker));
       // One runner, not two concatenated: a file composed from two matching tool partials would carry
       // Both import blocks and fail to compile.
@@ -2205,23 +2205,23 @@ describe('copyTemplates', () => {
   it('emits one JSX runtime, whichever framework the demo preset was given', () => {
     for (const uiFramework of ['none', 'preact', 'solid']) {
       // A fresh directory per case: `copyTemplates` writes, it does not prune.
-      const caseDir = mkdtempSync(join(tmpdir(), 'cop-demo-jsx-'));
+      const caseDirectory = mkdtempSync(join(tmpdir(), 'cop-demo-jsx-'));
       try {
-        copyTemplates(makeAnswers({ preset: 'demo', uiFramework }), caseDir, '1.0.0', null);
-        const tsconfig = readFileSync(join(caseDir, 'tsconfig.json'), 'utf-8');
+        copyTemplates(makeAnswers({ preset: 'demo', uiFramework }), caseDirectory, '1.0.0', null);
+        const tsconfig = readFileSync(join(caseDirectory, 'tsconfig.json'), 'utf-8');
         expect(tsconfig, `demo + ${uiFramework}`).toContain('"@mnaoumov/obsidian-dev-toolkit/tsconfig/react.json"');
         expect(tsconfig, `demo + ${uiFramework}`).not.toContain('"jsx":');
-        expect(existsSync(join(caseDir, 'src/react-components/sample-react-component.tsx')), `demo + ${uiFramework}`).toBe(true);
-        expect(existsSync(join(caseDir, 'src/svelte-components/sample-svelte-component.svelte')), `demo + ${uiFramework}`).toBe(true);
+        expect(existsSync(join(caseDirectory, 'src/react-components/sample-react-component.tsx')), `demo + ${uiFramework}`).toBe(true);
+        expect(existsSync(join(caseDirectory, 'src/svelte-components/sample-svelte-component.svelte')), `demo + ${uiFramework}`).toBe(true);
       } finally {
-        rmSync(caseDir, { force: true, recursive: true });
+        rmSync(caseDirectory, { force: true, recursive: true });
       }
     }
   });
   it('emits no lint script when no linter is chosen and no preset forces one', () => {
     for (const preset of ['standalone', 'all-in-one']) {
-      copyTemplates(makeAnswers({ linter: 'none', preset }), targetDir, '1.0.0', null);
-      expect(existsSync(join(targetDir, 'scripts/lint.ts')), preset).toBe(false);
+      copyTemplates(makeAnswers({ linter: 'none', preset }), targetDirectory, '1.0.0', null);
+      expect(existsSync(join(targetDirectory, 'scripts/lint.ts')), preset).toBe(false);
     }
   });
 
@@ -2230,12 +2230,12 @@ describe('copyTemplates', () => {
   // Jest project failed `tsc` with TS2593 on its own sample test.
   it('names the jest types when jest is the test runner, and only then', () => {
     for (const preset of ['standalone', 'all-in-one']) {
-      copyTemplates(makeAnswers({ preset, testRunner: 'jest' }), targetDir, '1.0.0', null);
-      const withJest = JSON.parse(readFileSync(join(targetDir, 'tsconfig.json'), 'utf-8')) as Record<string, Record<string, unknown>>;
+      copyTemplates(makeAnswers({ preset, testRunner: 'jest' }), targetDirectory, '1.0.0', null);
+      const withJest = JSON.parse(readFileSync(join(targetDirectory, 'tsconfig.json'), 'utf-8')) as Record<string, Record<string, unknown>>;
       expect(withJest['compilerOptions']?.['types'], preset).toContain('jest');
 
-      copyTemplates(makeAnswers({ preset, testRunner: 'vitest' }), targetDir, '1.0.0', null);
-      const withVitest = JSON.parse(readFileSync(join(targetDir, 'tsconfig.json'), 'utf-8')) as Record<string, Record<string, unknown>>;
+      copyTemplates(makeAnswers({ preset, testRunner: 'vitest' }), targetDirectory, '1.0.0', null);
+      const withVitest = JSON.parse(readFileSync(join(targetDirectory, 'tsconfig.json'), 'utf-8')) as Record<string, Record<string, unknown>>;
       expect(withVitest['compilerOptions']?.['types'], preset).not.toContain('jest');
     }
   });
@@ -2243,8 +2243,8 @@ describe('copyTemplates', () => {
   // `src/i18n/index.ts` imports `./locales/en.json`, which TypeScript refuses without this (TS2732).
   it('enables resolveJsonModule for the i18next answer, which imports a JSON locale', () => {
     for (const preset of ['standalone', 'all-in-one']) {
-      copyTemplates(makeAnswers({ internationalization: 'i18next', preset }), targetDir, '1.0.0', null);
-      const config = JSON.parse(readFileSync(join(targetDir, 'tsconfig.json'), 'utf-8')) as Record<string, Record<string, unknown>>;
+      copyTemplates(makeAnswers({ internationalization: 'i18next', preset }), targetDirectory, '1.0.0', null);
+      const config = JSON.parse(readFileSync(join(targetDirectory, 'tsconfig.json'), 'utf-8')) as Record<string, Record<string, unknown>>;
       expect(config['compilerOptions']?.['resolveJsonModule'], preset).toBe(true);
     }
   });
@@ -2253,10 +2253,10 @@ describe('copyTemplates', () => {
   // Build had run, `lint` reported 896 errors in the bundled `dist/build/main.js` and `format` rewrote
   // It. Biome wants a bare `!**/dist`: its own `useBiomeIgnoreFolder` rule rejects the `/**` form too.
   it('excludes build output from biome in the form biome actually honours', () => {
-    copyTemplates(makeAnswers({ formatter: 'biome', linter: 'biome' }), targetDir, '1.0.0', null);
+    copyTemplates(makeAnswers({ formatter: 'biome', linter: 'biome' }), targetDirectory, '1.0.0', null);
     // `.jsonc`, so the config can carry the reasoning for the two rules it turns off. Biome parses its
     // Own config as JSONC whatever the extension; the name is what lets the comments ship.
-    const biome = JSON.parse(readFileSync(join(targetDir, 'biome.jsonc'), 'utf-8').replaceAll(/^\s*\/\/.*$/gmu, '')) as Record<string, Record<string, string[]>>;
+    const biome = JSON.parse(readFileSync(join(targetDirectory, 'biome.jsonc'), 'utf-8').replaceAll(/^\s*\/\/.*$/gmu, '')) as Record<string, Record<string, string[]>>;
     const includes = biome['files']?.['includes'] ?? [];
     expect(includes).toContain('!**/dist');
     for (const entry of includes) {
@@ -2265,97 +2265,97 @@ describe('copyTemplates', () => {
   });
 
   it('creates tsconfig.json', () => {
-    copyTemplates(makeAnswers(), targetDir, '1.0.0', null);
-    expect(existsSync(join(targetDir, 'tsconfig.json'))).toBe(true);
+    copyTemplates(makeAnswers(), targetDirectory, '1.0.0', null);
+    expect(existsSync(join(targetDirectory, 'tsconfig.json'))).toBe(true);
   });
 
   it('renders EJS templates in package.json scripts', () => {
-    copyTemplates(makeAnswers({ linter: 'eslint' }), targetDir, '1.0.0', null);
-    const pkg = JSON.parse(readFileSync(join(targetDir, 'package.json'), 'utf-8')) as ParsedPackageJson;
-    expect(pkg.scripts['lint']).toBe('node scripts/lint.ts');
-    expect(pkg.scripts['lint:fix']).toBe('node scripts/lint-fix.ts');
+    copyTemplates(makeAnswers({ linter: 'eslint' }), targetDirectory, '1.0.0', null);
+    const package_ = JSON.parse(readFileSync(join(targetDirectory, 'package.json'), 'utf-8')) as ParsedPackageJson;
+    expect(package_.scripts['lint']).toBe('node scripts/lint.ts');
+    expect(package_.scripts['lint:fix']).toBe('node scripts/lint-fix.ts');
   });
 
   it('creates eslint config when eslint is selected', () => {
-    copyTemplates(makeAnswers({ linter: 'eslint' }), targetDir, '1.0.0', null);
-    expect(existsSync(join(targetDir, 'eslint.config.mjs'))).toBe(true);
-    expect(existsSync(join(targetDir, 'scripts/lint.ts'))).toBe(true);
-    expect(existsSync(join(targetDir, 'scripts/lint-fix.ts'))).toBe(true);
+    copyTemplates(makeAnswers({ linter: 'eslint' }), targetDirectory, '1.0.0', null);
+    expect(existsSync(join(targetDirectory, 'eslint.config.mjs'))).toBe(true);
+    expect(existsSync(join(targetDirectory, 'scripts/lint.ts'))).toBe(true);
+    expect(existsSync(join(targetDirectory, 'scripts/lint-fix.ts'))).toBe(true);
   });
 
   it('does not create eslint config when eslint is not selected', () => {
-    copyTemplates(makeAnswers({ linter: 'none' }), targetDir, '1.0.0', null);
-    expect(existsSync(join(targetDir, 'eslint.config.mjs'))).toBe(false);
-    expect(existsSync(join(targetDir, 'scripts/lint.ts'))).toBe(false);
+    copyTemplates(makeAnswers({ linter: 'none' }), targetDirectory, '1.0.0', null);
+    expect(existsSync(join(targetDirectory, 'eslint.config.mjs'))).toBe(false);
+    expect(existsSync(join(targetDirectory, 'scripts/lint.ts'))).toBe(false);
   });
 
   it('creates biome config and lint scripts when biome is selected', () => {
-    copyTemplates(makeAnswers({ linter: 'biome', preset: 'standalone' }), targetDir, '1.0.0', null);
-    expect(existsSync(join(targetDir, 'biome.jsonc'))).toBe(true);
-    const lint = readFileSync(join(targetDir, 'scripts/lint.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ linter: 'biome', preset: 'standalone' }), targetDirectory, '1.0.0', null);
+    expect(existsSync(join(targetDirectory, 'biome.jsonc'))).toBe(true);
+    const lint = readFileSync(join(targetDirectory, 'scripts/lint.ts'), 'utf-8');
     expect(lint).toContain('biome lint');
-    const lintFix = readFileSync(join(targetDir, 'scripts/lint-fix.ts'), 'utf-8');
+    const lintFix = readFileSync(join(targetDirectory, 'scripts/lint-fix.ts'), 'utf-8');
     expect(lintFix).toContain('biome lint --write');
   });
 
   // On the framework presets the formatter and linter scripts are typescript-dev-toolkit runners that take the
   // Staged paths, and the configs build on the toolkit's shared ones.
   it('runs prettier and biome through typescript-dev-toolkit on the framework presets', () => {
-    copyTemplates(makeAnswers({ formatter: 'prettier', preset: 'all-in-one' }), targetDir, '1.0.0', null);
-    expect(readFileSync(join(targetDir, 'scripts/format.ts'), 'utf-8')).toContain('from \'@mnaoumov/typescript-dev-toolkit/formatters/prettier\'');
-    expect(readFileSync(join(targetDir, 'prettier.config.mjs'), 'utf-8')).toContain('getPrettierConfig()');
-    expect(existsSync(join(targetDir, 'scripts/prettier.config.ts'))).toBe(false);
-    rmSync(targetDir, { force: true, recursive: true });
+    copyTemplates(makeAnswers({ formatter: 'prettier', preset: 'all-in-one' }), targetDirectory, '1.0.0', null);
+    expect(readFileSync(join(targetDirectory, 'scripts/format.ts'), 'utf-8')).toContain('from \'@mnaoumov/typescript-dev-toolkit/formatters/prettier\'');
+    expect(readFileSync(join(targetDirectory, 'prettier.config.mjs'), 'utf-8')).toContain('getPrettierConfig()');
+    expect(existsSync(join(targetDirectory, 'scripts/prettier.config.ts'))).toBe(false);
+    rmSync(targetDirectory, { force: true, recursive: true });
 
-    copyTemplates(makeAnswers({ formatter: 'biome', linter: 'biome', preset: 'all-in-one' }), targetDir, '1.0.0', null);
-    expect(readFileSync(join(targetDir, 'scripts/format-check.ts'), 'utf-8')).toContain('from \'@mnaoumov/typescript-dev-toolkit/formatters/biome\'');
-    expect(readFileSync(join(targetDir, 'scripts/lint.ts'), 'utf-8')).toContain('from \'@mnaoumov/typescript-dev-toolkit/linters/biome\'');
+    copyTemplates(makeAnswers({ formatter: 'biome', linter: 'biome', preset: 'all-in-one' }), targetDirectory, '1.0.0', null);
+    expect(readFileSync(join(targetDirectory, 'scripts/format-check.ts'), 'utf-8')).toContain('from \'@mnaoumov/typescript-dev-toolkit/formatters/biome\'');
+    expect(readFileSync(join(targetDirectory, 'scripts/lint.ts'), 'utf-8')).toContain('from \'@mnaoumov/typescript-dev-toolkit/linters/biome\'');
     // A `.jsonc` file, so it carries comments and the trailing commas dprint writes there.
-    const biome = JSON.parse(readFileSync(join(targetDir, 'biome.jsonc'), 'utf-8').replaceAll(/^\s*\/\/.*$/gmu, '').replaceAll(/,(?<Closing>\s*[\]}])/gu, '$<Closing>')) as Record<string, unknown>;
+    const biome = JSON.parse(readFileSync(join(targetDirectory, 'biome.jsonc'), 'utf-8').replaceAll(/^\s*\/\/.*$/gmu, '').replaceAll(/,(?<Closing>\s*[\]}])/gu, '$<Closing>')) as Record<string, unknown>;
     expect(biome['extends']).toStrictEqual(['./node_modules/@mnaoumov/typescript-dev-toolkit/assets/biome.json']);
   });
 
   it('renders build script from esbuild partial', () => {
-    copyTemplates(makeAnswers({ bundler: 'esbuild' }), targetDir, '1.0.0', null);
-    const buildScript = readFileSync(join(targetDir, 'scripts/build.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ bundler: 'esbuild' }), targetDirectory, '1.0.0', null);
+    const buildScript = readFileSync(join(targetDirectory, 'scripts/build.ts'), 'utf-8');
     expect(buildScript).toContain('esbuild');
     expect(buildScript).toContain('const prod = process.argv[2] !== \'dev\'');
   });
 
   it('renders build script from rollup partial', () => {
-    copyTemplates(makeAnswers({ bundler: 'rollup' }), targetDir, '1.0.0', null);
-    const buildScript = readFileSync(join(targetDir, 'scripts/build.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ bundler: 'rollup' }), targetDirectory, '1.0.0', null);
+    const buildScript = readFileSync(join(targetDirectory, 'scripts/build.ts'), 'utf-8');
     expect(buildScript).toContain('rollup');
   });
 
   it('renders build script from vite partial', () => {
-    copyTemplates(makeAnswers({ bundler: 'vite' }), targetDir, '1.0.0', null);
-    const buildScript = readFileSync(join(targetDir, 'scripts/build.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ bundler: 'vite' }), targetDirectory, '1.0.0', null);
+    const buildScript = readFileSync(join(targetDirectory, 'scripts/build.ts'), 'utf-8');
     expect(buildScript).toContain('vite');
   });
 
   it('renders build script from webpack partial', () => {
-    copyTemplates(makeAnswers({ bundler: 'webpack' }), targetDir, '1.0.0', null);
-    const buildScript = readFileSync(join(targetDir, 'scripts/build.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ bundler: 'webpack' }), targetDirectory, '1.0.0', null);
+    const buildScript = readFileSync(join(targetDirectory, 'scripts/build.ts'), 'utf-8');
     expect(buildScript).toContain('webpack');
   });
 
   it('creates webpack config with render sections', () => {
-    copyTemplates(makeAnswers({ bundler: 'webpack' }), targetDir, '1.0.0', null);
-    const config = readFileSync(join(targetDir, 'scripts/webpack.config.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ bundler: 'webpack' }), targetDirectory, '1.0.0', null);
+    const config = readFileSync(join(targetDirectory, 'scripts/webpack.config.ts'), 'utf-8');
     expect(config).toContain('ts-loader');
     expect(config).toContain('libraryTarget');
   });
 
   it('renders build script from parcel partial', () => {
-    copyTemplates(makeAnswers({ bundler: 'parcel' }), targetDir, '1.0.0', null);
-    const buildScript = readFileSync(join(targetDir, 'scripts/build.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ bundler: 'parcel' }), targetDirectory, '1.0.0', null);
+    const buildScript = readFileSync(join(targetDirectory, 'scripts/build.ts'), 'utf-8');
     expect(buildScript).toContain('parcel');
   });
 
   it('creates dev.ts script', () => {
-    copyTemplates(makeAnswers(), targetDir, '1.0.0', null);
-    const devScript = readFileSync(join(targetDir, 'scripts/dev.ts'), 'utf-8');
+    copyTemplates(makeAnswers(), targetDirectory, '1.0.0', null);
+    const devScript = readFileSync(join(targetDirectory, 'scripts/dev.ts'), 'utf-8');
     expect(devScript).toContain('process.argv[BUILD_MODE_ARGUMENT_INDEX] = \'dev\'');
     expect(devScript).toContain('import(\'./build.ts\')');
   });
@@ -2371,10 +2371,10 @@ describe('copyTemplates', () => {
 
     for (const preset of presets) {
       for (const bundler of bundlers) {
-        const caseDir = join(targetDir, `${preset}-${bundler}`);
-        copyTemplates(makeAnswers({ bundler, preset }), caseDir, '1.0.0', null);
-        const devScript = readFileSync(join(caseDir, 'scripts/dev.ts'), 'utf-8');
-        const buildScript = readFileSync(join(caseDir, 'scripts/build.ts'), 'utf-8');
+        const caseDirectory = join(targetDirectory, `${preset}-${bundler}`);
+        copyTemplates(makeAnswers({ bundler, preset }), caseDirectory, '1.0.0', null);
+        const devScript = readFileSync(join(caseDirectory, 'scripts/dev.ts'), 'utf-8');
+        const buildScript = readFileSync(join(caseDirectory, 'scripts/build.ts'), 'utf-8');
         const label = `${preset} + ${bundler}`;
 
         if (preset === 'standalone') {
@@ -2414,13 +2414,13 @@ describe('copyTemplates', () => {
 
     for (const [bundler, hook] of Object.entries(hooks)) {
       for (const hotReload of ['none', 'obsidian-cli']) {
-        const caseDir = join(targetDir, `${bundler}-${hotReload}`);
-        copyTemplates(makeAnswers({ bundler, hotReload, preset: 'standalone' }), caseDir, '1.0.0', null);
+        const caseDirectory = join(targetDirectory, `${bundler}-${hotReload}`);
+        copyTemplates(makeAnswers({ bundler, hotReload, preset: 'standalone' }), caseDirectory, '1.0.0', null);
         const label = `${bundler} + ${hotReload}`;
         const hookScript = bundler === 'parcel' ? 'scripts/parcel.ts' : `scripts/${bundler}.config.ts`;
-        expect(readFileSync(join(caseDir, hookScript), 'utf-8'), label).toMatch(hook);
-        expect(readFileSync(join(caseDir, 'scripts/build.ts'), 'utf-8'), label).not.toContain('OBSIDIAN_CONFIG_FOLDER');
-        const copyScript = readFileSync(join(caseDir, 'scripts/copy-to-obsidian-plugins-folder.ts'), 'utf-8');
+        expect(readFileSync(join(caseDirectory, hookScript), 'utf-8'), label).toMatch(hook);
+        expect(readFileSync(join(caseDirectory, 'scripts/build.ts'), 'utf-8'), label).not.toContain('OBSIDIAN_CONFIG_FOLDER');
+        const copyScript = readFileSync(join(caseDirectory, 'scripts/copy-to-obsidian-plugins-folder.ts'), 'utf-8');
         expect(copyScript, label).toContain('cpSync(distFolder, pluginFolder, { recursive: true })');
         expect(copyScript.includes('obsidian plugin:reload'), label).toBe(hotReload === 'obsidian-cli');
       }
@@ -2428,31 +2428,31 @@ describe('copyTemplates', () => {
   });
 
   it('creates version.ts script', () => {
-    copyTemplates(makeAnswers(), targetDir, '1.0.0', null);
-    expect(existsSync(join(targetDir, 'scripts/version.ts'))).toBe(true);
+    copyTemplates(makeAnswers(), targetDirectory, '1.0.0', null);
+    expect(existsSync(join(targetDirectory, 'scripts/version.ts'))).toBe(true);
   });
 
   it('creates format scripts for prettier', () => {
-    copyTemplates(makeAnswers({ formatter: 'prettier' }), targetDir, '1.0.0', null);
-    const format = readFileSync(join(targetDir, 'scripts/format.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ formatter: 'prettier' }), targetDirectory, '1.0.0', null);
+    const format = readFileSync(join(targetDirectory, 'scripts/format.ts'), 'utf-8');
     expect(format).toContain('prettier --write');
-    const formatCheck = readFileSync(join(targetDir, 'scripts/format-check.ts'), 'utf-8');
+    const formatCheck = readFileSync(join(targetDirectory, 'scripts/format-check.ts'), 'utf-8');
     expect(formatCheck).toContain('prettier --check');
   });
 
   it('creates format scripts for dprint', () => {
-    copyTemplates(makeAnswers({ formatter: 'dprint' }), targetDir, '1.0.0', null);
-    const format = readFileSync(join(targetDir, 'scripts/format.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ formatter: 'dprint' }), targetDirectory, '1.0.0', null);
+    const format = readFileSync(join(targetDirectory, 'scripts/format.ts'), 'utf-8');
     expect(format).toContain('dprint fmt');
-    const formatCheck = readFileSync(join(targetDir, 'scripts/format-check.ts'), 'utf-8');
+    const formatCheck = readFileSync(join(targetDirectory, 'scripts/format-check.ts'), 'utf-8');
     expect(formatCheck).toContain('dprint check');
   });
 
   it('creates format scripts for biome', () => {
-    copyTemplates(makeAnswers({ formatter: 'biome' }), targetDir, '1.0.0', null);
-    const format = readFileSync(join(targetDir, 'scripts/format.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ formatter: 'biome' }), targetDirectory, '1.0.0', null);
+    const format = readFileSync(join(targetDirectory, 'scripts/format.ts'), 'utf-8');
     expect(format).toContain('biome format --write');
-    const formatCheck = readFileSync(join(targetDir, 'scripts/format-check.ts'), 'utf-8');
+    const formatCheck = readFileSync(join(targetDirectory, 'scripts/format-check.ts'), 'utf-8');
     expect(formatCheck).toContain('biome format');
   });
 
@@ -2475,12 +2475,12 @@ describe('copyTemplates', () => {
     for (const preset of ['standalone', 'all-in-one', 'demo']) {
       const expectedCommands = preset === 'standalone' ? standaloneCommands : frameworkCommands;
       for (const [formatter, expectedCommand] of expectedCommands) {
-        rmSync(targetDir, { force: true, recursive: true });
-        copyTemplates(makeAnswers({ formatter, preset }), targetDir, '1.0.0', null);
+        rmSync(targetDirectory, { force: true, recursive: true });
+        copyTemplates(makeAnswers({ formatter, preset }), targetDirectory, '1.0.0', null);
         const label = `${preset}/${formatter}`;
 
         for (const scriptFile of ['scripts/format.ts', 'scripts/format-check.ts']) {
-          const script = readFileSync(join(targetDir, scriptFile), 'utf-8');
+          const script = readFileSync(join(targetDirectory, scriptFile), 'utf-8');
           expect(script, `${label} ${scriptFile}`).toContain(expectedCommand);
           for (const [otherFormatter, otherCommand] of expectedCommands) {
             if (otherFormatter !== formatter) {
@@ -2496,9 +2496,9 @@ describe('copyTemplates', () => {
     // Without it the toolkit runner silently falls back to the copy bundled in the library,
     // Which carries none of this project's own excludes -- notably `demo-vault`.
     for (const preset of ['standalone', 'all-in-one', 'demo']) {
-      rmSync(targetDir, { force: true, recursive: true });
-      copyTemplates(makeAnswers({ formatter: 'dprint', preset }), targetDir, '1.0.0', null);
-      expect(existsSync(join(targetDir, 'dprint.json')), preset).toBe(true);
+      rmSync(targetDirectory, { force: true, recursive: true });
+      copyTemplates(makeAnswers({ formatter: 'dprint', preset }), targetDirectory, '1.0.0', null);
+      expect(existsSync(join(targetDirectory, 'dprint.json')), preset).toBe(true);
     }
   });
 
@@ -2512,9 +2512,9 @@ describe('copyTemplates', () => {
         if (preset === 'demo' && uiFramework !== 'none') {
           continue;
         }
-        rmSync(targetDir, { force: true, recursive: true });
-        copyTemplates(makeAnswers({ formatter: 'dprint', preset, uiFramework }), targetDir, '1.0.0', null);
-        const config = JSON.parse(readFileSync(join(targetDir, 'dprint.json'), 'utf-8')) as DprintConfig;
+        rmSync(targetDirectory, { force: true, recursive: true });
+        copyTemplates(makeAnswers({ formatter: 'dprint', preset, uiFramework }), targetDirectory, '1.0.0', null);
+        const config = JSON.parse(readFileSync(join(targetDirectory, 'dprint.json'), 'utf-8')) as DprintConfig;
         const expected = preset === 'standalone' ? 'preferDouble' : undefined;
         expect(config.typescript?.['jsx.quoteStyle'], `${preset}/${uiFramework}`).toBe(expected);
       }
@@ -2532,7 +2532,7 @@ describe('copyTemplates', () => {
     // Every run starts from an empty plugin cache, as a CI runner does. dprint then prints a `Compiling <plugin.wasm>`
     // Line per plugin to stderr: progress, not a finding. Its findings go to stdout. Judging the combined output on a
     // Warm local cache is how this test passed here and failed on every cold-cache `Sync Upstreams` run.
-    const dprintCacheDir = mkdtempSync(join(tmpdir(), 'dprint-cache-'));
+    const dprintCacheDirectory = mkdtempSync(join(tmpdir(), 'dprint-cache-'));
     const cases: Partial<Answers>[] = [];
     for (const preset of ['standalone', 'all-in-one', 'demo', 'docs-showcase']) {
       cases.push(
@@ -2541,34 +2541,34 @@ describe('copyTemplates', () => {
       );
     }
     for (const overrides of cases) {
-      rmSync(targetDir, { force: true, recursive: true });
-      copyTemplates(makeAnswers({ ...overrides, formatter: 'dprint' }), targetDir, '1.0.0', null);
+      rmSync(targetDirectory, { force: true, recursive: true });
+      copyTemplates(makeAnswers({ ...overrides, formatter: 'dprint' }), targetDirectory, '1.0.0', null);
       // The framework presets' dprint.json extends the toolkit's copy under `node_modules`.
-      symlinkSync(join(process.cwd(), 'node_modules'), join(targetDir, 'node_modules'), 'junction');
+      symlinkSync(join(process.cwd(), 'node_modules'), join(targetDirectory, 'node_modules'), 'junction');
       const result = spawnSync(process.execPath, [dprintBin, 'check', '--config', 'dprint.json'], {
-        cwd: targetDir,
+        cwd: targetDirectory,
         encoding: 'utf-8',
-        env: { ...process.env, DPRINT_CACHE_DIR: dprintCacheDir }
+        env: { ...process.env, DPRINT_CACHE_DIR: dprintCacheDirectory }
       });
       const label = JSON.stringify(overrides);
       const stderrWithoutProgress = result.stderr.split(/\r?\n/).filter((line) => line !== '' && !line.startsWith('Compiling ')).join('\n');
       expect(result.stdout, label).toBe('');
       expect(stderrWithoutProgress, label).toBe('');
       expect(result.status, label).toBe(0);
-      rmSync(join(targetDir, 'node_modules'), { force: true });
+      rmSync(join(targetDirectory, 'node_modules'), { force: true });
     }
-    rmSync(dprintCacheDir, { force: true, recursive: true });
+    rmSync(dprintCacheDirectory, { force: true, recursive: true });
   });
 
   it('formats staged files with biome when biome is the formatter but not the linter', () => {
-    copyTemplates(makeAnswers({ commitLinting: 'conventional-commits', formatter: 'biome', linter: 'eslint' }), targetDir, '1.0.0', null);
-    const config = readFileSync(join(targetDir, 'scripts/nano-staged-config.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ commitLinting: 'conventional-commits', formatter: 'biome', linter: 'eslint' }), targetDirectory, '1.0.0', null);
+    const config = readFileSync(join(targetDirectory, 'scripts/nano-staged-config.ts'), 'utf-8');
     expect(config).toContain('biome format --write');
   });
 
   it('does not stage biome twice when biome is both formatter and linter', () => {
-    copyTemplates(makeAnswers({ commitLinting: 'conventional-commits', formatter: 'biome', linter: 'biome' }), targetDir, '1.0.0', null);
-    const config = readFileSync(join(targetDir, 'scripts/nano-staged-config.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ commitLinting: 'conventional-commits', formatter: 'biome', linter: 'biome' }), targetDirectory, '1.0.0', null);
+    const config = readFileSync(join(targetDirectory, 'scripts/nano-staged-config.ts'), 'utf-8');
     // `biome check --write` already formats.
     expect(config).toContain('biome check --write');
     expect(config).not.toContain('biome format --write');
@@ -2578,36 +2578,36 @@ describe('copyTemplates', () => {
     // `biome` answers both `linter` and `formatter`, and partial names are one flat namespace, so
     // Choosing it as the formatter used to pull the biome LINTER partials in as well: `scripts/lint.ts`
     // Came out as the eslint script with the biome one concatenated onto it, which does not compile.
-    copyTemplates(makeAnswers({ formatter: 'biome', linter: 'eslint' }), targetDir, '1.0.0', null);
+    copyTemplates(makeAnswers({ formatter: 'biome', linter: 'eslint' }), targetDirectory, '1.0.0', null);
     for (const scriptFile of ['scripts/lint.ts', 'scripts/lint-fix.ts']) {
-      const script = readFileSync(join(targetDir, scriptFile), 'utf-8');
+      const script = readFileSync(join(targetDirectory, scriptFile), 'utf-8');
       expect(script, scriptFile).toContain('eslint');
       expect(script, scriptFile).not.toContain('biome');
     }
 
-    rmSync(targetDir, { force: true, recursive: true });
-    copyTemplates(makeAnswers({ formatter: 'prettier', gitHubActions: 'ci', linter: 'biome' }), targetDir, '1.0.0', null);
-    const format = readFileSync(join(targetDir, 'scripts/format.ts'), 'utf-8');
+    rmSync(targetDirectory, { force: true, recursive: true });
+    copyTemplates(makeAnswers({ formatter: 'prettier', gitHubActions: 'ci', linter: 'biome' }), targetDirectory, '1.0.0', null);
+    const format = readFileSync(join(targetDirectory, 'scripts/format.ts'), 'utf-8');
     expect(format).toContain('prettier');
     expect(format).not.toContain('biome');
     // The same collision doubled the lint step in the workflow.
-    const ci = readFileSync(join(targetDir, '.github/workflows/ci.yml'), 'utf-8');
+    const ci = readFileSync(join(targetDirectory, '.github/workflows/ci.yml'), 'utf-8');
     expect([...ci.matchAll(/npm run lint$/gm)]).toHaveLength(1);
   });
 
   it('creates test scripts for vitest', () => {
-    copyTemplates(makeAnswers({ testRunner: 'vitest' }), targetDir, '1.0.0', null);
-    const test = readFileSync(join(targetDir, 'scripts/test.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ testRunner: 'vitest' }), targetDirectory, '1.0.0', null);
+    const test = readFileSync(join(targetDirectory, 'scripts/test.ts'), 'utf-8');
     expect(test).toContain('vitest run');
-    const testWatch = readFileSync(join(targetDir, 'scripts/test-watch.ts'), 'utf-8');
+    const testWatch = readFileSync(join(targetDirectory, 'scripts/test-watch.ts'), 'utf-8');
     expect(testWatch).toContain('vitest');
   });
 
   it('creates test scripts for jest', () => {
-    copyTemplates(makeAnswers({ testRunner: 'jest' }), targetDir, '1.0.0', null);
-    const test = readFileSync(join(targetDir, 'scripts/test.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ testRunner: 'jest' }), targetDirectory, '1.0.0', null);
+    const test = readFileSync(join(targetDirectory, 'scripts/test.ts'), 'utf-8');
     expect(test).toContain('jest');
-    const testWatch = readFileSync(join(targetDir, 'scripts/test-watch.ts'), 'utf-8');
+    const testWatch = readFileSync(join(targetDirectory, 'scripts/test-watch.ts'), 'utf-8');
     expect(testWatch).toContain('jest --watch');
   });
 
@@ -2617,8 +2617,8 @@ describe('copyTemplates', () => {
   // Ts-jest produces for a `"type": "module"` project. Either half missing means zero tests run, while
   // The exit code stays green.
   it('configures jest to run the emitted ESM suite', () => {
-    copyTemplates(makeAnswers({ testRunner: 'jest' }), targetDir, '1.0.0', null);
-    const jestConfig = readFileSync(join(targetDir, 'jest.config.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ testRunner: 'jest' }), targetDirectory, '1.0.0', null);
+    const jestConfig = readFileSync(join(targetDirectory, 'jest.config.ts'), 'utf-8');
     expect(jestConfig).toContain('extensionsToTreatAsEsm');
     expect(jestConfig).toContain('rootDir: \'.\'');
     expect(jestConfig).toContain('useESM: true');
@@ -2629,7 +2629,7 @@ describe('copyTemplates', () => {
     expect(jestConfig).not.toMatch(/^ {2}preset:/mu);
 
     for (const scriptName of ['scripts/test.ts', 'scripts/test-watch.ts']) {
-      const script = readFileSync(join(targetDir, scriptName), 'utf-8');
+      const script = readFileSync(join(targetDirectory, scriptName), 'utf-8');
       expect(script, scriptName).toContain('--experimental-vm-modules');
     }
   });
@@ -2641,16 +2641,16 @@ describe('copyTemplates', () => {
   // The sample test cannot even load the plugin it is testing.
   // The framework presets get all three from `defineObsidianPluginJestConfig`; standalone declares them itself.
   it('points jest at the obsidian mocks', () => {
-    copyTemplates(makeAnswers({ preset: 'standalone', testRunner: 'jest' }), targetDir, '1.0.0', null);
-    const jestConfig = readFileSync(join(targetDir, 'jest.config.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ preset: 'standalone', testRunner: 'jest' }), targetDirectory, '1.0.0', null);
+    const jestConfig = readFileSync(join(targetDirectory, 'jest.config.ts'), 'utf-8');
     expect(jestConfig).toContain('\'^obsidian$\': \'obsidian-test-mocks/obsidian\'');
     expect(jestConfig).toContain('obsidian-test-mocks/jest-setup');
     expect(jestConfig).toContain('testEnvironment: \'jsdom\'');
 
     for (const preset of ['all-in-one', 'demo']) {
-      rmSync(targetDir, { force: true, recursive: true });
-      copyTemplates(makeAnswers({ preset, testRunner: 'jest' }), targetDir, '1.0.0', null);
-      expect(readFileSync(join(targetDir, 'jest.config.ts'), 'utf-8'), preset).toContain('export default defineObsidianPluginJestConfig({');
+      rmSync(targetDirectory, { force: true, recursive: true });
+      copyTemplates(makeAnswers({ preset, testRunner: 'jest' }), targetDirectory, '1.0.0', null);
+      expect(readFileSync(join(targetDirectory, 'jest.config.ts'), 'utf-8'), preset).toContain('export default defineObsidianPluginJestConfig({');
     }
   });
 
@@ -2658,8 +2658,8 @@ describe('copyTemplates', () => {
   // Config, so it declares both halves itself. Both ARE needed: `vitest-setup` only calls
   // `vi.mock('obsidian')`, and vite has to resolve the specifier before that mock is ever consulted.
   it('points the standalone vitest config at the obsidian mocks', () => {
-    copyTemplates(makeAnswers({ preset: 'standalone', testRunner: 'vitest' }), targetDir, '1.0.0', null);
-    const vitestConfig = readFileSync(join(targetDir, 'vitest.config.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ preset: 'standalone', testRunner: 'vitest' }), targetDirectory, '1.0.0', null);
+    const vitestConfig = readFileSync(join(targetDirectory, 'vitest.config.ts'), 'utf-8');
     // The array form, anchored: the config also carries RegExp aliases for `.wasm`, and vite takes one
     // Alias form or the other for the whole list.
     expect(vitestConfig).toContain('{ find: /^obsidian$/u, replacement: \'obsidian-test-mocks/obsidian\' }');
@@ -2678,9 +2678,9 @@ describe('copyTemplates', () => {
     ] as const;
     for (const testRunner of ['jest', 'vitest']) {
       for (const [pluginName, language] of cases) {
-        copyTemplates({ ...makeAnswers({ preset: 'demo', testRunner }), pluginId: 'my-id', pluginName }, targetDir, '1.0.0', null);
-        expect(readFileSync(join(targetDir, 'src/plugin.ts'), 'utf-8'), pluginName).toContain(`registerMarkdownCodeBlockProcessor('${language}', `);
-        expect(readFileSync(join(targetDir, 'src/plugin.test.ts'), 'utf-8'), pluginName).toContain(`markdownCodeBlockProcessors__.get('${language}')`);
+        copyTemplates({ ...makeAnswers({ preset: 'demo', testRunner }), pluginId: 'my-id', pluginName }, targetDirectory, '1.0.0', null);
+        expect(readFileSync(join(targetDirectory, 'src/plugin.ts'), 'utf-8'), pluginName).toContain(`registerMarkdownCodeBlockProcessor('${language}', `);
+        expect(readFileSync(join(targetDirectory, 'src/plugin.test.ts'), 'utf-8'), pluginName).toContain(`markdownCodeBlockProcessors__.get('${language}')`);
       }
     }
   });
@@ -2690,18 +2690,18 @@ describe('copyTemplates', () => {
   // `plugin.ts` imports the svelte view unconditionally -- without the stub it cannot be imported at all.
   it('stubs single-file components for both runners', () => {
     for (const testRunner of ['jest', 'vitest']) {
-      copyTemplates(makeAnswers({ preset: 'demo', testRunner }), targetDir, '1.0.0', null);
-      const stub = readFileSync(join(targetDir, 'scripts/framework-component-stub.ts'), 'utf-8');
+      copyTemplates(makeAnswers({ preset: 'demo', testRunner }), targetDirectory, '1.0.0', null);
+      const stub = readFileSync(join(targetDirectory, 'scripts/framework-component-stub.ts'), 'utf-8');
       expect(stub, testRunner).toContain('export default function frameworkComponentStub');
       const configPath = testRunner === 'jest' ? 'jest.config.ts' : 'scripts/vitest-config.ts';
-      expect(readFileSync(join(targetDir, configPath), 'utf-8'), testRunner).toContain('framework-component-stub.ts');
+      expect(readFileSync(join(targetDirectory, configPath), 'utf-8'), testRunner).toContain('framework-component-stub.ts');
     }
 
     // Jest needs the whole `svelte` package stubbed as well, not only the component: svelte reaches its
     // Own runtime through Node subpath imports and jest's ESM resolver hands back the types entry for
     // Those, so every suite that loads it dies on a missing `COMMENT_NODE` export. Vitest resolves them.
-    copyTemplates(makeAnswers({ preset: 'demo', testRunner: 'jest' }), targetDir, '1.0.0', null);
-    expect(readFileSync(join(targetDir, 'jest.config.ts'), 'utf-8')).toContain('\'^svelte$\'');
+    copyTemplates(makeAnswers({ preset: 'demo', testRunner: 'jest' }), targetDirectory, '1.0.0', null);
+    expect(readFileSync(join(targetDirectory, 'jest.config.ts'), 'utf-8')).toContain('\'^svelte$\'');
   });
 
   // The stub throws, so a unit test cannot get past a Svelte or Vue view's `mount`, and the framework project's own
@@ -2710,21 +2710,21 @@ describe('copyTemplates', () => {
     for (const preset of ['all-in-one', 'demo']) {
       for (const uiFramework of ['svelte', 'vue']) {
         const view = `src/views/sample-${uiFramework}-view`;
-        copyTemplates(makeAnswers({ preset, testRunner: 'vitest', uiFramework }), targetDir, '1.0.0', null);
-        const vitestConfig = readFileSync(join(targetDir, 'scripts/vitest-config.ts'), 'utf-8');
+        copyTemplates(makeAnswers({ preset, testRunner: 'vitest', uiFramework }), targetDirectory, '1.0.0', null);
+        const vitestConfig = readFileSync(join(targetDirectory, 'scripts/vitest-config.ts'), 'utf-8');
         expect(vitestConfig, `${preset} ${uiFramework}`).toContain(`      '${view}.ts'`);
         // One call for every entry: two in a row fail the shared config's `unicorn/prefer-single-call`.
         expect(vitestConfig.split('context.coverageExclude.push(').length - 1, `${preset} ${uiFramework}`).toBe(1);
-        copyTemplates(makeAnswers({ preset, testRunner: 'jest', uiFramework }), targetDir, '1.0.0', null);
-        const jestConfig = readFileSync(join(targetDir, 'jest.config.ts'), 'utf-8');
-        expect(jestConfig, `${preset} ${uiFramework}`).toContain(`'<rootDir>/${view}\\\\.ts$'`);
+        copyTemplates(makeAnswers({ preset, testRunner: 'jest', uiFramework }), targetDirectory, '1.0.0', null);
+        const jestConfig = readFileSync(join(targetDirectory, 'jest.config.ts'), 'utf-8');
+        expect(jestConfig, `${preset} ${uiFramework}`).toContain(String.raw`'<rootDir>/${view}\\.ts$'`);
         // The option replaces jest's default, so the default is restated.
         expect(jestConfig, `${preset} ${uiFramework}`).toContain('coveragePathIgnorePatterns: [\n    \'/node_modules/\',\n');
       }
     }
 
-    copyTemplates(makeAnswers({ preset: 'all-in-one', testRunner: 'jest' }), targetDir, '1.0.0', null);
-    expect(readFileSync(join(targetDir, 'jest.config.ts'), 'utf-8')).not.toContain('coveragePathIgnorePatterns');
+    copyTemplates(makeAnswers({ preset: 'all-in-one', testRunner: 'jest' }), targetDirectory, '1.0.0', null);
+    expect(readFileSync(join(targetDirectory, 'jest.config.ts'), 'utf-8')).not.toContain('coveragePathIgnorePatterns');
   });
 
   // Solid compiles its JSX with `babel-preset-solid`, so its `tsconfig.json` says `jsx: 'preserve'` --
@@ -2732,18 +2732,18 @@ describe('copyTemplates', () => {
   // Vite refuses to parse it at all. Both get the automatic runtime from `solid-js/h`, the entry point
   // That publishes a `jsx-runtime`; plain `solid-js` does not.
   it('gives both runners a JSX runtime for the solid answer, and only for it', () => {
-    copyTemplates(makeAnswers({ preset: 'all-in-one', testRunner: 'jest', uiFramework: 'solid' }), targetDir, '1.0.0', null);
-    expect(readFileSync(join(targetDir, 'jest.config.ts'), 'utf-8')).toContain('jsxImportSource: \'solid-js/h\'');
+    copyTemplates(makeAnswers({ preset: 'all-in-one', testRunner: 'jest', uiFramework: 'solid' }), targetDirectory, '1.0.0', null);
+    expect(readFileSync(join(targetDirectory, 'jest.config.ts'), 'utf-8')).toContain('jsxImportSource: \'solid-js/h\'');
 
-    copyTemplates(makeAnswers({ preset: 'all-in-one', testRunner: 'vitest', uiFramework: 'solid' }), targetDir, '1.0.0', null);
-    expect(readFileSync(join(targetDir, 'scripts/vitest-config.ts'), 'utf-8')).toContain('importSource: \'solid-js/h\'');
+    copyTemplates(makeAnswers({ preset: 'all-in-one', testRunner: 'vitest', uiFramework: 'solid' }), targetDirectory, '1.0.0', null);
+    expect(readFileSync(join(targetDirectory, 'scripts/vitest-config.ts'), 'utf-8')).toContain('importSource: \'solid-js/h\'');
 
-    copyTemplates(makeAnswers({ preset: 'standalone', testRunner: 'vitest', uiFramework: 'solid' }), targetDir, '1.0.0', null);
-    expect(readFileSync(join(targetDir, 'vitest.config.ts'), 'utf-8')).toContain('importSource: \'solid-js/h\'');
+    copyTemplates(makeAnswers({ preset: 'standalone', testRunner: 'vitest', uiFramework: 'solid' }), targetDirectory, '1.0.0', null);
+    expect(readFileSync(join(targetDirectory, 'vitest.config.ts'), 'utf-8')).toContain('importSource: \'solid-js/h\'');
 
     // Wrong for every other framework's runtime, so it must not leak into them.
-    copyTemplates(makeAnswers({ preset: 'all-in-one', testRunner: 'jest', uiFramework: 'react' }), targetDir, '1.0.0', null);
-    expect(readFileSync(join(targetDir, 'jest.config.ts'), 'utf-8')).not.toContain('solid-js');
+    copyTemplates(makeAnswers({ preset: 'all-in-one', testRunner: 'jest', uiFramework: 'react' }), targetDirectory, '1.0.0', null);
+    expect(readFileSync(join(targetDirectory, 'jest.config.ts'), 'utf-8')).not.toContain('solid-js');
   });
 
   // Webpack's ts-loader leaves Solid's JSX preserved and rewrites the view's `.tsx` import to `.jsx`, so
@@ -2751,54 +2751,54 @@ describe('copyTemplates', () => {
   // Pass after ts-loader compiles the JSX, and `extensionAlias` maps the `.jsx` name back.
   it('compiles Solid JSX on webpack, and adds babel for no other framework', () => {
     for (const preset of ['standalone']) {
-      copyTemplates(makeAnswers({ bundler: 'webpack', preset, uiFramework: 'solid' }), targetDir, '1.0.0', null);
-      const config = readFileSync(join(targetDir, 'scripts/webpack.config.ts'), 'utf-8');
+      copyTemplates(makeAnswers({ bundler: 'webpack', preset, uiFramework: 'solid' }), targetDirectory, '1.0.0', null);
+      const config = readFileSync(join(targetDirectory, 'scripts/webpack.config.ts'), 'utf-8');
       expect(config, preset).toContain('loader: \'babel-loader\'');
       expect(config, preset).toContain('enforce: \'post\'');
       expect(config, preset).toContain('presets: [\'babel-preset-solid\']');
       expect(config, preset).toContain('\'.jsx\': [\'.tsx\', \'.jsx\']');
-      const pkg = JSON.parse(readFileSync(join(targetDir, 'package.json'), 'utf-8')) as ParsedPackageJson;
-      const devDependencies = Object.keys(pkg.devDependencies ?? {});
+      const package_ = JSON.parse(readFileSync(join(targetDirectory, 'package.json'), 'utf-8')) as ParsedPackageJson;
+      const devDependencies = Object.keys(package_.devDependencies ?? {});
       expect(devDependencies, preset).toEqual(expect.arrayContaining(['@babel/core', 'babel-loader', 'babel-preset-solid']));
     }
 
-    copyTemplates(makeAnswers({ bundler: 'webpack', preset: 'standalone', uiFramework: 'react' }), targetDir, '1.0.0', null);
-    expect(readFileSync(join(targetDir, 'scripts/webpack.config.ts'), 'utf-8')).not.toContain('babel-loader');
+    copyTemplates(makeAnswers({ bundler: 'webpack', preset: 'standalone', uiFramework: 'react' }), targetDirectory, '1.0.0', null);
+    expect(readFileSync(join(targetDirectory, 'scripts/webpack.config.ts'), 'utf-8')).not.toContain('babel-loader');
   });
 
   // `target: 'node'` alone resolves the `node` export condition, which is Solid's and Svelte's SERVER
   // Build: a view whose `render` / `mount` never mounts anything, behind a green build. Obsidian runs a
   // Plugin in its renderer, which is why esbuild and rollup already ask for `browser`.
   it('resolves the browser export condition on webpack', () => {
-    copyTemplates(makeAnswers({ bundler: 'webpack' }), targetDir, '1.0.0', null);
-    expect(readFileSync(join(targetDir, 'scripts/webpack.config.ts'), 'utf-8')).toContain('conditionNames: [\'browser\', \'...\']');
+    copyTemplates(makeAnswers({ bundler: 'webpack' }), targetDirectory, '1.0.0', null);
+    expect(readFileSync(join(targetDirectory, 'scripts/webpack.config.ts'), 'utf-8')).toContain('conditionNames: [\'browser\', \'...\']');
   });
 
   // Parcel's `node` context did both halves of the webpack defect and one more: it resolved the `node`
   // Condition, and it bundled no package at all, so `main.js` required `svelte` / `solid-js` from a folder
   // No installed plugin has. `electron-renderer` is both a browser and a node context to Parcel.
   it('bundles every dependency and resolves the browser export condition on parcel', () => {
-    copyTemplates(makeAnswers({ bundler: 'parcel' }), targetDir, '1.0.0', null);
-    const pkg = JSON.parse(readFileSync(join(targetDir, 'package.json'), 'utf-8')) as ParcelPackageJson;
-    expect(pkg.targets?.obsidianPlugin?.context).toBe('electron-renderer');
-    expect(pkg.targets?.obsidianPlugin?.includeNodeModules).toBe(true);
-    expect(pkg['@parcel/resolver-default']?.packageExports).toBe(true);
+    copyTemplates(makeAnswers({ bundler: 'parcel' }), targetDirectory, '1.0.0', null);
+    const package_ = JSON.parse(readFileSync(join(targetDirectory, 'package.json'), 'utf-8')) as ParcelPackageJson;
+    expect(package_.targets?.obsidianPlugin?.context).toBe('electron-renderer');
+    expect(package_.targets?.obsidianPlugin?.includeNodeModules).toBe(true);
+    expect(package_['@parcel/resolver-default']?.packageExports).toBe(true);
   });
 
   // Parcel compiles JSX for a React-style runtime, and `solid-js/jsx-runtime` exports none. The build was
   // Green only while `solid-js` stayed external and nothing resolved the import at all.
   it('compiles Solid JSX on parcel through babel-preset-solid, and adds babel for no other framework', () => {
-    copyTemplates(makeAnswers({ bundler: 'parcel', preset: 'standalone', uiFramework: 'solid' }), targetDir, '1.0.0', null);
-    expect(JSON.parse(readFileSync(join(targetDir, 'babel.config.json'), 'utf-8'))).toEqual({ presets: ['babel-preset-solid'] });
-    const pkg = JSON.parse(readFileSync(join(targetDir, 'package.json'), 'utf-8')) as ParsedPackageJson;
-    expect(Object.keys(pkg.devDependencies ?? {})).toContain('babel-preset-solid');
+    copyTemplates(makeAnswers({ bundler: 'parcel', preset: 'standalone', uiFramework: 'solid' }), targetDirectory, '1.0.0', null);
+    expect(JSON.parse(readFileSync(join(targetDirectory, 'babel.config.json'), 'utf-8'))).toEqual({ presets: ['babel-preset-solid'] });
+    const package_ = JSON.parse(readFileSync(join(targetDirectory, 'package.json'), 'utf-8')) as ParsedPackageJson;
+    expect(Object.keys(package_.devDependencies ?? {})).toContain('babel-preset-solid');
 
-    const reactDir = mkdtempSync(join(tmpdir(), 'cop-parcel-react-'));
+    const reactDirectory = mkdtempSync(join(tmpdir(), 'cop-parcel-react-'));
     try {
-      copyTemplates(makeAnswers({ bundler: 'parcel', preset: 'standalone', uiFramework: 'react' }), reactDir, '1.0.0', null);
-      expect(existsSync(join(reactDir, 'babel.config.json'))).toBe(false);
+      copyTemplates(makeAnswers({ bundler: 'parcel', preset: 'standalone', uiFramework: 'react' }), reactDirectory, '1.0.0', null);
+      expect(existsSync(join(reactDirectory, 'babel.config.json'))).toBe(false);
     } finally {
-      rmSync(reactDir, { force: true, recursive: true });
+      rmSync(reactDirectory, { force: true, recursive: true });
     }
   });
 
@@ -2808,8 +2808,8 @@ describe('copyTemplates', () => {
   it('emits a sample test that imports the plugin under test', () => {
     for (const preset of ['standalone', 'all-in-one', 'demo']) {
       for (const testRunner of ['jest', 'vitest']) {
-        copyTemplates(makeAnswers({ preset, testRunner }), targetDir, '1.0.0', null);
-        const sample = readFileSync(join(targetDir, 'src/plugin.test.ts'), 'utf-8');
+        copyTemplates(makeAnswers({ preset, testRunner }), targetDirectory, '1.0.0', null);
+        const sample = readFileSync(join(targetDirectory, 'src/plugin.test.ts'), 'utf-8');
         const label = `${preset} + ${testRunner}`;
         expect(sample, label).toContain('from \'./plugin.ts\'');
         expect(sample, label).toContain('from \'obsidian\'');
@@ -2818,15 +2818,15 @@ describe('copyTemplates', () => {
   });
 
   it('creates spellcheck script for cspell', () => {
-    copyTemplates(makeAnswers({ spellChecker: 'cspell' }), targetDir, '1.0.0', null);
-    const spellcheck = readFileSync(join(targetDir, 'scripts/spellcheck.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ spellChecker: 'cspell' }), targetDirectory, '1.0.0', null);
+    const spellcheck = readFileSync(join(targetDirectory, 'scripts/spellcheck.ts'), 'utf-8');
     expect(spellcheck).toContain('cspell');
   });
 
   it('lists each cspell identity word once, whoever the author is', () => {
     for (const authorGitHubName of ['mnaoumov', 'MNaoumov', 'testuser']) {
-      copyTemplates(makeAnswers({ authorGitHubName, spellChecker: 'cspell' }), targetDir, '1.0.0', null);
-      const { words } = JSON.parse(readFileSync(join(targetDir, 'cspell.json'), 'utf-8')) as CspellConfig;
+      copyTemplates(makeAnswers({ authorGitHubName, spellChecker: 'cspell' }), targetDirectory, '1.0.0', null);
+      const { words } = JSON.parse(readFileSync(join(targetDirectory, 'cspell.json'), 'utf-8')) as CspellConfig;
       const lowered = words.map((word) => word.toLowerCase());
       expect(new Set(lowered).size, authorGitHubName).toBe(lowered.length);
       expect(lowered, authorGitHubName).toContain(authorGitHubName.toLowerCase());
@@ -2839,11 +2839,11 @@ describe('copyTemplates', () => {
   it('lists the words of the author name in cspell, once each', () => {
     copyTemplates(
       makeAnswers({ authorGitHubName: 'naumov', authorName: 'Michael Naumov-O\'Brien Li', spellChecker: 'cspell' }),
-      targetDir,
+      targetDirectory,
       '1.0.0',
       null
     );
-    const { words } = JSON.parse(readFileSync(join(targetDir, 'cspell.json'), 'utf-8')) as CspellConfig;
+    const { words } = JSON.parse(readFileSync(join(targetDirectory, 'cspell.json'), 'utf-8')) as CspellConfig;
     const lowered = words.map((word) => word.toLowerCase());
     expect(new Set(lowered).size).toBe(lowered.length);
     expect(words).toContain('Michael');
@@ -2855,9 +2855,9 @@ describe('copyTemplates', () => {
 
   // The coverage report is written after the gate's spellcheck, so neither the gate nor CI ever sees it.
   it('keeps the coverage report out of git and out of cspell', () => {
-    copyTemplates(makeAnswers({ spellChecker: 'cspell', testRunner: 'vitest' }), targetDir, '1.0.0', null);
-    expect(readFileSync(join(targetDir, '.gitignore'), 'utf-8').split('\n')).toContain('coverage');
-    const { ignorePaths } = JSON.parse(readFileSync(join(targetDir, 'cspell.json'), 'utf-8')) as CspellConfig;
+    copyTemplates(makeAnswers({ spellChecker: 'cspell', testRunner: 'vitest' }), targetDirectory, '1.0.0', null);
+    expect(readFileSync(join(targetDirectory, '.gitignore'), 'utf-8').split('\n')).toContain('coverage');
+    const { ignorePaths } = JSON.parse(readFileSync(join(targetDirectory, 'cspell.json'), 'utf-8')) as CspellConfig;
     expect(ignorePaths).toContain('coverage');
     // The pre-commit hook hands cspell the staged dotfiles, which `spellcheck` skips. This one holds file hashes and paths.
     expect(ignorePaths).toContain('.create-obsidian-plugin.json');
@@ -2867,24 +2867,24 @@ describe('copyTemplates', () => {
   // Read the staged cache files. `demo` is left out because it pins `esbuild`.
   it('keeps the parcel cache out of git on every preset that builds with parcel', () => {
     for (const preset of ['standalone', 'all-in-one', 'docs-showcase'] as const) {
-      copyTemplates(makeAnswers({ bundler: 'parcel', preset }), targetDir, '1.0.0', null);
-      expect(readFileSync(join(targetDir, '.gitignore'), 'utf-8').split('\n'), preset).toContain('.parcel-cache');
+      copyTemplates(makeAnswers({ bundler: 'parcel', preset }), targetDirectory, '1.0.0', null);
+      expect(readFileSync(join(targetDirectory, '.gitignore'), 'utf-8').split('\n'), preset).toContain('.parcel-cache');
     }
     // The hook also hands cspell `.depcheckrc.json`, whose parcel reasons name `.parcelrc`.
-    copyTemplates(makeAnswers({ bundler: 'parcel', spellChecker: 'cspell' }), targetDir, '1.0.0', null);
-    expect(readFileSync(join(targetDir, '.depcheckrc.json'), 'utf-8')).toContain('.parcelrc');
-    const { words } = JSON.parse(readFileSync(join(targetDir, 'cspell.json'), 'utf-8')) as CspellConfig;
+    copyTemplates(makeAnswers({ bundler: 'parcel', spellChecker: 'cspell' }), targetDirectory, '1.0.0', null);
+    expect(readFileSync(join(targetDirectory, '.depcheckrc.json'), 'utf-8')).toContain('.parcelrc');
+    const { words } = JSON.parse(readFileSync(join(targetDirectory, 'cspell.json'), 'utf-8')) as CspellConfig;
     expect(words).toContain('parcelrc');
-    copyTemplates(makeAnswers({ bundler: 'esbuild' }), targetDir, '1.0.0', null);
-    expect(readFileSync(join(targetDir, '.gitignore'), 'utf-8')).not.toContain('.parcel-cache');
+    copyTemplates(makeAnswers({ bundler: 'esbuild' }), targetDirectory, '1.0.0', null);
+    expect(readFileSync(join(targetDirectory, '.gitignore'), 'utf-8')).not.toContain('.parcel-cache');
   });
 
   // The pnpm 12 CLI reads neither `overrides` nor `resolutions` from package.json, and a parcel build fails without the
   // `@lezer/lr` one. The settings that were in the file before have to survive beside the map.
   it.each(['standalone', 'all-in-one', 'demo'])('restates the overrides of %s in pnpm-workspace.yaml', (preset) => {
     const answers = makeAnswers({ bundler: 'parcel', preset, testRunner: 'jest' });
-    copyTemplates(answers, targetDir, '1.0.0', null);
-    const workspace = parseYaml(readFileSync(join(targetDir, 'pnpm-workspace.yaml'), 'utf-8')) as Record<string, Record<string, unknown>>;
+    copyTemplates(answers, targetDirectory, '1.0.0', null);
+    const workspace = parseYaml(readFileSync(join(targetDirectory, 'pnpm-workspace.yaml'), 'utf-8')) as Record<string, Record<string, unknown>>;
     expect(workspace['overrides']).toStrictEqual(buildPnpmOverrides(buildTemplate(answers).dependencies));
     expect(workspace['overrides']).toHaveProperty(['minimatch@^10.2.2']);
     expect(workspace['allowBuilds']).toHaveProperty(['esbuild'], true);
@@ -2893,7 +2893,7 @@ describe('copyTemplates', () => {
   // `gate()` and `version` spellcheck `pinned-versions.json`, so one unknown word in a pin's reason leaves a fresh
   // Project red. Each pin reaches only the projects that carry its package, so every pin is spellchecked here at once.
   it('knows every word of every pin reason that pinned-versions.json can carry', () => {
-    copyTemplates(makeAnswers({ preset: 'all-in-one', spellChecker: 'cspell' }), targetDir, '1.0.0', null);
+    copyTemplates(makeAnswers({ preset: 'all-in-one', spellChecker: 'cspell' }), targetDirectory, '1.0.0', null);
     const packageNames = new Set([
       ...Object.keys(PINNED_VERSIONS),
       ...Object.values({ ...ADVISORY_OVERRIDES, ...REGRESSION_OVERRIDES }).flatMap((transitiveOverride) => transitiveOverride.requires),
@@ -2904,13 +2904,13 @@ describe('copyTemplates', () => {
     // Together every check can run. Alone, a pin whose check reads another package emits its `manualCheck` instead.
     const files = [{ dependencies, path: 'pinned-versions.json' }, ...dependencies.map((dependency, index) => ({ dependencies: [dependency], path: `pinned-versions-${String(index)}.json` }))];
     for (const file of files) {
-      writeFileSync(join(targetDir, file.path), buildPinnedVersionsJson(file.dependencies));
+      writeFileSync(join(targetDirectory, file.path), buildPinnedVersionsJson(file.dependencies));
     }
     // The names of the overridden packages reach `pnpm-workspace.yaml` too, where cspell reads them as well.
-    writeFileSync(join(targetDir, 'pnpm-overrides.yaml'), Object.keys(buildPnpmOverrides(dependencies)).map((packageName) => `'${packageName}': ''\n`).join(''));
+    writeFileSync(join(targetDirectory, 'pnpm-overrides.yaml'), Object.keys(buildPnpmOverrides(dependencies)).map((packageName) => `'${packageName}': ''\n`).join(''));
     const cspellBin = join(process.cwd(), 'node_modules/cspell/bin.mjs');
     const result = spawnSync(process.execPath, [cspellBin, '--no-progress', '--no-summary', 'pnpm-overrides.yaml', ...files.map((file) => file.path)], {
-      cwd: targetDir,
+      cwd: targetDirectory,
       encoding: 'utf-8'
     });
     expect(`${result.stdout}${result.stderr}`).toBe('');
@@ -2933,74 +2933,74 @@ describe('copyTemplates', () => {
         pluginName: 'Access Keys',
         preset: 'all-in-one'
       }),
-      targetDir,
+      targetDirectory,
       '1.0.0',
       null
     );
 
     const cspellBin = join(process.cwd(), 'node_modules/cspell/bin.mjs');
     const spellcheck = spawnSync(process.execPath, [cspellBin, '--no-progress', '--no-summary', '--dot', '**'], {
-      cwd: targetDir,
+      cwd: targetDirectory,
       encoding: 'utf-8'
     });
     expect(`${spellcheck.stdout}${spellcheck.stderr}`).toBe('');
     expect(spellcheck.status).toBe(0);
 
     // The emitted `.markdownlint-cli2.mjs` loads the shared config from `node_modules`.
-    symlinkSync(join(process.cwd(), 'node_modules'), join(targetDir, 'node_modules'), 'junction');
+    symlinkSync(join(process.cwd(), 'node_modules'), join(targetDirectory, 'node_modules'), 'junction');
     const markdownlintBin = join(process.cwd(), 'node_modules/markdownlint-cli2/markdownlint-cli2-bin.mjs');
     const markdownlint = spawnSync(process.execPath, [markdownlintBin, '**/*.md', '#node_modules'], {
-      cwd: targetDir,
+      cwd: targetDirectory,
       encoding: 'utf-8'
     });
-    rmSync(join(targetDir, 'node_modules'), { force: true });
+    rmSync(join(targetDirectory, 'node_modules'), { force: true });
     expect(markdownlint.stderr).toBe('');
     expect(markdownlint.status).toBe(0);
   });
 
   it('creates markdownlint scripts', () => {
-    copyTemplates(makeAnswers({ markdownLinter: 'markdownlint' }), targetDir, '1.0.0', null);
-    const lintMd = readFileSync(join(targetDir, 'scripts/lint-md.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ markdownLinter: 'markdownlint' }), targetDirectory, '1.0.0', null);
+    const lintMd = readFileSync(join(targetDirectory, 'scripts/lint-md.ts'), 'utf-8');
     expect(lintMd).toContain('markdownlint-cli2 .');
     expect(lintMd).not.toContain('--fix');
-    const lintMdFix = readFileSync(join(targetDir, 'scripts/lint-md-fix.ts'), 'utf-8');
+    const lintMdFix = readFileSync(join(targetDirectory, 'scripts/lint-md-fix.ts'), 'utf-8');
     expect(lintMdFix).toContain('markdownlint-cli2 --fix');
   });
 
   it('includes .hotreload write in build script when hot-reload-plugin is selected', () => {
-    copyTemplates(makeAnswers({ hotReload: 'hot-reload-plugin' }), targetDir, '1.0.0', null);
-    const buildScript = readFileSync(join(targetDir, 'scripts/build.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ hotReload: 'hot-reload-plugin' }), targetDirectory, '1.0.0', null);
+    const buildScript = readFileSync(join(targetDirectory, 'scripts/build.ts'), 'utf-8');
     expect(buildScript).toContain('.hotreload');
   });
 
   it('includes obsidian plugin:reload in build script when obsidian-cli is selected', () => {
-    copyTemplates(makeAnswers({ hotReload: 'obsidian-cli' }), targetDir, '1.0.0', null);
-    const buildScript = readFileSync(join(targetDir, 'scripts/build.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ hotReload: 'obsidian-cli' }), targetDirectory, '1.0.0', null);
+    const buildScript = readFileSync(join(targetDirectory, 'scripts/build.ts'), 'utf-8');
     expect(buildScript).toContain('obsidian plugin:reload');
   });
 
   it('excludes reload from build script when hot reload is none', () => {
-    copyTemplates(makeAnswers({ hotReload: 'none' }), targetDir, '1.0.0', null);
-    const buildScript = readFileSync(join(targetDir, 'scripts/build.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ hotReload: 'none' }), targetDirectory, '1.0.0', null);
+    const buildScript = readFileSync(join(targetDirectory, 'scripts/build.ts'), 'utf-8');
     expect(buildScript).not.toContain('.hotreload');
     expect(buildScript).not.toContain('plugin:reload');
   });
 
   it('creates ci.yml with eslint step when eslint is selected', () => {
-    copyTemplates(makeAnswers({ gitHubActions: 'ci', linter: 'eslint' }), targetDir, '1.0.0', null);
-    const ci = readFileSync(join(targetDir, '.github/workflows/ci.yml'), 'utf-8');
+    copyTemplates(makeAnswers({ gitHubActions: 'ci', linter: 'eslint' }), targetDirectory, '1.0.0', null);
+    const ci = readFileSync(join(targetDirectory, '.github/workflows/ci.yml'), 'utf-8');
     expect(ci).toContain('npm run lint');
   });
 
   it('creates ci.yml with biome step when biome linter is selected', () => {
-    copyTemplates(makeAnswers({ gitHubActions: 'ci', linter: 'biome' }), targetDir, '1.0.0', null);
-    const ci = readFileSync(join(targetDir, '.github/workflows/ci.yml'), 'utf-8');
+    copyTemplates(makeAnswers({ gitHubActions: 'ci', linter: 'biome' }), targetDirectory, '1.0.0', null);
+    const ci = readFileSync(join(targetDirectory, '.github/workflows/ci.yml'), 'utf-8');
     expect(ci).toContain('npm run lint');
   });
 
   it('creates ci.yml with vitest step when vitest is selected', () => {
-    copyTemplates(makeAnswers({ gitHubActions: 'ci', testRunner: 'vitest' }), targetDir, '1.0.0', null);
-    const ci = readFileSync(join(targetDir, '.github/workflows/ci.yml'), 'utf-8');
+    copyTemplates(makeAnswers({ gitHubActions: 'ci', testRunner: 'vitest' }), targetDirectory, '1.0.0', null);
+    const ci = readFileSync(join(targetDirectory, '.github/workflows/ci.yml'), 'utf-8');
     expect(ci).toContain('npm test');
   });
 
@@ -3008,9 +3008,9 @@ describe('copyTemplates', () => {
   it('emits this repo\'s .nvmrc on every preset and points every CI workflow at it', () => {
     const ownNvmrc = readFileSync(join(import.meta.dirname, '..', '.nvmrc'), 'utf-8');
     for (const preset of ['standalone', 'all-in-one', 'demo'] as const) {
-      copyTemplates(makeAnswers({ gitHubActions: 'ci-and-release', preset }), targetDir, '1.0.0', null);
-      expect(readFileSync(join(targetDir, '.nvmrc'), 'utf-8')).toBe(ownNvmrc);
-      const workflows = join(targetDir, '.github/workflows');
+      copyTemplates(makeAnswers({ gitHubActions: 'ci-and-release', preset }), targetDirectory, '1.0.0', null);
+      expect(readFileSync(join(targetDirectory, '.nvmrc'), 'utf-8')).toBe(ownNvmrc);
+      const workflows = join(targetDirectory, '.github/workflows');
       for (const workflow of ['ci.yml', 'release.yml']) {
         const content = readFileSync(join(workflows, workflow), 'utf-8');
         expect(content).not.toMatch(/node-version:/u);
@@ -3018,20 +3018,20 @@ describe('copyTemplates', () => {
           expect(content).toContain('node-version-file: .nvmrc');
         }
       }
-      rmSync(targetDir, { force: true, recursive: true });
+      rmSync(targetDirectory, { force: true, recursive: true });
     }
   });
 
   it('creates release.yml for ci-and-release', () => {
-    copyTemplates(makeAnswers({ gitHubActions: 'ci-and-release' }), targetDir, '1.0.0', null);
-    expect(existsSync(join(targetDir, '.github/workflows/release.yml'))).toBe(true);
+    copyTemplates(makeAnswers({ gitHubActions: 'ci-and-release' }), targetDirectory, '1.0.0', null);
+    expect(existsSync(join(targetDirectory, '.github/workflows/release.yml'))).toBe(true);
   });
 
   // On the framework presets every workflow is a caller of obsidian-dev-toolkit's reusable one, which runs the gate,
   // Releases and attests. The attest workflow covers a release that a local `npm run release` published.
   it('calls obsidian-dev-toolkit\'s reusable workflows on the framework presets', () => {
-    copyTemplates(makeAnswers({ gitHubActions: 'ci-and-release', packageManager: 'pnpm', preset: 'all-in-one' }), targetDir, '1.0.0', null);
-    const workflows = join(targetDir, '.github/workflows');
+    copyTemplates(makeAnswers({ gitHubActions: 'ci-and-release', packageManager: 'pnpm', preset: 'all-in-one' }), targetDirectory, '1.0.0', null);
+    const workflows = join(targetDirectory, '.github/workflows');
     const ci = readFileSync(join(workflows, 'ci.yml'), 'utf-8');
     expect(ci).toContain('uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/obsidian-plugin-ci.yml@');
     expect(ci).toContain('package-manager: pnpm');
@@ -3046,18 +3046,18 @@ describe('copyTemplates', () => {
     expect(release).toContain(['bump: $', '{{ inputs.bump }}'].join(''));
     expect(release).toContain(['dry-run: $', '{{ inputs.dry-run }}'].join(''));
     expect(existsSync(join(workflows, 'attest-release-assets.yml'))).toBe(true);
-    const pkg = JSON.parse(readFileSync(join(targetDir, 'package.json'), 'utf-8')) as ParsedPackageJson;
-    expect(pkg.scripts['release']).toBe('node scripts/version.ts');
-    expect(pkg.scripts['release:ci']).toBe('node scripts/release-ci.ts');
-    expect(pkg.scripts['version']).toBeUndefined();
-    expect(readFileSync(join(targetDir, 'scripts/release-ci.ts'), 'utf-8')).toContain('@mnaoumov/obsidian-dev-toolkit/release-ci-cli');
-    rmSync(targetDir, { force: true, recursive: true });
+    const package_ = JSON.parse(readFileSync(join(targetDirectory, 'package.json'), 'utf-8')) as ParsedPackageJson;
+    expect(package_.scripts['release']).toBe('node scripts/version.ts');
+    expect(package_.scripts['release:ci']).toBe('node scripts/release-ci.ts');
+    expect(package_.scripts['version']).toBeUndefined();
+    expect(readFileSync(join(targetDirectory, 'scripts/release-ci.ts'), 'utf-8')).toContain('@mnaoumov/obsidian-dev-toolkit/release-ci-cli');
+    rmSync(targetDirectory, { force: true, recursive: true });
 
-    copyTemplates(makeAnswers({ gitHubActions: 'ci-and-release', preset: 'standalone' }), targetDir, '1.0.0', null);
-    expect(existsSync(join(targetDir, 'scripts/release-ci.ts'))).toBe(false);
-    rmSync(targetDir, { force: true, recursive: true });
+    copyTemplates(makeAnswers({ gitHubActions: 'ci-and-release', preset: 'standalone' }), targetDirectory, '1.0.0', null);
+    expect(existsSync(join(targetDirectory, 'scripts/release-ci.ts'))).toBe(false);
+    rmSync(targetDirectory, { force: true, recursive: true });
 
-    copyTemplates(makeAnswers({ gitHubActions: 'ci', preset: 'demo' }), targetDir, '1.0.0', null);
+    copyTemplates(makeAnswers({ gitHubActions: 'ci', preset: 'demo' }), targetDirectory, '1.0.0', null);
     expect(readFileSync(join(workflows, 'attest-release-assets.yml'), 'utf-8')).toContain('uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/obsidian-plugin-attest-release-assets.yml@');
   });
 
@@ -3072,14 +3072,14 @@ describe('copyTemplates', () => {
       { answers: makeAnswers({ gitHubActions: 'ci', preset: 'demo' }), workflows: ['ci.yml', 'attest-release-assets.yml'] }
     ];
     for (const { answers, workflows } of cases) {
-      copyTemplates(answers, targetDir, '1.0.0', null, new Map([[toolkit, '^13.4.2']]));
-      const pkg = JSON.parse(readFileSync(join(targetDir, 'package.json'), 'utf-8')) as ParsedPackageJson;
-      expect(pkg.devDependencies?.[toolkit]).toBe('^13.4.2');
-      const workflowsDir = join(targetDir, '.github/workflows');
-      const refs = workflows.flatMap((workflow) => [...readFileSync(join(workflowsDir, workflow), 'utf-8').matchAll(workflowPinRegex)].map((match) => match.groups?.['ref']));
+      copyTemplates(answers, targetDirectory, '1.0.0', null, new Map([[toolkit, '^13.4.2']]));
+      const package_ = JSON.parse(readFileSync(join(targetDirectory, 'package.json'), 'utf-8')) as ParsedPackageJson;
+      expect(package_.devDependencies?.[toolkit]).toBe('^13.4.2');
+      const workflowsDirectory = join(targetDirectory, '.github/workflows');
+      const refs = workflows.flatMap((workflow) => [...readFileSync(join(workflowsDirectory, workflow), 'utf-8').matchAll(workflowPinRegex)].map((match) => match.groups?.['ref']));
       expect(refs).toHaveLength(workflows.length);
       expect(new Set(refs)).toEqual(new Set(['13.4.2']));
-      rmSync(targetDir, { force: true, recursive: true });
+      rmSync(targetDirectory, { force: true, recursive: true });
     }
   });
 
@@ -3094,47 +3094,47 @@ describe('copyTemplates', () => {
 
   // The badge is measured where the toolkit's CI workflow can measure it, and is the `coverage: 100%` claim elsewhere.
   it('measures the coverage badge where the CI workflow runs a coverage report', () => {
-    copyTemplates(makeAnswers({ coverageBadge: 'coverage-badge', gitHubActions: 'ci', preset: 'all-in-one', testRunner: 'jest' }), targetDir, '1.0.0', null);
-    const ci = readFileSync(join(targetDir, '.github/workflows/ci.yml'), 'utf-8');
+    copyTemplates(makeAnswers({ coverageBadge: 'coverage-badge', gitHubActions: 'ci', preset: 'all-in-one', testRunner: 'jest' }), targetDirectory, '1.0.0', null);
+    const ci = readFileSync(join(targetDirectory, '.github/workflows/ci.yml'), 'utf-8');
     expect(ci).toContain('coverage-badge: true');
     expect(ci).toContain('contents: write');
-    expect(readFileSync(join(targetDir, 'README.md'), 'utf-8')).toContain('/badges/coverage.svg)');
+    expect(readFileSync(join(targetDirectory, 'README.md'), 'utf-8')).toContain('/badges/coverage.svg)');
     // The gate runs `test:coverage` in place of `test`, and that run writes the report the badge is drawn from.
-    const pkg = JSON.parse(readFileSync(join(targetDir, 'package.json'), 'utf-8')) as ParsedPackageJson;
-    expect(pkg.scripts['test:coverage']).toBe('node scripts/test-coverage.ts');
-    expect(readFileSync(join(targetDir, 'scripts/test-coverage.ts'), 'utf-8')).toContain('test-runners/jest');
-    rmSync(targetDir, { force: true, recursive: true });
+    const package_ = JSON.parse(readFileSync(join(targetDirectory, 'package.json'), 'utf-8')) as ParsedPackageJson;
+    expect(package_.scripts['test:coverage']).toBe('node scripts/test-coverage.ts');
+    expect(readFileSync(join(targetDirectory, 'scripts/test-coverage.ts'), 'utf-8')).toContain('test-runners/jest');
+    rmSync(targetDirectory, { force: true, recursive: true });
 
     for (const overrides of [{ gitHubActions: 'none', preset: 'all-in-one', testRunner: 'vitest' }, { gitHubActions: 'ci', preset: 'standalone', testRunner: 'vitest' }]) {
-      copyTemplates(makeAnswers({ coverageBadge: 'coverage-badge', ...overrides }), targetDir, '1.0.0', null);
-      expect(readFileSync(join(targetDir, 'README.md'), 'utf-8'), JSON.stringify(overrides)).toContain('img.shields.io/badge/coverage-100%25');
-      rmSync(targetDir, { force: true, recursive: true });
+      copyTemplates(makeAnswers({ coverageBadge: 'coverage-badge', ...overrides }), targetDirectory, '1.0.0', null);
+      expect(readFileSync(join(targetDirectory, 'README.md'), 'utf-8'), JSON.stringify(overrides)).toContain('img.shields.io/badge/coverage-100%25');
+      rmSync(targetDirectory, { force: true, recursive: true });
     }
   });
 
   // The toolkit's `testCoverage` defaulted to a 0% threshold, so a script that named none ran a gate that never failed.
   it.each(['jest', 'vitest'])('holds the %s coverage run at the full threshold', (testRunner) => {
-    copyTemplates(makeAnswers({ preset: 'all-in-one', testRunner }), targetDir, '1.0.0', null);
-    const script = readFileSync(join(targetDir, 'scripts/test-coverage.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ preset: 'all-in-one', testRunner }), targetDirectory, '1.0.0', null);
+    const script = readFileSync(join(targetDirectory, 'scripts/test-coverage.ts'), 'utf-8');
     expect(script).toContain('const FULL_COVERAGE_IN_PERCENTS = 100;');
     expect(script).toContain('minCoverageInPercents: FULL_COVERAGE_IN_PERCENTS');
   });
 
   // The threshold is only honest if the sample tests reach the sample code: before these, a fresh scaffold covered 61.5%.
   it.each(['jest', 'vitest'])('covers the sample commands and settings tab under %s', (testRunner) => {
-    copyTemplates(makeAnswers({ preset: 'all-in-one', testRunner }), targetDir, '1.0.0', null);
-    const pluginTest = readFileSync(join(targetDir, 'src/plugin.test.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ preset: 'all-in-one', testRunner }), targetDirectory, '1.0.0', null);
+    const pluginTest = readFileSync(join(targetDirectory, 'src/plugin.test.ts'), 'utf-8');
     expect(pluginTest).toContain('await plugin.onload();');
     expect(pluginTest).toContain('commands__.get(\'sample\')');
     expect(pluginTest).toContain('commands__.get(\'sample-editor\')');
-    const tabTest = readFileSync(join(targetDir, 'src/plugin-settings-tab.test.ts'), 'utf-8');
+    const tabTest = readFileSync(join(targetDirectory, 'src/plugin-settings-tab.test.ts'), 'utf-8');
     expect(tabTest).toContain('expect(boundPropertyNames).toEqual([\'textSetting\']);');
   });
 
   // Before these, a `demo` scaffold covered 49.8% of its lines and failed its own 100% gate.
   it.each(['jest', 'vitest'])('covers the demo plugin\'s handlers, settings tab, modals and view under %s', (testRunner) => {
-    copyTemplates(makeAnswers({ preset: 'demo', testRunner }), targetDir, '1.0.0', null);
-    const pluginTest = readFileSync(join(targetDir, 'src/plugin.test.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ preset: 'demo', testRunner }), targetDirectory, '1.0.0', null);
+    const pluginTest = readFileSync(join(targetDirectory, 'src/plugin.test.ts'), 'utf-8');
     expect(pluginTest).toContain('  App,\n  FuzzySuggestModal,\n  Menu,\n  Modal,\n  Notice,\n  Plugin as PluginHost\n');
     expect(pluginTest).toContain('PluginHost.prototype.addRibbonIcon = ');
     expect(pluginTest).toContain('it(\'shows a notice when it unloads\'');
@@ -3143,19 +3143,19 @@ describe('copyTemplates', () => {
     expect(pluginTest).toContain('handler?.(castTo({ action: \'sample-action\' }));');
     expect(pluginTest).not.toMatch(/\}\);\}\);/u);
     for (const testPath of ['src/plugin-settings-tab.test.ts', 'src/modals/sample-form-modal.test.ts', 'src/modals/sample-suggest-modal.test.ts', 'src/views/sample-view.test.ts']) {
-      expect(existsSync(join(targetDir, testPath)), testPath).toBe(true);
+      expect(existsSync(join(targetDirectory, testPath)), testPath).toBe(true);
     }
-    expect(readFileSync(join(targetDir, 'src/plugin-settings-tab.test.ts'), 'utf-8')).toContain('tab.displayLegacy();');
+    expect(readFileSync(join(targetDirectory, 'src/plugin-settings-tab.test.ts'), 'utf-8')).toContain('tab.displayLegacy();');
 
-    copyTemplates(makeAnswers({ preset: 'all-in-one', testRunner }), targetDir, '1.0.0', null);
-    expect(readFileSync(join(targetDir, 'src/plugin.test.ts'), 'utf-8')).toContain('  App,\n  Plugin as PluginHost\n');
+    copyTemplates(makeAnswers({ preset: 'all-in-one', testRunner }), targetDirectory, '1.0.0', null);
+    expect(readFileSync(join(targetDirectory, 'src/plugin.test.ts'), 'utf-8')).toContain('  App,\n  Plugin as PluginHost\n');
   });
 
   // Biome's `noDuplicateTestHooks` fails a describe with two `beforeAll` or two `afterAll`, which demo once emitted:
   // Its recorders took a hook pair of their own beside the framework's load and unload.
   it.each(['jest', 'vitest'])('emits one beforeAll and one afterAll in the demo plugin test under %s', (testRunner) => {
-    copyTemplates(makeAnswers({ preset: 'demo', testRunner }), targetDir, '1.0.0', null);
-    const pluginTest = readFileSync(join(targetDir, 'src/plugin.test.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ preset: 'demo', testRunner }), targetDirectory, '1.0.0', null);
+    const pluginTest = readFileSync(join(targetDirectory, 'src/plugin.test.ts'), 'utf-8');
     expect(pluginTest.match(/^\s*beforeAll\(/gmu)).toHaveLength(1);
     expect(pluginTest.match(/^\s*afterAll\(/gmu)).toHaveLength(1);
     // The recorders are installed before the plugin's `onload` runs, and the interval is restored after it unloads.
@@ -3166,12 +3166,12 @@ describe('copyTemplates', () => {
   // The shared `ESLint` config fails `no-shadow` and `unicorn/consistent-boolean-name`, and demo's tests once declared a
   // Local `notices` under the file-level buffer of the same name, and a `checkNotices` array.
   it.each(['jest', 'vitest'])('declares no name in the demo plugin test that shadows a describe-level one under %s', (testRunner) => {
-    copyTemplates(makeAnswers({ preset: 'demo', testRunner }), targetDir, '1.0.0', null);
-    const pluginTest = readFileSync(join(targetDir, 'src/plugin.test.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ preset: 'demo', testRunner }), targetDirectory, '1.0.0', null);
+    const pluginTest = readFileSync(join(targetDirectory, 'src/plugin.test.ts'), 'utf-8');
     const outerNames = [...pluginTest.matchAll(/^ {2}(?:const|let|function|async function) (?<name>\w+)/gmu)].map((match) => match.groups?.['name'] ?? '');
     expect(outerNames).toContain('shownNotices');
     for (const name of outerNames) {
-      expect(pluginTest, name).not.toMatch(new RegExp(`^ {4,}(?:const|let) ${name}\\b`, 'mu'));
+      expect(pluginTest, name).not.toMatch(new RegExp(String.raw`^ {4,}(?:const|let) ${name}\b`, 'mu'));
     }
     expect(pluginTest).not.toMatch(/(?:const|let) (?:check|is|has|should|can)[A-Z]\w* = await collectNotices/u);
   });
@@ -3179,52 +3179,52 @@ describe('copyTemplates', () => {
   // `obsidian-dev-toolkit` 12.2.0's `setup()` restores Node's `TextEncoder` / `TextDecoder` under jest's jsdom, so the
   // Framework jest project carries no setup file of its own for them.
   it('leaves the framework jest text codecs to the toolkit\'s setup', () => {
-    copyTemplates(makeAnswers({ preset: 'all-in-one', testRunner: 'jest' }), targetDir, '1.0.0', null);
-    expect(readFileSync(join(targetDir, 'jest.config.ts'), 'utf-8')).not.toContain('setupFilesAfterEnv');
-    expect(existsSync(join(targetDir, 'scripts/jest-node-globals.ts'))).toBe(false);
+    copyTemplates(makeAnswers({ preset: 'all-in-one', testRunner: 'jest' }), targetDirectory, '1.0.0', null);
+    expect(readFileSync(join(targetDirectory, 'jest.config.ts'), 'utf-8')).not.toContain('setupFilesAfterEnv');
+    expect(existsSync(join(targetDirectory, 'scripts/jest-node-globals.ts'))).toBe(false);
   });
 
   it('keeps the plugin test free of the framework helpers on standalone', () => {
-    copyTemplates(makeAnswers({ preset: 'standalone', testRunner: 'vitest' }), targetDir, '1.0.0', null);
-    const pluginTest = readFileSync(join(targetDir, 'src/plugin.test.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ preset: 'standalone', testRunner: 'vitest' }), targetDirectory, '1.0.0', null);
+    const pluginTest = readFileSync(join(targetDirectory, 'src/plugin.test.ts'), 'utf-8');
     expect(pluginTest).not.toContain('@mnaoumov/typescript-lib');
-    expect(existsSync(join(targetDir, 'src/plugin-settings-tab.test.ts'))).toBe(false);
+    expect(existsSync(join(targetDirectory, 'src/plugin-settings-tab.test.ts'))).toBe(false);
   });
 
   it('creates commitlint config for conventional-commits', () => {
-    copyTemplates(makeAnswers({ commitLinting: 'conventional-commits' }), targetDir, '1.0.0', null);
-    const config = readFileSync(join(targetDir, 'scripts/commitlint-config.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ commitLinting: 'conventional-commits' }), targetDirectory, '1.0.0', null);
+    const config = readFileSync(join(targetDirectory, 'scripts/commitlint-config.ts'), 'utf-8');
     expect(config).toContain('@commitlint/config-conventional');
   });
 
   it('re-exports the toolkit\'s commitlint config on a framework preset, as the real plugins do', () => {
-    copyTemplates(makeAnswers({ commitLinting: 'conventional-commits', preset: 'all-in-one' }), targetDir, '1.0.0', null);
-    const config = readFileSync(join(targetDir, 'scripts/commitlint-config.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ commitLinting: 'conventional-commits', preset: 'all-in-one' }), targetDirectory, '1.0.0', null);
+    const config = readFileSync(join(targetDirectory, 'scripts/commitlint-config.ts'), 'utf-8');
     expect(config).toBe('export { commitlintConfig as config } from \'@mnaoumov/typescript-dev-toolkit/commitlint-config\';\n');
   });
 
   it('emits the real plugins\' one-call nano-staged config where the toolkit runs the project\'s tools', () => {
     copyTemplates(
       makeAnswers({ formatter: 'dprint', linter: 'eslint', markdownLinter: 'markdownlint', preset: 'all-in-one', spellChecker: 'cspell' }),
-      targetDir,
+      targetDirectory,
       '1.0.0',
       null
     );
-    const config = readFileSync(join(targetDir, 'scripts/nano-staged-config.ts'), 'utf-8');
+    const config = readFileSync(join(targetDirectory, 'scripts/nano-staged-config.ts'), 'utf-8');
     expect(config).toBe(
       'import { getNanoStagedConfig } from \'@mnaoumov/typescript-dev-toolkit/nano-staged-config\';\n\nexport const config = getNanoStagedConfig();\n'
     );
   });
 
   it('creates nano-staged config with eslint command', () => {
-    copyTemplates(makeAnswers({ commitLinting: 'conventional-commits', linter: 'eslint' }), targetDir, '1.0.0', null);
-    const config = readFileSync(join(targetDir, 'scripts/nano-staged-config.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ commitLinting: 'conventional-commits', linter: 'eslint' }), targetDirectory, '1.0.0', null);
+    const config = readFileSync(join(targetDirectory, 'scripts/nano-staged-config.ts'), 'utf-8');
     expect(config).toContain('eslint --fix');
   });
 
   it('creates nano-staged config with prettier command', () => {
-    copyTemplates(makeAnswers({ commitLinting: 'conventional-commits', formatter: 'prettier' }), targetDir, '1.0.0', null);
-    const config = readFileSync(join(targetDir, 'scripts/nano-staged-config.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ commitLinting: 'conventional-commits', formatter: 'prettier' }), targetDirectory, '1.0.0', null);
+    const config = readFileSync(join(targetDirectory, 'scripts/nano-staged-config.ts'), 'utf-8');
     expect(config).toContain('prettier --write');
   });
 
@@ -3232,9 +3232,9 @@ describe('copyTemplates', () => {
   // Skip `bug_report.yml` and `feature_request.yml` and write only `config.yml` --
   // Leaving every project that asked for issue templates pointing at forms that did not exist.
   it('creates all three issue template files, not just the one without an underscore', () => {
-    copyTemplates(makeAnswers({ gitHubIssueTemplates: 'bug-and-feature' }), targetDir, '1.0.0', null);
+    copyTemplates(makeAnswers({ gitHubIssueTemplates: 'bug-and-feature' }), targetDirectory, '1.0.0', null);
     for (const name of ['bug_report.yml', 'config.yml', 'feature_request.yml']) {
-      const path = join(targetDir, '.github/ISSUE_TEMPLATE', name);
+      const path = join(targetDirectory, '.github/ISSUE_TEMPLATE', name);
       expect(existsSync(path), `${name} should be created`).toBe(true);
       expect(readFileSync(path, 'utf-8').trim(), `${name} should not be empty`).not.toBe('');
     }
@@ -3243,8 +3243,8 @@ describe('copyTemplates', () => {
   // GitHub prefills an issue-form field only from a query parameter named after its `id`, and these are the ids
   // Obsidian-lib's `BugReportIssueFormFieldId` puts in the link its `Report a bug` command opens.
   it('gives the bug-report fields the ids obsidian-lib prefills', () => {
-    copyTemplates(makeAnswers({ gitHubIssueTemplates: 'bug-and-feature' }), targetDir, '1.0.0', null);
-    const form = readFileSync(join(targetDir, '.github/ISSUE_TEMPLATE/bug_report.yml'), 'utf-8');
+    copyTemplates(makeAnswers({ gitHubIssueTemplates: 'bug-and-feature' }), targetDirectory, '1.0.0', null);
+    const form = readFileSync(join(targetDirectory, '.github/ISSUE_TEMPLATE/bug_report.yml'), 'utf-8');
     for (
       const { id, label, type } of [
         { id: 'plugin-version', label: 'Plugin version', type: 'input' },
@@ -3258,8 +3258,8 @@ describe('copyTemplates', () => {
   });
 
   it('lets obsidian-lib prefill an optional feature-request plugin version without bug-report environment fields', () => {
-    copyTemplates(makeAnswers({ gitHubIssueTemplates: 'bug-and-feature' }), targetDir, '1.0.0', null);
-    const form = readFileSync(join(targetDir, '.github/ISSUE_TEMPLATE/feature_request.yml'), 'utf-8');
+    copyTemplates(makeAnswers({ gitHubIssueTemplates: 'bug-and-feature' }), targetDirectory, '1.0.0', null);
+    const form = readFileSync(join(targetDirectory, '.github/ISSUE_TEMPLATE/feature_request.yml'), 'utf-8');
     const fields = form.split('\n  - type: ');
     const versionFields = fields.filter((field) => field.includes('\n    id: plugin-version\n'));
     expect(versionFields).toHaveLength(1);
@@ -3274,12 +3274,13 @@ describe('copyTemplates', () => {
   // A form that requires a video and a sample vault costs a reporter more than the report is worth to them, and
   // Experienced reporters gave up on it, so both are encouraged and never required.
   it('requires neither a video nor a sample vault in either issue form', () => {
-    copyTemplates(makeAnswers({ gitHubIssueTemplates: 'bug-and-feature' }), targetDir, '1.0.0', null);
+    copyTemplates(makeAnswers({ gitHubIssueTemplates: 'bug-and-feature' }), targetDirectory, '1.0.0', null);
     for (const name of ['bug_report.yml', 'feature_request.yml']) {
-      const form = readFileSync(join(targetDir, '.github/ISSUE_TEMPLATE', name), 'utf-8');
+      const form = readFileSync(join(targetDirectory, '.github/ISSUE_TEMPLATE', name), 'utf-8');
       const fields = form.split('\n  - type: ');
       for (const label of ['Attachments', 'Video', 'Sample vault']) {
-        for (const field of fields.filter((block) => block.includes(`\n      label: ${label}\n`))) {
+        const labelFields = fields.filter((block) => block.includes(`\n      label: ${label}\n`));
+        for (const field of labelFields) {
           expect(field, `${name}: ${label}`).not.toContain('required: true');
         }
       }
@@ -3290,8 +3291,8 @@ describe('copyTemplates', () => {
 
   // With blank issues off, the chooser offered only the two forms, so a question had nowhere to go but one of them.
   it('links the repo Discussions from the issue chooser for questions', () => {
-    copyTemplates(makeAnswers({ gitHubIssueTemplates: 'bug-and-feature' }), targetDir, '1.0.0', null);
-    const config = readFileSync(join(targetDir, '.github/ISSUE_TEMPLATE/config.yml'), 'utf-8');
+    copyTemplates(makeAnswers({ gitHubIssueTemplates: 'bug-and-feature' }), targetDirectory, '1.0.0', null);
+    const config = readFileSync(join(targetDirectory, '.github/ISSUE_TEMPLATE/config.yml'), 'utf-8');
     expect(config).toContain('contact_links:');
     expect(config).toContain('url: https://github.com/testuser/obsidian-my-tool/discussions');
   });
@@ -3302,31 +3303,31 @@ describe('copyTemplates', () => {
     const heading = 'Filing an issue (for AI agents and humans)';
 
     it('opens its own Support section in the README when there is no funding', () => {
-      copyTemplates(makeAnswers({ fundingUrl: '', gitHubIssueTemplates: 'bug-and-feature' }), targetDir, '1.0.0', null);
-      const readme = readFileSync(join(targetDir, 'README.md'), 'utf-8');
+      copyTemplates(makeAnswers({ fundingUrl: '', gitHubIssueTemplates: 'bug-and-feature' }), targetDirectory, '1.0.0', null);
+      const readme = readFileSync(join(targetDirectory, 'README.md'), 'utf-8');
       expect(readme).toContain(`\n\n## Support\n\n### ${heading}\n\nOpen issues through the [issue forms](https://github.com/testuser/obsidian-my-tool/issues/new/choose)`);
       expect(readme).toContain('Always state the plugin version, the Obsidian version and your operating system.\n\n## License\n');
     });
 
     it('follows the funding link inside the one Support section when there is funding', () => {
-      copyTemplates(makeAnswers({ fundingUrl: 'https://example.com', gitHubIssueTemplates: 'bug-and-feature' }), targetDir, '1.0.0', null);
-      const readme = readFileSync(join(targetDir, 'README.md'), 'utf-8');
+      copyTemplates(makeAnswers({ fundingUrl: 'https://example.com', gitHubIssueTemplates: 'bug-and-feature' }), targetDirectory, '1.0.0', null);
+      const readme = readFileSync(join(targetDirectory, 'README.md'), 'utf-8');
       expect(readme.match(/^## Support$/gm)).toHaveLength(1);
       expect(readme).toContain(`<!-- markdownlint-enable MD033 -->\n\n### ${heading}\n`);
     });
 
     it('comes before Prerequisites in CONTRIBUTING', () => {
-      copyTemplates(makeAnswers({ gitHubIssueTemplates: 'bug-and-feature' }), targetDir, '1.0.0', null);
-      const contributing = readFileSync(join(targetDir, 'CONTRIBUTING.md'), 'utf-8');
+      copyTemplates(makeAnswers({ gitHubIssueTemplates: 'bug-and-feature' }), targetDirectory, '1.0.0', null);
+      const contributing = readFileSync(join(targetDirectory, 'CONTRIBUTING.md'), 'utf-8');
       expect(contributing).toContain(`Here's how to get started.\n\n## ${heading}\n\n`);
       expect(contributing).toContain('your operating system.\n\n## Prerequisites\n');
     });
 
     it('is absent when gitHubIssueTemplates is none', () => {
-      copyTemplates(makeAnswers({ fundingUrl: '', gitHubIssueTemplates: 'none' }), targetDir, '1.0.0', null);
-      expect(readFileSync(join(targetDir, 'README.md'), 'utf-8')).not.toContain(heading);
-      expect(readFileSync(join(targetDir, 'README.md'), 'utf-8')).not.toContain('## Support');
-      expect(readFileSync(join(targetDir, 'CONTRIBUTING.md'), 'utf-8')).not.toContain(heading);
+      copyTemplates(makeAnswers({ fundingUrl: '', gitHubIssueTemplates: 'none' }), targetDirectory, '1.0.0', null);
+      expect(readFileSync(join(targetDirectory, 'README.md'), 'utf-8')).not.toContain(heading);
+      expect(readFileSync(join(targetDirectory, 'README.md'), 'utf-8')).not.toContain('## Support');
+      expect(readFileSync(join(targetDirectory, 'CONTRIBUTING.md'), 'utf-8')).not.toContain(heading);
     });
   });
 
@@ -3337,39 +3338,39 @@ describe('copyTemplates', () => {
     const sentence = 'To report a bug from inside Obsidian, run the `My Tool: Report a bug` command.';
 
     it.each(['all-in-one', 'demo'] as const)('are registered through PluginBase, tested and named in the README on %s', (preset) => {
-      copyTemplates(makeAnswers({ gitHubIssueTemplates: 'bug-and-feature', preset, testRunner: 'vitest' }), targetDir, '1.0.0', null);
-      const plugin = readFileSync(join(targetDir, 'src/plugin.ts'), 'utf-8');
+      copyTemplates(makeAnswers({ gitHubIssueTemplates: 'bug-and-feature', preset, testRunner: 'vitest' }), targetDirectory, '1.0.0', null);
+      const plugin = readFileSync(join(targetDirectory, 'src/plugin.ts'), 'utf-8');
       expect(plugin).toContain(repoOverride);
       expect(plugin).not.toContain('OpenBugReportCommandHandler');
       expect(plugin).toContain('commandHandlerComponent: this.commandHandlerComponent,\n        plugin: this,');
-      expect(readFileSync(join(targetDir, 'src/plugin.test.ts'), 'utf-8')).toContain('[\'report-bug\', \'request-feature\', \'start-discussion\']');
-      const readme = readFileSync(join(targetDir, 'README.md'), 'utf-8');
+      expect(readFileSync(join(targetDirectory, 'src/plugin.test.ts'), 'utf-8')).toContain('[\'report-bug\', \'request-feature\', \'start-discussion\']');
+      const readme = readFileSync(join(targetDirectory, 'README.md'), 'utf-8');
       expect(readme).toContain(`not as blank issues.\n\n${sentence} It opens the bug form with the plugin version, the Obsidian version and your operating system already filled in. \`My Tool: Request a feature\` opens the feature request form with the plugin version filled in, and \`My Tool: Start a discussion\` opens a new question in the repository's Discussions.\n\nFiling from the CLI`);
     });
 
     it('are absent without the issue forms', () => {
-      copyTemplates(makeAnswers({ gitHubIssueTemplates: 'none', preset: 'all-in-one', testRunner: 'vitest' }), targetDir, '1.0.0', null);
-      expect(readFileSync(join(targetDir, 'src/plugin.ts'), 'utf-8')).not.toContain('getGitHubRepo');
-      expect(readFileSync(join(targetDir, 'src/plugin.test.ts'), 'utf-8')).not.toContain('report-bug');
+      copyTemplates(makeAnswers({ gitHubIssueTemplates: 'none', preset: 'all-in-one', testRunner: 'vitest' }), targetDirectory, '1.0.0', null);
+      expect(readFileSync(join(targetDirectory, 'src/plugin.ts'), 'utf-8')).not.toContain('getGitHubRepo');
+      expect(readFileSync(join(targetDirectory, 'src/plugin.test.ts'), 'utf-8')).not.toContain('report-bug');
     });
 
     it('are absent on standalone, which keeps the two filing paragraphs alone', () => {
-      copyTemplates(makeAnswers({ gitHubIssueTemplates: 'bug-and-feature', testRunner: 'vitest' }), targetDir, '1.0.0', null);
-      expect(readFileSync(join(targetDir, 'src/plugin.ts'), 'utf-8')).not.toContain('getGitHubRepo');
-      expect(readFileSync(join(targetDir, 'src/plugin.test.ts'), 'utf-8')).not.toContain('report-bug');
-      expect(readFileSync(join(targetDir, 'README.md'), 'utf-8')).toContain('not as blank issues.\n\nFiling from the CLI');
+      copyTemplates(makeAnswers({ gitHubIssueTemplates: 'bug-and-feature', testRunner: 'vitest' }), targetDirectory, '1.0.0', null);
+      expect(readFileSync(join(targetDirectory, 'src/plugin.ts'), 'utf-8')).not.toContain('getGitHubRepo');
+      expect(readFileSync(join(targetDirectory, 'src/plugin.test.ts'), 'utf-8')).not.toContain('report-bug');
+      expect(readFileSync(join(targetDirectory, 'README.md'), 'utf-8')).toContain('not as blank issues.\n\nFiling from the CLI');
     });
   });
 
   it('does not create issue template files when gitHubIssueTemplates is none', () => {
-    copyTemplates(makeAnswers({ gitHubIssueTemplates: 'none' }), targetDir, '1.0.0', null);
-    expect(existsSync(join(targetDir, '.github/ISSUE_TEMPLATE'))).toBe(false);
+    copyTemplates(makeAnswers({ gitHubIssueTemplates: 'none' }), targetDirectory, '1.0.0', null);
+    expect(existsSync(join(targetDirectory, '.github/ISSUE_TEMPLATE'))).toBe(false);
   });
 
   it('does not create workflow files when gitHubActions is none', () => {
-    copyTemplates(makeAnswers({ gitHubActions: 'none' }), targetDir, '1.0.0', null);
-    expect(existsSync(join(targetDir, '.github/workflows/ci.yml'))).toBe(false);
-    expect(existsSync(join(targetDir, '.github/workflows/release.yml'))).toBe(false);
+    copyTemplates(makeAnswers({ gitHubActions: 'none' }), targetDirectory, '1.0.0', null);
+    expect(existsSync(join(targetDirectory, '.github/workflows/ci.yml'))).toBe(false);
+    expect(existsSync(join(targetDirectory, '.github/workflows/release.yml'))).toBe(false);
   });
 
   // Typed ESLint rules need every file ESLint reaches to be in the tsconfig `include`, and `e2e/` was in
@@ -3377,56 +3378,56 @@ describe('copyTemplates', () => {
   // ESLint died on "You have used a rule which requires type information", the largest single class of
   // Install-tier failures. The two lists have to agree; that is what these assert.
   it('puts e2e in the tsconfig include and the ESLint file list on the standalone preset', () => {
-    copyTemplates(makeAnswers({ e2eTestRunner: 'wdio-obsidian', linter: 'eslint', preset: 'standalone' }), targetDir, '1.0.0', null);
-    expect(readFileSync(join(targetDir, 'tsconfig.json'), 'utf-8')).toContain('e2e/**/*.ts');
-    expect(readFileSync(join(targetDir, 'eslint.config.mjs'), 'utf-8')).toContain('e2e/**/*.ts');
+    copyTemplates(makeAnswers({ e2eTestRunner: 'wdio-obsidian', linter: 'eslint', preset: 'standalone' }), targetDirectory, '1.0.0', null);
+    expect(readFileSync(join(targetDirectory, 'tsconfig.json'), 'utf-8')).toContain('e2e/**/*.ts');
+    expect(readFileSync(join(targetDirectory, 'eslint.config.mjs'), 'utf-8')).toContain('e2e/**/*.ts');
   });
 
   // On a framework preset the ESLint file list lives in `scripts/eslint-config.ts`, which the root
   // `eslint.config.mts` re-exports -- so that is where the `e2e/` entry has to appear.
   it('puts e2e in the tsconfig include and the ESLint file list on the all-in-one preset', () => {
-    copyTemplates(makeAnswers({ e2eTestRunner: 'wdio-obsidian', linter: 'eslint', preset: 'all-in-one' }), targetDir, '1.0.0', null);
-    expect(readFileSync(join(targetDir, 'tsconfig.json'), 'utf-8')).toContain('e2e/**/*.ts');
-    expect(readFileSync(join(targetDir, 'scripts/eslint-config.ts'), 'utf-8')).toContain('e2e/**/*.ts');
+    copyTemplates(makeAnswers({ e2eTestRunner: 'wdio-obsidian', linter: 'eslint', preset: 'all-in-one' }), targetDirectory, '1.0.0', null);
+    expect(readFileSync(join(targetDirectory, 'tsconfig.json'), 'utf-8')).toContain('e2e/**/*.ts');
+    expect(readFileSync(join(targetDirectory, 'scripts/eslint-config.ts'), 'utf-8')).toContain('e2e/**/*.ts');
   });
 
   it('names neither list an e2e directory that was not emitted', () => {
-    copyTemplates(makeAnswers({ e2eTestRunner: 'none', linter: 'eslint', preset: 'standalone' }), targetDir, '1.0.0', null);
-    expect(existsSync(join(targetDir, 'e2e'))).toBe(false);
+    copyTemplates(makeAnswers({ e2eTestRunner: 'none', linter: 'eslint', preset: 'standalone' }), targetDirectory, '1.0.0', null);
+    expect(existsSync(join(targetDirectory, 'e2e'))).toBe(false);
     // The entry, not the substring: both templates carry a comment naming `e2e/` and explaining why the
     // Two lists must agree.
-    expect(readFileSync(join(targetDir, 'tsconfig.json'), 'utf-8')).not.toContain('"./e2e/**/*.ts"');
-    expect(readFileSync(join(targetDir, 'eslint.config.mjs'), 'utf-8')).not.toContain('\'e2e/**/*.ts\'');
+    expect(readFileSync(join(targetDirectory, 'tsconfig.json'), 'utf-8')).not.toContain('"./e2e/**/*.ts"');
+    expect(readFileSync(join(targetDirectory, 'eslint.config.mjs'), 'utf-8')).not.toContain('\'e2e/**/*.ts\'');
   });
 
   it('names neither list an e2e directory that was not emitted, on the all-in-one preset', () => {
-    copyTemplates(makeAnswers({ e2eTestRunner: 'none', linter: 'eslint', preset: 'all-in-one' }), targetDir, '1.0.0', null);
-    expect(existsSync(join(targetDir, 'e2e'))).toBe(false);
-    expect(readFileSync(join(targetDir, 'tsconfig.json'), 'utf-8')).not.toContain('"./e2e/**/*.ts"');
-    expect(readFileSync(join(targetDir, 'scripts/eslint-config.ts'), 'utf-8')).not.toContain('\'e2e/**/*.ts\'');
+    copyTemplates(makeAnswers({ e2eTestRunner: 'none', linter: 'eslint', preset: 'all-in-one' }), targetDirectory, '1.0.0', null);
+    expect(existsSync(join(targetDirectory, 'e2e'))).toBe(false);
+    expect(readFileSync(join(targetDirectory, 'tsconfig.json'), 'utf-8')).not.toContain('"./e2e/**/*.ts"');
+    expect(readFileSync(join(targetDirectory, 'scripts/eslint-config.ts'), 'utf-8')).not.toContain('\'e2e/**/*.ts\'');
   });
 
   // The repo's own "root configs are thin wrappers" decision, which the emitted `eslint.config.mts` was
   // The one violation of until the framework presets adopted the shared config.
   it('emits a thin root eslint config on a framework preset and an inlined one on standalone', () => {
-    copyTemplates(makeAnswers({ linter: 'eslint', preset: 'all-in-one' }), targetDir, '1.0.0', null);
-    expect(readFileSync(join(targetDir, 'eslint.config.mts'), 'utf-8').trim()).toBe('export { configs as default } from \'./scripts/eslint-config.ts\';');
-    expect(readFileSync(join(targetDir, 'scripts/eslint-config.ts'), 'utf-8')).toContain('defineEslintConfigs');
+    copyTemplates(makeAnswers({ linter: 'eslint', preset: 'all-in-one' }), targetDirectory, '1.0.0', null);
+    expect(readFileSync(join(targetDirectory, 'eslint.config.mts'), 'utf-8').trim()).toBe('export { configs as default } from \'./scripts/eslint-config.ts\';');
+    expect(readFileSync(join(targetDirectory, 'scripts/eslint-config.ts'), 'utf-8')).toContain('defineEslintConfigs');
   });
 
   it('spreads the shared markdownlint config on a framework preset and inlines one on standalone', () => {
-    copyTemplates(makeAnswers({ markdownLinter: 'markdownlint', preset: 'all-in-one' }), targetDir, '1.0.0', null);
-    expect(readFileSync(join(targetDir, 'scripts/markdownlint-cli2-config.ts'), 'utf-8')).toContain('...obsidianMarkdownlintCli2Config');
-    rmSync(targetDir, { force: true, recursive: true });
-    copyTemplates(makeAnswers({ markdownLinter: 'markdownlint', preset: 'standalone' }), targetDir, '1.0.0', null);
-    const config = readFileSync(join(targetDir, 'scripts/markdownlint-cli2-config.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ markdownLinter: 'markdownlint', preset: 'all-in-one' }), targetDirectory, '1.0.0', null);
+    expect(readFileSync(join(targetDirectory, 'scripts/markdownlint-cli2-config.ts'), 'utf-8')).toContain('...obsidianMarkdownlintCli2Config');
+    rmSync(targetDirectory, { force: true, recursive: true });
+    copyTemplates(makeAnswers({ markdownLinter: 'markdownlint', preset: 'standalone' }), targetDirectory, '1.0.0', null);
+    const config = readFileSync(join(targetDirectory, 'scripts/markdownlint-cli2-config.ts'), 'utf-8');
     expect(config).toContain('from \'markdownlint-rule-relative-links\'');
     expect(config).not.toContain('@mnaoumov/');
   });
 
   it.each(['all-in-one', 'demo', 'docs-showcase'] as const)('inherits the shared tool-name rule in generated %s Markdown configuration', (preset) => {
-    copyTemplates(makeAnswers({ markdownLinter: 'markdownlint', preset }), targetDir, '1.0.0', null);
-    const source = readFileSync(join(targetDir, 'scripts/markdownlint-cli2-config.ts'), 'utf-8');
+    copyTemplates(makeAnswers({ markdownLinter: 'markdownlint', preset }), targetDirectory, '1.0.0', null);
+    const source = readFileSync(join(targetDirectory, 'scripts/markdownlint-cli2-config.ts'), 'utf-8');
     expect(source).toContain('from \'@mnaoumov/obsidian-dev-toolkit/linters/markdownlint-cli2-config\'');
     // Evaluate the emitted config body against the installed shared config, including its nested spread.
     // This catches a template overriding config/customRules and silently losing the inherited rule.
@@ -3443,10 +3444,10 @@ describe('copyTemplates', () => {
   });
 
   it('inlines the whole config on the standalone preset, which depends on nothing from the ecosystem', () => {
-    copyTemplates(makeAnswers({ linter: 'eslint', preset: 'standalone' }), targetDir, '1.0.0', null);
-    expect(existsSync(join(targetDir, 'scripts/eslint-config.ts'))).toBe(false);
-    expect(existsSync(join(targetDir, 'eslint.config.mts'))).toBe(false);
-    const config = readFileSync(join(targetDir, 'eslint.config.mjs'), 'utf-8');
+    copyTemplates(makeAnswers({ linter: 'eslint', preset: 'standalone' }), targetDirectory, '1.0.0', null);
+    expect(existsSync(join(targetDirectory, 'scripts/eslint-config.ts'))).toBe(false);
+    expect(existsSync(join(targetDirectory, 'eslint.config.mts'))).toBe(false);
+    const config = readFileSync(join(targetDirectory, 'eslint.config.mjs'), 'utf-8');
     expect(config).toContain('from \'typescript-eslint\'');
     expect(config).not.toContain('from \'@mnaoumov/');
   });
@@ -3455,31 +3456,31 @@ describe('copyTemplates', () => {
   // Refuses an older one rather than letting a script die on a syntax error.
   it.each(['all-in-one', 'demo', 'docs-showcase', 'standalone'] as const)('requires a Node that runs TypeScript itself, and never jiti, on the %s preset', (preset) => {
     const answers = makeAnswers({ bundler: 'rollup', formatter: 'prettier', linter: 'eslint', markdownLinter: 'markdownlint', preset, styling: 'postcss', uiFramework: 'react' });
-    copyTemplates(answers, targetDir, '1.0.0', null);
-    const packageJson = JSON.parse(readFileSync(join(targetDir, 'package.json'), 'utf-8')) as ParsedDevEnginesPackageJson;
+    copyTemplates(answers, targetDirectory, '1.0.0', null);
+    const packageJson = JSON.parse(readFileSync(join(targetDirectory, 'package.json'), 'utf-8')) as ParsedDevEnginesPackageJson;
     expect(packageJson.devEngines).toStrictEqual({ runtime: { name: 'node', onFail: 'error', version: '>=24.12.0' } });
-    const files = readdirSync(targetDir, { encoding: 'utf-8', recursive: true }).filter((file) => /\.(?:[cm]?[jt]s|json)$/.test(file) && !file.startsWith('demo-vault'));
-    expect(files.filter((file) => readFileSync(join(targetDir, file), 'utf-8').includes('jiti'))).toStrictEqual([]);
+    const files = readdirSync(targetDirectory, { encoding: 'utf-8', recursive: true }).filter((file) => /\.(?:[cm]?[jt]s|json)$/.test(file) && !file.startsWith('demo-vault'));
+    expect(files.filter((file) => readFileSync(join(targetDirectory, file), 'utf-8').includes('jiti'))).toStrictEqual([]);
   });
 
   // The per-plugin brands are the whole of what a real plugin's wrapper overrides, so they have to
   // Survive the move into `scripts/eslint-config.ts`.
   it('carries the sentence-case brands into the shared-config wrapper', () => {
-    copyTemplates(makeAnswers({ linter: 'eslint', pluginName: 'My Awesome Plugin', preset: 'all-in-one' }), targetDir, '1.0.0', null);
-    expect(readFileSync(join(targetDir, 'scripts/eslint-config.ts'), 'utf-8')).toContain('\'My Awesome Plugin\'');
+    copyTemplates(makeAnswers({ linter: 'eslint', pluginName: 'My Awesome Plugin', preset: 'all-in-one' }), targetDirectory, '1.0.0', null);
+    expect(readFileSync(join(targetDirectory, 'scripts/eslint-config.ts'), 'utf-8')).toContain('\'My Awesome Plugin\'');
   });
 
   // `WebdriverIO.Config` requires `capabilities`, and the namespace itself only reaches the program
   // Through these type packages -- TS2741 and TS2503, on every case carrying this answer.
   it('emits a wdio config that satisfies its own type', () => {
-    copyTemplates(makeAnswers({ e2eTestRunner: 'wdio-obsidian', preset: 'standalone' }), targetDir, '1.0.0', null);
-    expect(readFileSync(join(targetDir, 'wdio.conf.ts'), 'utf-8')).toContain('capabilities:');
-    expect(readFileSync(join(targetDir, 'tsconfig.json'), 'utf-8')).toContain('@wdio/globals/types');
-    rmSync(targetDir, { force: true, recursive: true });
+    copyTemplates(makeAnswers({ e2eTestRunner: 'wdio-obsidian', preset: 'standalone' }), targetDirectory, '1.0.0', null);
+    expect(readFileSync(join(targetDirectory, 'wdio.conf.ts'), 'utf-8')).toContain('capabilities:');
+    expect(readFileSync(join(targetDirectory, 'tsconfig.json'), 'utf-8')).toContain('@wdio/globals/types');
+    rmSync(targetDirectory, { force: true, recursive: true });
 
-    copyTemplates(makeAnswers({ e2eTestRunner: 'wdio-obsidian', preset: 'all-in-one' }), targetDir, '1.0.0', null);
-    expect(readFileSync(join(targetDir, 'wdio.conf.mts'), 'utf-8')).toContain('defineWdioObsidianConfig()');
-    const tsconfig = readFileSync(join(targetDir, 'tsconfig.json'), 'utf-8');
+    copyTemplates(makeAnswers({ e2eTestRunner: 'wdio-obsidian', preset: 'all-in-one' }), targetDirectory, '1.0.0', null);
+    expect(readFileSync(join(targetDirectory, 'wdio.conf.mts'), 'utf-8')).toContain('defineWdioObsidianConfig()');
+    const tsconfig = readFileSync(join(targetDirectory, 'tsconfig.json'), 'utf-8');
     expect(tsconfig).toContain('@wdio/globals/types');
     expect(tsconfig).toContain('"./wdio.conf.mts"');
   });
@@ -3488,26 +3489,26 @@ describe('copyTemplates', () => {
   // Failed unit tests. The framework presets escape it through their per-project `include`, jest through
   // `roots`; this config had neither.
   it('restricts the standalone vitest config to src, so the e2e suite is not collected', () => {
-    copyTemplates(makeAnswers({ e2eTestRunner: 'wdio-obsidian', preset: 'standalone', testRunner: 'vitest' }), targetDir, '1.0.0', null);
-    expect(readFileSync(join(targetDir, 'vitest.config.ts'), 'utf-8')).toContain('include: [\'src/**/*.test.ts\']');
+    copyTemplates(makeAnswers({ e2eTestRunner: 'wdio-obsidian', preset: 'standalone', testRunner: 'vitest' }), targetDirectory, '1.0.0', null);
+    expect(readFileSync(join(targetDirectory, 'vitest.config.ts'), 'utf-8')).toContain('include: [\'src/**/*.test.ts\']');
   });
 
   it('emits a .depcheckrc.json whose ignores and reasons agree', () => {
     copyTemplates(
       makeAnswers({ bundler: 'webpack', commitLinting: 'conventional-commits', styling: 'scss', uiFramework: 'svelte' }),
-      targetDir,
+      targetDirectory,
       '1.0.0',
       null
     );
-    const config = JSON.parse(readFileSync(join(targetDir, '.depcheckrc.json'), 'utf-8')) as ParsedDepcheckRc;
+    const config = JSON.parse(readFileSync(join(targetDirectory, '.depcheckrc.json'), 'utf-8')) as ParsedDepcheckRc;
     expect(config.ignores).toEqual(expect.arrayContaining(['czg', 'sass-loader', 'svelte-check', 'svelte-loader', 'typescript']));
     // One reason line per entry, in the same order, so no entry lands without the reference proving it.
-    const reasonNames = config.comment.slice(config.comment.indexOf('') + 1).map((line) => line.split(' - ')[0]);
+    const reasonNames = config.comment.slice(config.comment.indexOf('') + 1).map((line) => line.split(' - ', 1)[0]);
     expect(reasonNames).toEqual(config.ignores);
   });
 
   it('writes generator config file', () => {
-    const config = copyTemplates(makeAnswers(), targetDir, '1.0.0', null);
+    const config = copyTemplates(makeAnswers(), targetDirectory, '1.0.0', null);
     expect(config.generatorVersion).toBe('1.0.0');
     expect(Object.keys(config.fileHashes).length).toBeGreaterThan(0);
   });
@@ -3537,11 +3538,11 @@ describe('isPartialTemplatePath', () => {
   // Every partial actually on disk must still classify as one, or it would be emitted as a file of its
   // Own named after the partial; the plan tier's inventory reads the same function.
   it('still classifies every on-disk partial the old any-underscore rule did, except the two real filenames', () => {
-    const templatesDir = join(getScriptDir(), '..', 'templates', 'default');
-    function walk(dir: string): string[] {
-      return readdirSync(join(templatesDir, dir), { withFileTypes: true }).flatMap((entry) => {
-        const relativePath = dir === '' ? entry.name : `${dir}/${entry.name}`;
-        return entry.isDirectory() ? walk(relativePath) : [relativePath];
+    const templatesDirectory = join(getScriptDirectory(), '..', 'templates', 'default');
+    function walk(directory: string): string[] {
+      return readdirSync(join(templatesDirectory, directory), { withFileTypes: true }).flatMap((entry) => {
+        const relativePath = directory === '' ? entry.name : `${directory}/${entry.name}`;
+        return entry.isDirectory() ? walk(relativePath) : relativePath;
       });
     }
     const changed = walk('')
@@ -3608,8 +3609,8 @@ interface ParcelRc {
 }
 
 interface StubAsset {
-  getCode(): Promise<string>;
-  setCode(value: string): void;
+  readonly getCode: () => Promise<string>;
+  readonly setCode: (value: string) => void;
 }
 
 interface StubModule {
@@ -3617,7 +3618,7 @@ interface StubModule {
 }
 
 interface StubTransformerOptions {
-  transform(params: StubTransformParams): Promise<unknown>;
+  readonly transform: (params: StubTransformParams) => Promise<unknown>;
 }
 
 interface StubTransformParams {
@@ -3650,7 +3651,7 @@ function loadParcelTransformer(code: string): (source: string) => Promise<string
     let result = source;
     await sandbox.module.exports?.options.transform({
       asset: {
-        getCode: async () => Promise.resolve(source),
+        getCode: () => Promise.resolve(source),
         setCode: (value) => {
           result = value;
         }

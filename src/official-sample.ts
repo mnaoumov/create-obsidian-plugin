@@ -8,7 +8,7 @@ import type { UpstreamSnapshot } from './upstream-snapshot.ts';
 
 import { resolveFunding } from './features/funding-platform/index.ts';
 import {
-  getScriptDir,
+  getScriptDirectory,
   writeGeneratedFiles
 } from './templates.ts';
 import {
@@ -16,10 +16,14 @@ import {
   readVendoredFiles
 } from './upstream-snapshot.ts';
 
-/** The `upstreams.json` entry for obsidianmd/obsidian-sample-plugin. */
+/**
+ * The `upstreams.json` entry for obsidianmd/obsidian-sample-plugin.
+ */
 export const OFFICIAL_SAMPLE_UPSTREAM_NAME = 'obsidian-sample-plugin';
 
-/** Where the snapshot is vendored, relative to the repository root. */
+/**
+ * Where the snapshot is vendored, relative to the repository root.
+ */
 export const OFFICIAL_SAMPLE_FILES_DIR = join('templates', 'official-sample', 'files');
 
 /**
@@ -31,7 +35,9 @@ export const OFFICIAL_SAMPLE_PINNED_ANSWERS: Readonly<Pick<Answers, 'formatter' 
   packageManager: 'npm'
 };
 
-/** A JSON object as the identity edits see it: the key order is kept, so a re-serialized file stays upstream's. */
+/**
+ * A JSON object as the identity edits see it: the key order is kept, so a re-serialized file stays upstream's.
+ */
 type JsonObject = Record<string, unknown>;
 
 /**
@@ -68,28 +74,35 @@ export function applyOfficialSampleIdentity(files: ReadonlyMap<string, Buffer>, 
     const edited: JsonObject = {};
     for (const [key, value] of Object.entries(manifest)) {
       switch (key) {
-        case 'author':
+        case 'author': {
           edited[key] = answers.authorName;
           break;
-        case 'authorUrl':
+        }
+        case 'authorUrl': {
           edited[key] = `https://github.com/${answers.authorGitHubName}`;
           break;
-        case 'description':
+        }
+        case 'description': {
           edited[key] = answers.pluginDescription;
           break;
-        case 'fundingUrl':
+        }
+        case 'fundingUrl': {
           if (fundingUrl) {
             edited[key] = fundingUrl;
           }
           break;
-        case 'id':
+        }
+        case 'id': {
           edited[key] = answers.pluginId;
           break;
-        case 'name':
+        }
+        case 'name': {
           edited[key] = answers.pluginName;
           break;
-        default:
+        }
+        default: {
           edited[key] = value;
+        }
       }
     }
     return edited;
@@ -101,12 +114,12 @@ export function applyOfficialSampleIdentity(files: ReadonlyMap<string, Buffer>, 
 
   const readme = result.get('README.md');
   if (readme) {
-    result.set('README.md', Buffer.from(readme.toString('utf-8').replace(/^# .*$/m, `# ${answers.pluginName}`), 'utf-8'));
+    result.set('README.md', Buffer.from(readme.toString('utf-8').replace(/^# .*$/m, () => `# ${answers.pluginName}`), 'utf-8'));
   }
 
   const license = result.get('LICENSE');
   if (license) {
-    result.set('LICENSE', Buffer.from(license.toString('utf-8').replace(/^Copyright \(C\) [^\r\n]*/m, getOfficialSampleCopyrightLine(answers)), 'utf-8'));
+    result.set('LICENSE', Buffer.from(license.toString('utf-8').replace(/^Copyright \(C\) [^\r\n]*/m, () => getOfficialSampleCopyrightLine(answers)), 'utf-8'));
   }
 
   return result;
@@ -117,7 +130,7 @@ export function applyOfficialSampleIdentity(files: ReadonlyMap<string, Buffer>, 
  * update skips every file the user has edited -- `manifest.json` included, once `npm version` has bumped it.
  *
  * @param answers - The answers.
- * @param targetDir - The project directory.
+ * @param targetDirectory - The project directory.
  * @param currentVersion - The generator's version.
  * @param existingConfig - The previous generation's config, or `null` when creating.
  * @param snapshot - The upstream tree to copy: the vendored one, or upstream's latest under `--latest`.
@@ -125,7 +138,7 @@ export function applyOfficialSampleIdentity(files: ReadonlyMap<string, Buffer>, 
  */
 export function copyOfficialSample(
   answers: Answers,
-  targetDir: string,
+  targetDirectory: string,
   currentVersion: string,
   existingConfig: GeneratorConfig | null,
   snapshot: UpstreamSnapshot
@@ -133,7 +146,7 @@ export function copyOfficialSample(
   const files = applyOfficialSampleIdentity(snapshot.files, answers);
   const config = writeGeneratedFiles(
     [...files].map(([destinationPath, content]) => ({ content, destinationPath })),
-    targetDir,
+    targetDirectory,
     currentVersion,
     existingConfig
   );
@@ -154,10 +167,12 @@ export function getOfficialSampleCopyrightLine(answers: Answers): string {
  * The repository root: `src/` when run from source, `dist/` when installed, and the package root above either.
  */
 export function getPackageRoot(): string {
-  return join(getScriptDir(), '..');
+  return join(getScriptDirectory(), '..');
 }
 
-/** The `upstreams.json` that pins every vendored upstream, shipped in the package. */
+/**
+ * The `upstreams.json` that pins every vendored upstream, shipped in the package.
+ */
 export function getUpstreamsPath(): string {
   return join(getPackageRoot(), 'upstreams.json');
 }
@@ -211,7 +226,7 @@ function renamePackageInLock(lock: JsonObject, upstreamName: null | string, pack
   if (typeof packages === 'object' && packages !== null) {
     const root = (packages as JsonObject)[''];
     if (typeof root === 'object' && root !== null && (root as JsonObject)['name'] === upstreamName) {
-      renamed['packages'] = { ...packages as JsonObject, '': { ...root as JsonObject, name: packageName } };
+      renamed['packages'] = { ...(packages as JsonObject), '': { ...(root as JsonObject), name: packageName } };
     }
   }
 

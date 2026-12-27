@@ -17,43 +17,43 @@ import {
 import { createProjectFormatter } from './project-formatter.ts';
 
 describe('createProjectFormatter', () => {
-  let targetDir: string;
+  let targetDirectory: string;
 
   beforeEach(() => {
-    targetDir = mkdtempSync(join(tmpdir(), 'obsidian-plugin-formatter-test-'));
+    targetDirectory = mkdtempSync(join(tmpdir(), 'obsidian-plugin-formatter-test-'));
   });
 
   afterEach(() => {
-    rmSync(targetDir, { force: true, recursive: true });
+    rmSync(targetDirectory, { force: true, recursive: true });
   });
 
   // The templates already pass dprint's check, so there is nothing a dprint project's files could differ by.
   it.each(['none', 'dprint'])('has no formatter for %s', (formatter) => {
-    expect(createProjectFormatter(targetDir, formatter)).toBeNull();
+    expect(createProjectFormatter(targetDirectory, formatter)).toBeNull();
   });
 
   it.each(['prettier', 'biome'])('has no formatter for %s before it is installed', (formatter) => {
-    expect(createProjectFormatter(targetDir, formatter)).toBeNull();
+    expect(createProjectFormatter(targetDirectory, formatter)).toBeNull();
   });
 
   // Run through `node`, so the stand-in only has to be a script that echoes what it was given.
   it('runs the installed formatter over the content it is given', () => {
-    const packageDir = join(targetDir, 'node_modules', 'prettier');
-    mkdirSync(packageDir, { recursive: true });
-    writeFileSync(join(packageDir, 'package.json'), JSON.stringify({ bin: './bin.cjs' }));
-    writeFileSync(join(packageDir, 'bin.cjs'), 'process.stdin.on(\'data\', (chunk) => process.stdout.write(String(chunk).toUpperCase()));\n');
+    const packageDirectory = join(targetDirectory, 'node_modules', 'prettier');
+    mkdirSync(packageDirectory, { recursive: true });
+    writeFileSync(join(packageDirectory, 'package.json'), JSON.stringify({ bin: './bin.cjs' }));
+    writeFileSync(join(packageDirectory, 'bin.cjs'), 'process.stdin.on(\'data\', (chunk) => process.stdout.write(String(chunk).toUpperCase()));\n');
 
-    const formatter = createProjectFormatter(targetDir, 'prettier');
+    const formatter = createProjectFormatter(targetDirectory, 'prettier');
     expect(formatter?.formatContent('src/main.ts', 'const x = 1;\n')).toBe('CONST X = 1;\n');
   });
 
   it('reports nothing for a file the formatter refuses', () => {
-    const packageDir = join(targetDir, 'node_modules', '@biomejs', 'biome');
-    mkdirSync(packageDir, { recursive: true });
-    writeFileSync(join(packageDir, 'package.json'), JSON.stringify({ bin: { biome: 'bin/biome' } }));
-    mkdirSync(join(packageDir, 'bin'));
-    writeFileSync(join(packageDir, 'bin', 'biome'), 'process.exit(1);\n');
+    const packageDirectory = join(targetDirectory, 'node_modules', '@biomejs', 'biome');
+    mkdirSync(packageDirectory, { recursive: true });
+    writeFileSync(join(packageDirectory, 'package.json'), JSON.stringify({ bin: { biome: 'bin/biome' } }));
+    mkdirSync(join(packageDirectory, 'bin'));
+    writeFileSync(join(packageDirectory, 'bin', 'biome'), 'process.exit(1);\n');
 
-    expect(createProjectFormatter(targetDir, 'biome')?.formatContent('LICENSE', 'text\n')).toBeNull();
+    expect(createProjectFormatter(targetDirectory, 'biome')?.formatContent('LICENSE', 'text\n')).toBeNull();
   });
 });

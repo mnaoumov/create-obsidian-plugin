@@ -1,6 +1,8 @@
 import type { PinnedVersion } from './versions.ts';
 
-/** The pin and the peer range `obsidian` now declares for one package, where the two disagree. */
+/**
+ * The pin and the peer range `obsidian` now declares for one package, where the two disagree.
+ */
 export interface StalePeerPin {
   readonly name: string;
   readonly peer: string;
@@ -46,7 +48,7 @@ export function rewritePinnedVersion(source: string, name: string, version: stri
   }
   const end = source.indexOf('\n  }', start);
   const block = source.slice(start, end)
-    .replace(/^(?<Indent> {4}expect: )'[^']*'/m, `$<Indent>'${version}'`)
-    .replace(/^(?<Indent> {4}version: )'[^']*'/m, `$<Indent>'${version}'`);
+    .replace(/(?<=^ {4}expect: )'[^']*'/m, () => `'${version}'`)
+    .replace(/(?<=^ {4}version: )'[^']*'/m, () => `'${version}'`);
   return `${source.slice(0, start)}${block}${source.slice(end)}`;
 }
