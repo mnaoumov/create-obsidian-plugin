@@ -565,8 +565,11 @@ list is one static list, like the framework names already in it, not a per-answe
 of this project uses costs nothing, and a missing one fails the project. `GitHub` advisory ids
 (`GHSA-xxxx-xxxx-xxxx`) are skipped by `ignoreRegExpList` rather than listed, because their fragments are
 random and change with every advisory `pinned-versions.json` cites. The identity words, the author's
-`GitHub` name, the words of the author's name and `mnaoumov` (the `@mnaoumov` package scope), come from
-`getCspellIdentityWords` (`src/templates.ts`), which lists each word once, case-insensitively. The name's words are there
+`GitHub` name, the words of the author's name, of the plugin's name and id and of the funding handle, and `mnaoumov` (the
+`@mnaoumov` package scope), come from `getCspellIdentityWords` (`src/templates.ts`), which lists each word once,
+case-insensitively. A plugin's name and id are often coined, and every tier's fixture is `My Tool`, so only the coined-name
+spellcheck in `src/templates.test.ts` sees one; it also reads the dotfiles, as the hook does. The words of the description are
+not listed: it is the user's prose, where an unknown word may be a typo. The author name's words are there
 because `LICENSE` and the README's `## License` line carry it, and a surname no dictionary knows (`Naumov`) failed the
 first commit's spellcheck; a word shorter than `cspell`'s default `minWordLength` of 4 is left out, since `cspell` never
 checks one. `ignorePaths` names `coverage`, which
