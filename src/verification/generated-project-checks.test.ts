@@ -26,6 +26,8 @@ import {
   truncateOutput
 } from './generated-project-checks.ts';
 
+const ESCAPE = '\u{1B}';
+
 describe('truncateOutput', () => {
   const LONG_LENGTH = 10_000;
   const LIMIT = 4000;
@@ -76,17 +78,17 @@ describe('readCollectedTestCount', () => {
 
   it('reads the count from vitest 5 output colored by the terminal', () => {
     const output = [
-      ' \u001b[1m\u001b[46m RUN \u001b[49m\u001b[22m \u001b[36mv5.0.1 \u001b[39m\u001b[90mF:/tmp/cg/c-Vn7l4a\u001b[39m',
-      '\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m',
-      `\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[32m${String(VITEST_PASSED)} passed\u001b[39m\u001b[22m\u001b[90m (3)\u001b[39m`
+      ` ${ESCAPE}[1m${ESCAPE}[46m RUN ${ESCAPE}[49m${ESCAPE}[22m ${ESCAPE}[36mv5.0.1 ${ESCAPE}[39m${ESCAPE}[90mF:/tmp/cg/c-Vn7l4a${ESCAPE}[39m`,
+      `${ESCAPE}[2m Test Files ${ESCAPE}[22m ${ESCAPE}[1m${ESCAPE}[32m1 passed${ESCAPE}[39m${ESCAPE}[22m${ESCAPE}[90m (1)${ESCAPE}[39m`,
+      `${ESCAPE}[2m      Tests ${ESCAPE}[22m ${ESCAPE}[1m${ESCAPE}[32m${String(VITEST_PASSED)} passed${ESCAPE}[39m${ESCAPE}[22m${ESCAPE}[90m (3)${ESCAPE}[39m`
     ].join('\n');
     expect(readCollectedTestCount(output)).toBe(VITEST_PASSED);
   });
 
   it('reads the count from jest output colored by the terminal', () => {
     const output = [
-      '\u001b[1mTest Suites: \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m, 1 total',
-      `\u001b[1mTests:       \u001b[22m\u001b[1m\u001b[32m${String(JEST_PASSED)} passed\u001b[39m\u001b[22m, 2 total`
+      `${ESCAPE}[1mTest Suites: ${ESCAPE}[22m${ESCAPE}[1m${ESCAPE}[32m1 passed${ESCAPE}[39m${ESCAPE}[22m, 1 total`,
+      `${ESCAPE}[1mTests:       ${ESCAPE}[22m${ESCAPE}[1m${ESCAPE}[32m${String(JEST_PASSED)} passed${ESCAPE}[39m${ESCAPE}[22m, 2 total`
     ].join('\n');
     expect(readCollectedTestCount(output)).toBe(JEST_PASSED);
   });
@@ -200,15 +202,15 @@ describe('findUnbundledRequires', () => {
 
 describe('runGate', () => {
   it('reports a package manager this machine lacks as could-not-run, not as a failed install', () => {
-    const targetDir = mkdtempSync(join(tmpdir(), 'cop-gate-missing-'));
+    const targetDirectory = mkdtempSync(join(tmpdir(), 'cop-gate-missing-'));
     try {
       const answers = { ...makeAnswers(), packageManager: 'no-such-package-manager' };
-      const result = runGate(targetDir, answers);
+      const result = runGate(targetDirectory, answers);
       expect(result.couldNotRun).toBe('no-such-package-manager not installed');
       expect(result.violations).toEqual([]);
       expect(result.passed).toEqual([]);
     } finally {
-      rmSync(targetDir, { force: true, recursive: true });
+      rmSync(targetDirectory, { force: true, recursive: true });
     }
   });
 });

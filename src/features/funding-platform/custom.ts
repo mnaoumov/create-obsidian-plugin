@@ -21,7 +21,9 @@ export class Custom extends FundingPlatformOption {
     });
   }
 
-  /** A one-element flow sequence, single-quoted so a URL's `#` or `: ` cannot end the scalar early. */
+  /**
+   * A one-element flow sequence, single-quoted so a URL's `#` or `: ` cannot end the scalar early.
+   */
   public override getFundingYmlValue(answers: Answers): string {
     return `['${answers.fundingUrl.replaceAll('\'', '\'\'')}']`;
   }

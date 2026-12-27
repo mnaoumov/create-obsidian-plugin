@@ -30,7 +30,7 @@ import {
 } from '../features/coverage-badge/index.ts';
 import {
   E2E_TEST_RUNNER_OPTIONS,
-  promptE2eTestRunner
+  promptEndToEndTestRunner
 } from '../features/e2e-test-runner/index.ts';
 import {
   EDITOR_EXTENSIONS_OPTIONS,
@@ -129,6 +129,18 @@ interface DefaultTooling {
   readonly wasmSupport: string;
 }
 
+interface PromptAnswersParams {
+  /**
+   * The answers each prompt starts from.
+   */
+  readonly defaults: Partial<Answers>;
+
+  /**
+   * The answers given on this run, whose questions are skipped. By default, `defaults`.
+   */
+  readonly supplied?: Partial<Answers>;
+}
+
 interface PromptStep {
   readonly defaultValue: (answers: StepAnswers) => string;
   readonly key: string;
@@ -192,7 +204,7 @@ const TOOLING_QUESTIONS: Readonly<Record<ToolingKey, ToolingQuestion>> = {
 /**
  * The presets that ask the `apiSubset` question. The docs showcase IS the All-in-one Framework project, so it takes it too.
  */
-const API_SUBSET_PRESETS = ['all-in-one', 'docs-showcase'];
+const API_SUBSET_PRESETS = new Set(['all-in-one', 'docs-showcase']);
 
 /**
  * The id every other default is derived from, and the one the `--yes` path ships.
@@ -216,7 +228,7 @@ export function getDefaultAnswers(defaults?: Partial<Answers>): Answers {
       overrides[key] = value;
     }
   }
-  return { ...base, ...overrides as Partial<Answers> };
+  return { ...base, ...(overrides as Partial<Answers>) };
 }
 
 /**
@@ -233,11 +245,12 @@ export function makePluginName(pluginId: string): string {
  * given on this run count as answered: passing the saved answers as `supplied` too skipped every question,
  * so "change any settings?" asked nothing and returned the saved answers unchanged.
  */
-export async function promptAnswers(defaults?: Partial<Answers>, supplied: Partial<Answers> = defaults ?? {}): Promise<Answers> {
+export async function promptAnswers(params: PromptAnswersParams): Promise<Answers> {
+  const { defaults, supplied = defaults } = params;
   showHotkeyHints();
 
   const defaultTooling = getDefaultTooling();
-  const steps = skipSuppliedAnswers(buildPromptSteps(defaults ?? {}, supplied, defaultTooling), supplied);
+  const steps = skipSuppliedAnswers(buildPromptSteps(defaults, supplied, defaultTooling), supplied);
   const answers = await runPromptSteps(steps);
 
   return buildAnswers(answers, defaultTooling);
@@ -245,14 +258,11 @@ export async function promptAnswers(defaults?: Partial<Answers>, supplied: Parti
 
 // eslint-disable-next-line typescript-dev-toolkit/no-undefined-return-type -- A clack `validate` callback, whose contract is `undefined` for a valid value.
 export function validateNotEmpty(value: string | undefined): string | undefined {
-  if (!value) {
-    return 'Should not be empty';
-  }
-  return undefined;
+  return value ? undefined : 'Should not be empty';
 }
 
-function asksApiSubset(preset: string | undefined): boolean {
-  return API_SUBSET_PRESETS.includes(preset ?? '');
+function asksApiSubset(preset = ''): boolean {
+  return API_SUBSET_PRESETS.has(preset);
 }
 
 function buildAnswers(answers: StepAnswers, defaultTooling: DefaultTooling): Answers {
@@ -299,14 +309,6 @@ function buildAnswers(answers: StepAnswers, defaultTooling: DefaultTooling): Ans
 }
 
 function buildPromptSteps(d: Partial<Answers>, supplied: Partial<Answers>, defaultTooling: DefaultTooling): PromptStep[] {
-  function isCustomize(answers: StepAnswers): boolean {
-    return answers.get('toolingMode') === 'customize';
-  }
-
-  function skipUnlessCustomize(answers: StepAnswers): boolean {
-    return !isCustomize(answers);
-  }
-
   /**
    * The answer a question behind `Tooling` starts from, or takes when it is not asked.
    *
@@ -314,10 +316,7 @@ function buildPromptSteps(d: Partial<Answers>, supplied: Partial<Answers>, defau
    * "Keep current tooling" and "Customize" start from the saved answer. A flag given on this run wins over both.
    */
   function tooling(key: ToolingKey, answers: StepAnswers): string {
-    if (answers.get('toolingMode') === 'defaults' && supplied[key] === undefined) {
-      return defaultTooling[key];
-    }
-    return d[key] ?? defaultTooling[key];
+    return answers.get('toolingMode') === 'defaults' && supplied[key] === undefined ? defaultTooling[key] : d[key] ?? defaultTooling[key];
   }
 
   function changes(answers: StepAnswers): ToolingChange[] {
@@ -342,103 +341,103 @@ function buildPromptSteps(d: Partial<Answers>, supplied: Partial<Answers>, defau
       defaultValue: (answers) => answers.get('preset') === 'demo' ? 'esbuild' : tooling('bundler', answers),
       key: 'bundler',
       prompt: (saved): Promise<string> => promptBundler(saved),
-      skip: skipUnlessCustomize
+      skip: shouldSkipUnlessCustomize
     },
     {
       defaultValue: (answers) => answers.get('preset') === 'demo' ? 'none' : tooling('uiFramework', answers),
       key: 'uiFramework',
       prompt: (saved): Promise<string> => promptUiFramework(saved),
-      skip: skipUnlessCustomize
+      skip: shouldSkipUnlessCustomize
     },
     {
       defaultValue: (answers) => tooling('linter', answers),
       key: 'linter',
       prompt: (saved): Promise<string> => promptLinter(saved),
-      skip: skipUnlessCustomize
+      skip: shouldSkipUnlessCustomize
     },
     {
       defaultValue: (answers) => tooling('formatter', answers),
       key: 'formatter',
       prompt: (saved): Promise<string> => promptFormatter(saved),
-      skip: skipUnlessCustomize
+      skip: shouldSkipUnlessCustomize
     },
     {
       defaultValue: (answers) => tooling('spellChecker', answers),
       key: 'spellChecker',
       prompt: (saved): Promise<string> => promptSpellChecker(saved),
-      skip: skipUnlessCustomize
+      skip: shouldSkipUnlessCustomize
     },
     {
       defaultValue: (answers) => tooling('markdownLinter', answers),
       key: 'markdownLinter',
       prompt: (saved): Promise<string> => promptMarkdownLinter(saved),
-      skip: skipUnlessCustomize
+      skip: shouldSkipUnlessCustomize
     },
     {
       defaultValue: (answers) => tooling('testRunner', answers),
       key: 'testRunner',
       prompt: (saved): Promise<string> => promptTestRunner(saved),
-      skip: skipUnlessCustomize
+      skip: shouldSkipUnlessCustomize
     },
     {
       defaultValue: (answers) => tooling('e2eTestRunner', answers),
       key: 'e2eTestRunner',
-      prompt: (saved): Promise<string> => promptE2eTestRunner(saved),
-      skip: skipUnlessCustomize
+      prompt: (saved): Promise<string> => promptEndToEndTestRunner(saved),
+      skip: shouldSkipUnlessCustomize
     },
     {
       defaultValue: (answers) => tooling('editorExtensions', answers),
       key: 'editorExtensions',
       prompt: (saved): Promise<string> => promptEditorExtensions(saved),
-      skip: skipUnlessCustomize
+      skip: shouldSkipUnlessCustomize
     },
     {
       defaultValue: (answers) => tooling('styling', answers),
       key: 'styling',
       prompt: (saved): Promise<string> => promptStyling(saved),
-      skip: skipUnlessCustomize
+      skip: shouldSkipUnlessCustomize
     },
     {
       defaultValue: (answers) => tooling('wasmSupport', answers),
       key: 'wasmSupport',
       prompt: (saved): Promise<string> => promptWasmSupport(saved),
-      skip: skipUnlessCustomize
+      skip: shouldSkipUnlessCustomize
     },
     {
       defaultValue: (answers) => tooling('commitLinting', answers),
       key: 'commitLinting',
       prompt: (saved): Promise<string> => promptCommitLinting(saved),
-      skip: skipUnlessCustomize
+      skip: shouldSkipUnlessCustomize
     },
     {
       defaultValue: (answers) => tooling('hotReload', answers),
       key: 'hotReload',
       prompt: (saved): Promise<string> => promptHotReload(saved),
-      skip: skipUnlessCustomize
+      skip: shouldSkipUnlessCustomize
     },
     {
       defaultValue: (answers) => tooling('internationalization', answers),
       key: 'internationalization',
       prompt: (saved): Promise<string> => promptInternationalization(saved),
-      skip: skipUnlessCustomize
+      skip: shouldSkipUnlessCustomize
     },
     {
       defaultValue: (answers) => tooling('gitHubActions', answers),
       key: 'gitHubActions',
       prompt: (saved): Promise<string> => promptGitHubActions(saved),
-      skip: skipUnlessCustomize
+      skip: shouldSkipUnlessCustomize
     },
     {
       defaultValue: (answers) => tooling('gitHubIssueTemplates', answers),
       key: 'gitHubIssueTemplates',
       prompt: (saved): Promise<string> => promptGitHubIssueTemplates(saved),
-      skip: skipUnlessCustomize
+      skip: shouldSkipUnlessCustomize
     },
     {
       defaultValue: (answers) => tooling('coverageBadge', answers),
       key: 'coverageBadge',
       prompt: (saved): Promise<string> => promptCoverageBadge(saved),
-      skip: skipUnlessCustomize
+      skip: shouldSkipUnlessCustomize
     },
     {
       defaultValue: (answers) => tooling('apiSubset', answers),
@@ -450,13 +449,13 @@ function buildPromptSteps(d: Partial<Answers>, supplied: Partial<Answers>, defau
       defaultValue: (answers) => tooling('packageManager', answers),
       key: 'packageManager',
       prompt: (saved): Promise<string> => promptPackageManager(saved),
-      skip: skipUnlessCustomize
+      skip: shouldSkipUnlessCustomize
     },
     {
       defaultValue: (answers) => tooling('platformSupport', answers),
       key: 'platformSupport',
       prompt: (saved): Promise<string> => promptPlatformSupport(saved),
-      skip: skipUnlessCustomize
+      skip: shouldSkipUnlessCustomize
     },
     {
       defaultValue: () => d.pluginId ?? '',
@@ -559,7 +558,7 @@ function buildPromptSteps(d: Partial<Answers>, supplied: Partial<Answers>, defau
 }
 
 function describeChanges(changes: readonly ToolingChange[], describe: (change: ToolingChange) => string): string {
-  const named = changes.slice(0, MAX_HINTED_CHANGES).map(describe).join(', ');
+  const named = changes.slice(0, MAX_HINTED_CHANGES).map((change) => describe(change)).join(', ');
   const rest = changes.length - MAX_HINTED_CHANGES;
   return rest > 0 ? `${named}, and ${String(rest)} more` : named;
 }
@@ -645,6 +644,10 @@ function getOptionLabel(question: ToolingQuestion, value: string): string {
   return question.options.find((option) => option.settingValue === value)?.promptLabel ?? value;
 }
 
+function isCustomize(answers: StepAnswers): boolean {
+  return answers.get('toolingMode') === 'customize';
+}
+
 function promptPluginDescription(saved: string): Promise<string> {
   const value = saved || undefined;
   return text({
@@ -702,38 +705,38 @@ async function promptToolingMode(savedValue: string, changes: readonly ToolingCh
 
 async function runPromptSteps(steps: PromptStep[]): Promise<StepAnswers> {
   const answers: StepAnswers = new Map();
-  let i = 0;
+  let index = 0;
 
-  while (i < steps.length) {
+  while (index < steps.length) {
     // eslint-disable-next-line @typescript-eslint/non-nullable-type-assertion-style -- Cannot use `!` assertion per project rules.
-    const step = steps[i] as PromptStep;
+    const step = steps[index] as PromptStep;
 
     if (step.skip?.(answers)) {
       answers.set(step.key, step.defaultValue(answers));
-      i++;
+      index++;
       continue;
     }
 
     try {
       const savedValue = answers.get(step.key) ?? step.defaultValue(answers);
       answers.set(step.key, await step.prompt(savedValue, answers));
-      i++;
+      index++;
     } catch (error: unknown) {
       if (!(error instanceof GoBackError)) {
         throw error;
       }
 
       answers.delete(step.key);
-      i--;
+      index--;
 
-      while (i > 0 && steps[i]?.skip?.(answers)) {
+      while (index > 0 && steps[index]?.skip?.(answers)) {
         // eslint-disable-next-line @typescript-eslint/non-nullable-type-assertion-style -- Cannot use `!` assertion per project rules.
-        const skippedStep = steps[i] as PromptStep;
+        const skippedStep = steps[index] as PromptStep;
         answers.delete(skippedStep.key);
-        i--;
+        index--;
       }
 
-      if (i < 0) {
+      if (index < 0) {
         cancel('Operation cancelled.');
         process.exit(0);
       }
@@ -743,18 +746,14 @@ async function runPromptSteps(steps: PromptStep[]): Promise<StepAnswers> {
   return answers;
 }
 
+function shouldSkipUnlessCustomize(answers: StepAnswers): boolean {
+  return !isCustomize(answers);
+}
+
 function showHotkeyHints(): void {
-  function dim(s: string): string {
-    return styleText('dim', s);
-  }
-
-  function key(s: string): string {
-    return styleText('cyan', s);
-  }
-
   log.info([
-    `${key('↑↓')} Navigate  ${key('Enter')} Confirm  ${key('Esc')} Go back`,
-    `${dim('Text inputs:')} ${key('Tab')}/${key('→')}/${key('End')} Accept suggestion`
+    `${styleKey('↑↓')} Navigate  ${styleKey('Enter')} Confirm  ${styleKey('Esc')} Go back`,
+    `${styleHint('Text inputs:')} ${styleKey('Tab')}/${styleKey('→')}/${styleKey('End')} Accept suggestion`
   ].join('\n'));
 }
 
@@ -773,4 +772,12 @@ function skipSuppliedAnswers(steps: PromptStep[], supplied: Partial<Answers>): P
     ...step,
     skip: (answers: StepAnswers): boolean => supplied[step.key as keyof Answers] !== undefined || (step.skip?.(answers) ?? false)
   }));
+}
+
+function styleHint(hint: string): string {
+  return styleText('dim', hint);
+}
+
+function styleKey(key: string): string {
+  return styleText('cyan', key);
 }

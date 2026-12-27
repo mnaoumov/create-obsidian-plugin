@@ -11,16 +11,16 @@ import {
 
 describe('Dependency', () => {
   it('leaves the version unset so it can be resolved', () => {
-    const dep = new Dependency('foo');
-    expect(dep.packageName).toBe('foo');
+    const dependency = new Dependency('foo');
+    expect(dependency.packageName).toBe('foo');
     // `null` is what routes the package through the pin table and then the registry; a default spec here
     // Would silently win over both.
-    expect(dep.version).toBeNull();
+    expect(dependency.version).toBeNull();
   });
 
   it('accepts explicit version', () => {
-    const dep = new Dependency('foo', '1.2.3');
-    expect(dep.version).toBe('1.2.3');
+    const dependency = new Dependency('foo', '1.2.3');
+    expect(dependency.version).toBe('1.2.3');
   });
 });
 

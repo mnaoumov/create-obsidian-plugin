@@ -30,7 +30,9 @@ import {
   parsePartialPath
 } from './plan-checks.ts';
 
-/** Builds a fixture inventory, deriving the whole-file index so it can never disagree with `partials`. */
+/**
+ * Builds a fixture inventory, deriving the whole-file index so it can never disagree with `partials`.
+ */
 function makeInventory(overrides: Partial<TemplateInventory> = {}): TemplateInventory {
   const partials = overrides.partials ?? [];
   const wholeFilePartialsByBase = new Map<string, string[]>();

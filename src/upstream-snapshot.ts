@@ -8,22 +8,36 @@ import {
   relative
 } from 'node:path';
 
-/** One upstream repository the scaffolder mirrors, as `upstreams.json` records it. */
+/**
+ * One upstream repository the scaffolder mirrors, as `upstreams.json` records it.
+ */
 export interface Upstream {
-  /** The pinned commit the vendored snapshot was taken at. */
+  /**
+   * The pinned commit the vendored snapshot was taken at.
+   */
   readonly commit: string;
-  /** The command that refreshes the vendored copy from a newer upstream state. */
+  /**
+   * The command that refreshes the vendored copy from a newer upstream state.
+   */
   readonly handler: string;
   readonly name: string;
-  /** The paths watched upstream, as globs relative to the repository root. */
+  /**
+   * The paths watched upstream, as globs relative to the repository root.
+   */
   readonly paths: readonly string[];
-  /** The branch or tag followed. */
+  /**
+   * The branch or tag followed.
+   */
   readonly ref: string;
-  /** `<owner>/<repo>` on GitHub. */
+  /**
+   * `<owner>/<repo>` on GitHub.
+   */
   readonly repo: string;
 }
 
-/** A tree of files at one upstream commit, keyed by the path relative to the repository root. */
+/**
+ * A tree of files at one upstream commit, keyed by the path relative to the repository root.
+ */
 export interface UpstreamSnapshot {
   readonly commit: string;
   readonly files: ReadonlyMap<string, Buffer>;
@@ -57,7 +71,9 @@ interface UpstreamsFile {
  */
 export const VENDORED_SUFFIX = '.vendored';
 
-/** A regular file in a git tree. Symlinks (`120000`) and submodules (`160000`) are not files to copy. */
+/**
+ * A regular file in a git tree. Symlinks (`120000`) and submodules (`160000`) are not files to copy.
+ */
 const REGULAR_FILE_MODES: ReadonlySet<string> = new Set(['100644', '100755']);
 
 /**
@@ -86,7 +102,7 @@ export async function fetchUpstreamSnapshot(repo: string, ref: string): Promise<
 
   const paths = tree.tree.filter((entry) => entry.type === 'blob' && REGULAR_FILE_MODES.has(entry.mode)).map((entry) => entry.path);
   const contents = await Promise.all(paths.map(async (path) => {
-    const response = await fetch(`https://raw.githubusercontent.com/${repo}/${commit.sha}/${path.split('/').map(encodeURIComponent).join('/')}`);
+    const response = await fetch(`https://raw.githubusercontent.com/${repo}/${commit.sha}/${path.split('/').map((segment) => encodeURIComponent(segment)).join('/')}`);
     if (!response.ok) {
       throw new Error(`Could not download ${path} from ${repo}@${commit.sha}: HTTP ${String(response.status)}.`);
     }
@@ -116,24 +132,24 @@ export function readUpstream(upstreamsPath: string, name: string): Upstream {
 }
 
 /**
- * Reads a vendored snapshot back off disk: every file under `dir` carrying {@link VENDORED_SUFFIX}, keyed by its
+ * Reads a vendored snapshot back off disk: every file under `directory` carrying {@link VENDORED_SUFFIX}, keyed by its
  * upstream path.
  *
- * @param dir - The folder the snapshot was vendored into.
+ * @param directory - The folder the snapshot was vendored into.
  * @returns The files, keyed by their path upstream, in sorted order.
  */
-export function readVendoredFiles(dir: string): Map<string, Buffer> {
+export function readVendoredFiles(directory: string): Map<string, Buffer> {
   const files = new Map<string, Buffer>();
-  if (!existsSync(dir)) {
+  if (!existsSync(directory)) {
     return files;
   }
 
-  const paths = readdirSync(dir, { recursive: true, withFileTypes: true })
+  const paths = readdirSync(directory, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith(VENDORED_SUFFIX))
     .map((entry) => join(entry.parentPath, entry.name))
     .sort();
   for (const fullPath of paths) {
-    const upstreamPath = relative(dir, fullPath).replaceAll('\\', '/').slice(0, -VENDORED_SUFFIX.length);
+    const upstreamPath = relative(directory, fullPath).replaceAll('\\', '/').slice(0, -VENDORED_SUFFIX.length);
     files.set(upstreamPath, readFileSync(fullPath));
   }
   return files;

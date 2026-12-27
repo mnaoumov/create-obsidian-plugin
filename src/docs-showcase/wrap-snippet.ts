@@ -64,13 +64,19 @@ import {
 
 import type { DocsSnippet } from './extract-snippets.ts';
 
-/** The modules a missing name can be imported from, in priority order, each with the names it exports. */
+/**
+ * The modules a missing name can be imported from, in priority order, each with the names it exports.
+ */
 export type KnownModuleExports = ReadonlyMap<string, ReadonlySet<string>>;
 
-/** Another snippet on the same page, whose exported names a later snippet may take. */
+/**
+ * Another snippet on the same page, whose exported names a later snippet may take.
+ */
 export interface PageModule {
   readonly exports: readonly string[];
-  /** The module's specifier relative to the importing module: `./01-vault.ts`. */
+  /**
+   * The module's specifier relative to the importing module: `./01-vault.ts`.
+   */
   readonly specifier: string;
 }
 
@@ -91,18 +97,28 @@ export interface PageModule {
  */
 export type SnippetKind = 'css' | 'declarations' | 'expression' | 'members' | 'not-runnable' | 'plugin-class' | 'statements';
 
-/** A snippet, classified and, when runnable, wrapped into the module the generated plugin compiles. */
+/**
+ * A snippet, classified and, when runnable, wrapped into the module the generated plugin compiles.
+ */
 export interface WrappedSnippet {
-  /** The names the module exports, for the same-page imports of the snippets after it. */
+  /**
+   * The names the module exports, for the same-page imports of the snippets after it.
+   */
   readonly exports: readonly string[];
   readonly kind: SnippetKind;
-  /** The module's TypeScript source. Empty when the snippet is not runnable. */
+  /**
+   * The module's TypeScript source. Empty when the snippet is not runnable.
+   */
   readonly module: string;
-  /** Why the snippet is not runnable. Empty when it is. */
+  /**
+   * Why the snippet is not runnable. Empty when it is.
+   */
   readonly reason: string;
 }
 
-/** The names a statements or expression snippet uses without declaring, and how the host supplies each. */
+/**
+ * The names a statements or expression snippet uses without declaring, and how the host supplies each.
+ */
 const CONTEXT_BINDINGS: Readonly<Record<string, string>> = {
   app: 'context.app',
   containerEl: 'context.getContainerEl()',
@@ -118,7 +134,9 @@ const CONTEXT_BINDINGS: Readonly<Record<string, string>> = {
   workspace: 'context.app.workspace'
 };
 
-/** How the host supplies a function or constructor parameter, by the parameter's declared type. */
+/**
+ * How the host supplies a function or constructor parameter, by the parameter's declared type.
+ */
 const ARGUMENTS_BY_TYPE: Readonly<Record<string, string>> = {
   App: 'context.app',
   boolean: 'true',
@@ -135,10 +153,14 @@ const ARGUMENTS_BY_TYPE: Readonly<Record<string, string>> = {
   WorkspaceLeaf: 'context.getLeaf()'
 };
 
-/** Members that mark a class-members fragment as a settings tab's rather than a plugin's. */
+/**
+ * Members that mark a class-members fragment as a settings tab's rather than a plugin's.
+ */
 const SETTING_TAB_MEMBERS: ReadonlySet<string> = new Set(['display', 'getControlValue', 'getSettingDefinitions', 'hide', 'setControlValue']);
 
-/** Keys that mark an object literal as a declarative setting definition. */
+/**
+ * Keys that mark an object literal as a declarative setting definition.
+ */
 const SETTING_DEFINITION_KEYS: ReadonlySet<string> = new Set(['action', 'control', 'render']);
 
 const SETTING_DEFINITION_TYPES: ReadonlySet<string> = new Set(['group', 'list', 'page']);
@@ -149,10 +171,14 @@ const VIEW_BASES: ReadonlySet<string> = new Set(['FileView', 'ItemView', 'Markdo
 
 const EDITOR_EXTENSION_FACTORIES: ReadonlySet<string> = new Set(['StateField.define', 'ViewPlugin.define', 'ViewPlugin.fromClass']);
 
-/** The specifier wrapped modules import the host from; the caller rewrites it to the module's real relative path. */
+/**
+ * The specifier wrapped modules import the host from; the caller rewrites it to the module's real relative path.
+ */
 export const HOST_SPECIFIER = '#docs-host';
 
-/** The import a wrapped module always has: the host's types and helpers. */
+/**
+ * The import a wrapped module always has: the host's types and helpers.
+ */
 const HOST_IMPORT = `import type { DocsContext } from '${HOST_SPECIFIER}';`;
 
 const NOT_PLUGIN_CODE: Readonly<Record<string, string>> = {
@@ -168,13 +194,17 @@ const NOT_PLUGIN_CODE: Readonly<Record<string, string>> = {
   'yml': 'a YAML file (a `GitHub Actions` workflow), not plugin code'
 };
 
-/** The names a snippet's `export` list carries, and the list itself. */
+/**
+ * The names a snippet's `export` list carries, and the list itself.
+ */
 interface ExportList {
   readonly exports: string[];
   readonly line: string;
 }
 
-/** A snippet parsed on its own, with the syntax errors the parse found. */
+/**
+ * A snippet parsed on its own, with the syntax errors the parse found.
+ */
 interface ParseResult {
   readonly diagnostics: readonly DiagnosticWithLocation[];
   readonly sourceFile: SourceFile;
@@ -184,7 +214,9 @@ interface SourceFileWithParseDiagnostics extends SourceFile {
   readonly parseDiagnostics: readonly DiagnosticWithLocation[];
 }
 
-/** A snippet's body with its `import` statements taken out, and those statements. */
+/**
+ * A snippet's body with its `import` statements taken out, and those statements.
+ */
 interface StrippedImports {
   readonly body: string;
   readonly imports: string[];
@@ -195,14 +227,16 @@ interface TextRange {
   readonly start: number;
 }
 
-/** The indentation the host code nests a snippet by. */
+/**
+ * The indentation the host code nests a snippet by.
+ */
 const INDENT_SPACES = 2;
 
 interface Analysis {
   readonly declared: Set<string>;
   readonly free: Set<string>;
+  readonly isEditorView: boolean;
   readonly usesThis: boolean;
-  readonly viewIsEditorView: boolean;
 }
 
 /**
@@ -224,35 +258,36 @@ export function wrapSnippet(snippet: DocsSnippet, knownModules: KnownModuleExpor
   }
 
   switch (snippet.lang) {
-    case 'css':
+    case 'css': {
       return wrapCss(snippet.code);
+    }
     case 'javascript':
-    case 'js':
+    case 'js': {
       if (snippet.code.includes('esbuild')) {
         return notRunnable('JavaScript for the build script (`esbuild.config.mjs`), not plugin code');
       }
       break;
+    }
     case 'ts':
-    case 'typescript':
+    case 'typescript': {
       break;
-    case 'tsx':
+    }
+    case 'tsx': {
       return notRunnable(snippet.code.includes('<script') ? 'a `Svelte` component, which this preset does not compile' : 'JSX for `React`, which this preset does not install');
-    default:
+    }
+    default: {
       return notRunnable(`a \`${snippet.lang}\` block, not plugin code`);
+    }
   }
 
-  if (snippet.code.trim() === '') {
-    return notRunnable('an empty block');
-  }
-
-  return wrapTypeScript(snippet.code, knownModules, pageModules);
+  return snippet.code.trim() === '' ? notRunnable('an empty block') : wrapTypeScript(snippet.code, knownModules, pageModules);
 }
 
 function analyze(nodes: readonly Node[]): Analysis {
   const declared = new Set<string>();
   const referenced = new Set<string>();
   let usesThis = false;
-  let viewIsEditorView = false;
+  let isEditorView = false;
 
   function addBindingNames(name: BindingName): void {
     if (isIdentifier(name)) {
@@ -279,7 +314,7 @@ function analyze(nodes: readonly Node[]): Analysis {
     } else if (isIdentifier(node) && isReference(node)) {
       referenced.add(node.text);
       if (node.text === 'view' && isPropertyAccessExpression(node.parent) && ['dispatch', 'plugin', 'state'].includes(node.parent.name.text)) {
-        viewIsEditorView = true;
+        isEditorView = true;
       }
     }
 
@@ -291,7 +326,7 @@ function analyze(nodes: readonly Node[]): Analysis {
   }
 
   const free = new Set([...referenced].filter((name) => !declared.has(name) && !isGlobal(name)));
-  return { declared, free, usesThis, viewIsEditorView };
+  return { declared, free, isEditorView, usesThis };
 }
 
 function buildImports(names: Iterable<string>, alreadyImported: ReadonlySet<string>, knownModules: KnownModuleExports, pageModules: readonly PageModule[]): string[] {
@@ -305,7 +340,7 @@ function buildImports(names: Iterable<string>, alreadyImported: ReadonlySet<stri
     if (specifier === undefined) {
       continue;
     }
-    bySpecifier.set(specifier, [...bySpecifier.get(specifier) ?? [], name]);
+    bySpecifier.set(specifier, [...(bySpecifier.get(specifier) ?? []), name]);
   }
   return [...bySpecifier].map(([specifier, imported]) => `import { ${imported.join(', ')} } from '${specifier}';`);
 }
@@ -315,11 +350,11 @@ function constructorParameters(declaration: ClassDeclaration): null | readonly P
   return constructor ? constructor.parameters : null;
 }
 
-function contextLines(free: ReadonlySet<string>, viewIsEditorView: boolean): string[] {
+function contextLines(free: ReadonlySet<string>, isEditorView: boolean): string[] {
   const lines: string[] = [];
   for (const name of [...free].sort((a, b) => a.localeCompare(b))) {
     if (name === 'view') {
-      lines.push(`const view = await context.${viewIsEditorView ? 'getEditorView' : 'getMarkdownView'}();`);
+      lines.push(`const view = await context.${isEditorView ? 'getEditorView' : 'getMarkdownView'}();`);
       continue;
     }
     const binding = CONTEXT_BINDINGS[name];
@@ -359,16 +394,15 @@ function exportList(statements: readonly Statement[]): ExportList {
   };
 }
 
-/** The name a declaration node introduces, or `null` when the node declares none. */
+/**
+ * The name a declaration node introduces, or `null` when the node declares none.
+ */
 function getDeclaredName(node: Node): null | string {
-  if (
-    isFunctionDeclaration(node) || isClassDeclaration(node) || isInterfaceDeclaration(node) || isTypeAliasDeclaration(node)
-    || isEnumDeclaration(node) || isFunctionExpression(node) || isClassExpression(node) || isTypeParameterDeclaration(node)
-    || isImportClause(node) || isImportSpecifier(node) || isNamespaceImport(node)
-  ) {
-    return node.name?.text ?? null;
-  }
-  return null;
+  return isFunctionDeclaration(node) || isClassDeclaration(node) || isInterfaceDeclaration(node) || isTypeAliasDeclaration(node)
+      || isEnumDeclaration(node) || isFunctionExpression(node) || isClassExpression(node) || isTypeParameterDeclaration(node)
+      || isImportClause(node) || isImportSpecifier(node) || isNamespaceImport(node)
+    ? node.name?.text ?? null
+    : null;
 }
 
 function hasModifier(node: Node, kind: SyntaxKind): boolean {
@@ -402,8 +436,8 @@ function importedNames(statements: readonly Statement[]): Set<string> {
   return names;
 }
 
-function indent(code: string, spaces: number): string {
-  const prefix = ' '.repeat(spaces);
+function indent(code: string): string {
+  const prefix = ' '.repeat(INDENT_SPACES);
   return code.split('\n').map((line) => line === '' ? line : `${prefix}${line}`).join('\n');
 }
 
@@ -414,7 +448,7 @@ function isDeclaration(statement: Statement): boolean {
 }
 
 function isGlobal(name: string): boolean {
-  return name in globalThis || ['activeDocument', 'activeWindow', 'console', 'createDiv', 'createEl', 'createFragment', 'createSpan', 'document', 'sleep', 'undefined', 'window'].includes(name);
+  return Reflect.has(globalThis, name) || ['activeDocument', 'activeWindow', 'console', 'createDiv', 'createEl', 'createFragment', 'createSpan', 'document', 'sleep', 'undefined', 'window'].includes(name);
 }
 
 /**
@@ -423,7 +457,7 @@ function isGlobal(name: string): boolean {
  * Only references can be free names a snippet leaves for its host or an import to supply.
  */
 function isReference(node: Identifier): boolean {
-  return !NON_REFERENCE_POSITIONS.some((isNonReference) => isNonReference(node.parent, node));
+  return NON_REFERENCE_POSITIONS.every((isNonReference) => !isNonReference(node.parent, node));
 }
 
 function isSettingDefinition(expression: Expression): boolean {
@@ -435,10 +469,7 @@ function isSettingDefinition(expression: Expression): boolean {
       return false;
     }
     const name = isIdentifier(property.name) ? property.name.text : '';
-    if (SETTING_DEFINITION_KEYS.has(name)) {
-      return true;
-    }
-    return name === 'type' && isPropertyAssignment(property) && isStringLiteral(property.initializer) && SETTING_DEFINITION_TYPES.has(property.initializer.text);
+    return SETTING_DEFINITION_KEYS.has(name) || (name === 'type' && isPropertyAssignment(property) && isStringLiteral(property.initializer) && SETTING_DEFINITION_TYPES.has(property.initializer.text));
   });
 }
 
@@ -446,7 +477,9 @@ function joinModule(parts: readonly string[]): string {
   return `${parts.filter((part) => part !== '').join('\n\n')}\n`;
 }
 
-/** The positions in which an identifier names something rather than referring to a binding. */
+/**
+ * The positions in which an identifier names something rather than referring to a binding.
+ */
 const NON_REFERENCE_POSITIONS: readonly ((parent: Node, node: Identifier) => boolean)[] = [
   (parent, node): boolean => isPropertyAccessExpression(parent) && parent.name === node,
   (parent, node): boolean => isMemberName(parent, node),
@@ -484,7 +517,9 @@ function classAction(statement: ClassDeclaration): null | string {
   return null;
 }
 
-/** What the host does with one top-level statement of a declarations snippet. */
+/**
+ * What the host does with one top-level statement of a declarations snippet.
+ */
 function declarationActions(statement: Statement): string[] {
   if (isFunctionDeclaration(statement) && statement.name && statement.body) {
     const values = resolveArguments(statement.parameters);
@@ -500,7 +535,7 @@ function declarationActions(statement: Statement): string[] {
       const initializer = declaration.initializer;
       const isEditorExtension = isIdentifier(declaration.name) && initializer !== undefined && isCallExpression(initializer)
         && EDITOR_EXTENSION_FACTORIES.has(initializer.expression.getText());
-      return isEditorExtension ? [`context.toggleEditorExtension(${declaration.name.getText()});`] : [];
+      return isEditorExtension ? `context.toggleEditorExtension(${declaration.name.getText()});` : [];
     });
   }
   return [];
@@ -530,7 +565,9 @@ function parseFailure(diagnostics: readonly DiagnosticWithLocation[], sourceFile
   return `does not parse as TypeScript: ${flattenDiagnosticMessageText(first.messageText, ' ')} (line ${String(line + 1 - lineOffset)} of the block)`;
 }
 
-/** Whether a top-level variable statement reads `this` or a name only the host can supply. */
+/**
+ * Whether a top-level variable statement reads `this` or a name only the host can supply.
+ */
 function readsHostContext(statement: Statement): boolean {
   if (!isVariableStatement(statement)) {
     return false;
@@ -604,10 +641,12 @@ function stripImports(code: string, statements: readonly Statement[]): StrippedI
   const imports: string[] = [];
   let body = code;
   for (const statement of [...statements].reverse()) {
-    if (isImportDeclaration(statement)) {
-      imports.unshift(statement.getText());
-      body = body.slice(0, statement.getFullStart()) + body.slice(statement.getEnd());
+    if (!isImportDeclaration(statement)) {
+      continue;
     }
+
+    imports.unshift(statement.getText());
+    body = body.slice(0, statement.getFullStart()) + body.slice(statement.getEnd());
   }
   return { body: body.replace(/^\s*\n/, ''), imports };
 }
@@ -620,7 +659,7 @@ function topLevelNames(statement: Statement): string[] {
     return [statement.name.text];
   }
   if (isVariableStatement(statement)) {
-    return statement.declarationList.declarations.flatMap((declaration) => isIdentifier(declaration.name) ? [declaration.name.text] : []);
+    return statement.declarationList.declarations.flatMap((declaration) => isIdentifier(declaration.name) ? declaration.name.text : []);
   }
   return [];
 }
@@ -643,8 +682,8 @@ function wrapCss(code: string): WrappedSnippet {
 }
 
 function wrapDeclarations(body: string, statements: readonly Statement[], imports: readonly string[], exportLine: string): string {
-  const actions = statements.flatMap(declarationActions);
-  const declaredNames = statements.flatMap(topLevelNames).filter((name) => name !== '');
+  const actions = statements.flatMap((statement) => declarationActions(statement));
+  const declaredNames = statements.flatMap((statement) => topLevelNames(statement)).filter((name) => name !== '');
   if (actions.length === 0) {
     actions.push(`context.report(${JSON.stringify(`Declares ${declaredNames.join(', ') || 'only types'}. It compiles against the API, and there is nothing in it to run on its own.`)});`);
   }
@@ -653,7 +692,7 @@ function wrapDeclarations(body: string, statements: readonly Statement[], import
     [HOST_IMPORT, ...imports].join('\n'),
     body.trim(),
     exportLine,
-    `export async function run(context: DocsContext): Promise<void> {\n${indent(actions.join('\n'), INDENT_SPACES)}\n}`
+    `export async function run(context: DocsContext): Promise<void> {\n${indent(actions.join('\n'))}\n}`
   ]);
 }
 
@@ -681,7 +720,7 @@ function wrapExpression(code: string, sourceFile: SourceFile, knownModules: Know
     kind: 'expression',
     module: joinModule([
       [analysis.usesThis ? `import type { DocsContext, DocsThis } from '${HOST_SPECIFIER}';` : HOST_IMPORT, ...imports].join('\n'),
-      `async function snippet(${thisType}context: DocsContext) {\n${indent([...contextLines(analysis.free, analysis.viewIsEditorView), `${declaration}\n${indent(code, INDENT_SPACES)}\n);`, show].join('\n'), INDENT_SPACES)}\n}`,
+      `async function snippet(${thisType}context: DocsContext) {\n${indent([...contextLines(analysis.free, analysis.isEditorView), `${declaration}\n${indent(code)}\n);`, show].join('\n'))}\n}`,
       `export async function run(context: DocsContext): Promise<void> {\n  await ${callee};\n}`
     ]),
     reason: ''
@@ -694,7 +733,7 @@ function wrapMembers(code: string, sourceFile: SourceFile, knownModules: KnownMo
     return notRunnable('class members the classifier could not read');
   }
 
-  const memberNames = declaration.members.flatMap((member) => member.name && isIdentifier(member.name) ? [member.name.text] : []);
+  const memberNames = declaration.members.flatMap((member) => member.name && isIdentifier(member.name) ? member.name.text : []);
   const isSettingTab = memberNames.some((name) => SETTING_TAB_MEMBERS.has(name));
   const analysis = analyze([declaration]);
   analysis.free.add(isSettingTab ? 'PluginSettingTab' : 'Plugin');
@@ -711,7 +750,7 @@ function wrapMembers(code: string, sourceFile: SourceFile, knownModules: KnownMo
     kind: 'members',
     module: joinModule([
       [`import type { DocsContext, DocsPlugin } from '${HOST_SPECIFIER}';`, ...imports].join('\n'),
-      `${header}\n${indent(code, INDENT_SPACES)}\n}`,
+      `${header}\n${indent(code)}\n}`,
       run
     ]),
     reason: ''
@@ -726,7 +765,7 @@ function wrapModule(code: string, sourceFile: SourceFile, knownModules: KnownMod
   const analysis = analyze(statements);
   // A `const` that reads `this` or a name the host supplies (`view`, `app`, `file`) is code that runs, not a declaration
   // A later block takes: hoisted to the module, it would read those before anything supplied them.
-  const isDeclarationsOnly = nonImports.length > 0 && nonImports.every(isDeclaration) && !nonImports.some(readsHostContext);
+  const isDeclarationsOnly = nonImports.length > 0 && nonImports.every((statement) => isDeclaration(statement) && !readsHostContext(statement));
 
   const free = new Set([...analysis.free].filter((name) => !imported.has(name)));
   const { body, imports } = stripImports(code, statements);
@@ -771,7 +810,7 @@ function wrapModule(code: string, sourceFile: SourceFile, knownModules: KnownMod
     kind: 'statements',
     module: joinModule([
       [analysis.usesThis ? `import type { DocsContext, DocsThis } from '${HOST_SPECIFIER}';` : HOST_IMPORT, ...rewrittenImports, ...autoImports].join('\n'),
-      `async function snippet(${thisType}context: DocsContext) {\n${indent([...contextLines(contextNames, analysis.viewIsEditorView), `{\n${indent(statementsBody, INDENT_SPACES)}\n}`].join('\n'), INDENT_SPACES)}\n}`,
+      `async function snippet(${thisType}context: DocsContext) {\n${indent([...contextLines(contextNames, analysis.isEditorView), `{\n${indent(statementsBody)}\n}`].join('\n'))}\n}`,
       `export async function run(context: DocsContext): Promise<void> {\n  await context.showResult(await ${callee});\n}`
     ]),
     reason: ''
@@ -779,11 +818,11 @@ function wrapModule(code: string, sourceFile: SourceFile, knownModules: KnownMod
 }
 
 function wrapTypeScript(code: string, knownModules: KnownModuleExports, pageModules: readonly PageModule[]): WrappedSnippet {
-  const startsWithBrace = code.trimStart().startsWith('{');
+  const doesStartWithBrace = code.trimStart().startsWith('{');
   const asModule = parse(code);
   const asExpression = parse(`(\n${code}\n);`);
 
-  if (startsWithBrace && asExpression.diagnostics.length === 0) {
+  if (doesStartWithBrace && asExpression.diagnostics.length === 0) {
     return wrapExpression(code, asExpression.sourceFile, knownModules, pageModules);
   }
 
@@ -801,9 +840,5 @@ function wrapTypeScript(code: string, knownModules: KnownModuleExports, pageModu
   }
 
   const asObjectMembers = parse(`({\n${code}\n});`);
-  if (asObjectMembers.diagnostics.length === 0) {
-    return notRunnable('a fragment of an object literal: members shown out of the object they belong to');
-  }
-
-  return notRunnable(parseFailure(asModule.diagnostics, asModule.sourceFile, 0));
+  return notRunnable(asObjectMembers.diagnostics.length === 0 ? 'a fragment of an object literal: members shown out of the object they belong to' : parseFailure(asModule.diagnostics, asModule.sourceFile, 0));
 }

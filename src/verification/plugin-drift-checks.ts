@@ -36,18 +36,28 @@ import type { Answers } from '../answers/answers.ts';
 import { makeAnswers } from '../answers/answer-space.ts';
 import { CONFIG_FILE_NAME } from '../answers/answers.ts';
 
-/** One accepted difference, as recorded in `plugin-drift-baseline.json`. */
+/**
+ * One accepted difference, as recorded in `plugin-drift-baseline.json`.
+ */
 export interface BaselineEntry {
-  /** How many plugins carried the trait when the entry was written, so a moved count is re-reported. */
+  /**
+   * How many plugins carried the trait when the entry was written, so a moved count is re-reported.
+   */
   readonly pluginCount: number;
-  /** The condition that makes the difference deliberate, in enough detail to re-judge it later. */
+  /**
+   * The condition that makes the difference deliberate, in enough detail to re-judge it later.
+   */
   readonly why: string;
 }
 
-/** One way the recorded baseline and the findings fail to correspond. */
+/**
+ * One way the recorded baseline and the findings fail to correspond.
+ */
 export interface BaselineViolation {
   readonly detail: string;
-  /** The `<dimension>/<kind>/<key>` the entry is filed under. */
+  /**
+   * The `<dimension>/<kind>/<key>` the entry is filed under.
+   */
   readonly key: string;
   readonly kind: BaselineViolationKind;
 }
@@ -79,20 +89,32 @@ export type DriftDimension =
   | 'scripts'
   | 'workflows';
 
-/** One way the generated project and the real plugins disagree. */
+/**
+ * One way the generated project and the real plugins disagree.
+ */
 export interface DriftFinding {
   readonly dimension: DriftDimension;
-  /** The generated project's value, or `null` when it does not carry the trait at all. */
+  /**
+   * The generated project's value, or `null` when it does not carry the trait at all.
+   */
   readonly generatedValue: null | string;
   readonly key: string;
   readonly kind: DriftKind;
-  /** How many of the real plugins carry this trait. */
+  /**
+   * How many of the real plugins carry this trait.
+   */
   readonly pluginCount: number;
-  /** How many plugins were compared, so `pluginCount` can be read as a proportion. */
+  /**
+   * How many plugins were compared, so `pluginCount` can be read as a proportion.
+   */
   readonly pluginTotal: number;
-  /** The real plugins' consensus value, or `''` when the trait is presence-only. */
+  /**
+   * The real plugins' consensus value, or `''` when the trait is presence-only.
+   */
   readonly pluginValue: string;
-  /** How many plugins hold {@link pluginValue}. The rest of {@link pluginCount} hold another value. */
+  /**
+   * How many plugins hold {@link pluginValue}. The rest of {@link pluginCount} hold another value.
+   */
   readonly pluginValueCount: number;
 }
 
@@ -109,27 +131,43 @@ export type DriftKind =
   | 'missing'
   | 'partial';
 
-/** What the real plugins agree on, and how strongly. */
+/**
+ * What the real plugins agree on, and how strongly.
+ */
 export interface PluginConsensus {
-  /** How many plugins were profiled. */
+  /**
+   * How many plugins were profiled.
+   */
   readonly total: number;
   readonly traits: ReadonlyMap<DriftDimension, ReadonlyMap<string, PluginTrait>>;
 }
 
-/** One trait as the real plugins hold it. */
+/**
+ * One trait as the real plugins hold it.
+ */
 export interface PluginTrait {
-  /** How many plugins carry the trait at all. */
+  /**
+   * How many plugins carry the trait at all.
+   */
   readonly count: number;
-  /** The most common value among the plugins that carry it. */
+  /**
+   * The most common value among the plugins that carry it.
+   */
   readonly value: string;
-  /** How many plugins hold {@link value}. */
+  /**
+   * How many plugins hold {@link value}.
+   */
   readonly valueCount: number;
 }
 
-/** A project reduced to the traits this tier compares: dimension, then trait key, then trait value. */
+/**
+ * A project reduced to the traits this tier compares: dimension, then trait key, then trait value.
+ */
 export type ProjectProfile = ReadonlyMap<DriftDimension, ReadonlyMap<string, string>>;
 
-/** The fields this tier reads out of a `package.json`. */
+/**
+ * The fields this tier reads out of a `package.json`.
+ */
 interface PackageJsonFields {
   readonly dependencies?: Record<string, string>;
   readonly devDependencies?: Record<string, string>;
@@ -177,7 +215,9 @@ export const PLUGIN_SHAPED_ANSWERS: Readonly<Partial<Answers>> = {
   wasmSupport: 'none'
 };
 
-/** The two files that make a directory one of the real plugins -- the same test PROJECTS.md applies. */
+/**
+ * The two files that make a directory one of the real plugins -- the same test PROJECTS.md applies.
+ */
 const PLUGIN_MARKER_FILES = ['manifest.json', 'src/main.ts'];
 
 /**
@@ -211,7 +251,9 @@ const IGNORED_FILES = new Set([
   'yarn.lock'
 ]);
 
-/** 32 MiB -- far beyond what `git ls-files` needs on the largest real plugin repo, which lists a few hundred paths. */
+/**
+ * 32 MiB -- far beyond what `git ls-files` needs on the largest real plugin repo, which lists a few hundred paths.
+ */
 const MAX_GIT_OUTPUT = 33_554_432;
 
 /**
@@ -227,7 +269,9 @@ const MAX_GIT_OUTPUT = 33_554_432;
  */
 const PARTIAL_REPORTING_FLOOR = 0.5;
 
-/** The `src/` files whose shape the `plugin-shape` dimension reads. */
+/**
+ * The `src/` files whose shape the `plugin-shape` dimension reads.
+ */
 const PLUGIN_SHAPE_FILES = [
   'src/main.ts',
   'src/plugin.ts',
@@ -236,7 +280,9 @@ const PLUGIN_SHAPE_FILES = [
   'src/plugin-settings-tab.ts'
 ];
 
-/** The package every compared plugin declares, because both compared presets are built on it. */
+/**
+ * The package every compared plugin declares, because both compared presets are built on it.
+ */
 const TOOLKIT_PACKAGE = '@mnaoumov/obsidian-dev-toolkit';
 
 const WORKFLOWS_PREFIX = '.github/workflows/';
@@ -275,10 +321,12 @@ export function buildConsensus(profiles: readonly ProjectProfile[]): PluginConse
       let bestCount = -1;
       for (const [value, count] of [...counts].sort(([a], [b]) => a.localeCompare(b))) {
         total += count;
-        if (count > bestCount) {
-          best = value;
-          bestCount = count;
+        if (!(count > bestCount)) {
+          continue;
         }
+
+        best = value;
+        bestCount = count;
       }
       dimensionTraits.set(key, { count: total, value: best, valueCount: bestCount });
     }
@@ -352,7 +400,9 @@ export function compareToPlugins(consensus: PluginConsensus, generated: ProjectP
   return findings.sort((a, b) => traitKey(a).localeCompare(traitKey(b)));
 }
 
-/** One finding, as a line a reader can act on. */
+/**
+ * One finding, as a line a reader can act on.
+ */
 export function describeFinding(finding: DriftFinding): string {
   const proportion = `${String(finding.pluginCount)}/${String(finding.pluginTotal)}`;
   const descriptions: Record<DriftKind, string> = {
@@ -382,14 +432,14 @@ export function describeFinding(finding: DriftFinding): string {
  * and a co-maintained plugin that keeps its author's own tooling shares none of its scripts. One such checkout
  * in the workspace makes no trait unanimous, which silently turns off every `missing` and `differs` finding.
  */
-export function discoverPlugins(rootDir: string): string[] {
-  if (!existsSync(rootDir)) {
+export function discoverPlugins(rootDirectory: string): string[] {
+  if (!existsSync(rootDirectory)) {
     return [];
   }
 
   const found: string[] = [];
-  for (const entry of readdirSync(rootDir)) {
-    const candidate = join(rootDir, entry);
+  for (const entry of readdirSync(rootDirectory)) {
+    const candidate = join(rootDirectory, entry);
     if (!statSync(candidate).isDirectory()) {
       continue;
     }
@@ -412,14 +462,14 @@ export function discoverPlugins(rootDir: string): string[] {
  * into meaning different things by "scripts" or "layout". Only the file enumeration differs, and that is
  * passed in: {@link listTrackedFiles} for a checkout, {@link listGeneratedFiles} for a fresh render.
  */
-export function extractProfile(projectDir: string, files: readonly string[]): ProjectProfile {
+export function extractProfile(projectDirectory: string, files: readonly string[]): ProjectProfile {
   const relevant = files.filter((file) => !IGNORED_FILES.has(lastSegment(file)));
 
   return new Map<DriftDimension, ReadonlyMap<string, string>>([
-    ['framework-modules', extractFrameworkModules(projectDir, relevant)],
+    ['framework-modules', extractFrameworkModules(projectDirectory, relevant)],
     ['layout', new Map(relevant.map((file) => [file, '']))],
-    ['plugin-shape', extractPluginShape(projectDir)],
-    ['scripts', extractScripts(projectDir)],
+    ['plugin-shape', extractPluginShape(projectDirectory)],
+    ['scripts', extractScripts(projectDirectory)],
     ['workflows', new Map(relevant.filter((file) => file.startsWith(WORKFLOWS_PREFIX)).map((file) => [file, '']))]
   ]);
 }
@@ -442,8 +492,8 @@ export function findingKey(finding: DriftFinding, scope: string): string {
  * A walk rather than `git ls-files`, because the generator emits into a directory that is not yet a
  * repository -- `git init` runs later, in `main.ts`, and never during verification.
  */
-export function listGeneratedFiles(projectDir: string): string[] {
-  return walk(projectDir, '').sort((a, b) => a.localeCompare(b));
+export function listGeneratedFiles(projectDirectory: string): string[] {
+  return walk(projectDirectory, '').sort((a, b) => a.localeCompare(b));
 }
 
 /**
@@ -454,20 +504,20 @@ export function listGeneratedFiles(projectDir: string): string[] {
  * A directory that is not a repository yields nothing, which the caller reports rather than averaging
  * into the consensus as a plugin that happens to contain no files.
  */
-export function listTrackedFiles(projectDir: string): string[] {
-  const result = spawnSync('git', ['ls-files'], { cwd: projectDir, encoding: 'utf-8', maxBuffer: MAX_GIT_OUTPUT });
-  if (result.status !== 0) {
-    return [];
-  }
-
-  return result.stdout
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line !== '')
-    .sort((a, b) => a.localeCompare(b));
+export function listTrackedFiles(projectDirectory: string): string[] {
+  const result = spawnSync('git', ['ls-files'], { cwd: projectDirectory, encoding: 'utf-8', maxBuffer: MAX_GIT_OUTPUT });
+  return result.status === 0
+    ? result.stdout
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line !== '')
+      .sort((a, b) => a.localeCompare(b))
+    : [];
 }
 
-/** The complete answers for one preset, shaped like the real plugins. */
+/**
+ * The complete answers for one preset, shaped like the real plugins.
+ */
 export function pluginShapedAnswers(preset: string): Answers {
   return makeAnswers({ ...PLUGIN_SHAPED_ANSWERS, preset });
 }
@@ -571,7 +621,7 @@ const TOOLKIT_SPECIFIER_PREFIXES = ['@mnaoumov/', 'obsidian-dev-utils'];
  * `buildClean` versus `buildCompileTypeScript` out of the same `script-utils/build` module is exactly
  * the difference worth catching.
  */
-function extractFrameworkModules(projectDir: string, files: readonly string[]): Map<string, string> {
+function extractFrameworkModules(projectDirectory: string, files: readonly string[]): Map<string, string> {
   const traits = new Map<string, string>();
 
   for (const file of files) {
@@ -579,7 +629,7 @@ function extractFrameworkModules(projectDir: string, files: readonly string[]): 
       continue;
     }
 
-    const source = parseSource(projectDir, file);
+    const source = parseSource(projectDirectory, file);
     if (!source) {
       continue;
     }
@@ -590,7 +640,7 @@ function extractFrameworkModules(projectDir: string, files: readonly string[]): 
         continue;
       }
       const specifier = statement.moduleSpecifier.text;
-      if (!TOOLKIT_SPECIFIER_PREFIXES.some((prefix) => specifier.startsWith(prefix))) {
+      if (TOOLKIT_SPECIFIER_PREFIXES.every((prefix) => !specifier.startsWith(prefix))) {
         continue;
       }
       const names = importedNames(statement);
@@ -613,11 +663,11 @@ function extractFrameworkModules(projectDir: string, files: readonly string[]): 
  * is the substance -- obsidian-lib's `PluginBase` rather than Obsidian's own `Plugin` is the
  * single clearest marker that a project is on a framework preset at all.
  */
-function extractPluginShape(projectDir: string): Map<string, string> {
+function extractPluginShape(projectDirectory: string): Map<string, string> {
   const traits = new Map<string, string>();
 
   for (const file of PLUGIN_SHAPE_FILES) {
-    const source = parseSource(projectDir, file);
+    const source = parseSource(projectDirectory, file);
     if (!source) {
       continue;
     }
@@ -626,11 +676,13 @@ function extractPluginShape(projectDir: string): Map<string, string> {
     for (const statement of source.statements) {
       exported.push(...exportedNames(statement));
 
-      if (isClassDeclaration(statement) && isExported(statement)) {
-        const base = baseClassName(statement);
-        if (base !== null) {
-          traits.set(`${file}#extends`, base);
-        }
+      if (!isClassDeclaration(statement) || !isExported(statement)) {
+        continue;
+      }
+
+      const base = baseClassName(statement);
+      if (base !== null) {
+        traits.set(`${file}#extends`, base);
       }
     }
 
@@ -647,8 +699,8 @@ function extractPluginShape(projectDir: string): Map<string, string> {
  * Which of the two runs a script is that migration's state, not a difference in shape, and comparing it would
  * report every script of every preset until the last plugin moves.
  */
-function extractScripts(projectDir: string): Map<string, string> {
-  const scripts = readPackageJson(projectDir)?.scripts ?? {};
+function extractScripts(projectDirectory: string): Map<string, string> {
+  const scripts = readPackageJson(projectDirectory)?.scripts ?? {};
   return new Map(Object.entries(scripts).map(([name, command]) => [name, command.replace(/^jiti (?=scripts\/)/, 'node ')]));
 }
 
@@ -676,30 +728,29 @@ function importedNames(statement: ImportDeclaration): string[] {
 }
 
 function isExported(statement: Statement): boolean {
-  if (!canHaveModifiers(statement)) {
-    return false;
-  }
-  return getModifiers(statement)?.some((modifier) => modifier.kind === SyntaxKind.ExportKeyword) ?? false;
+  return canHaveModifiers(statement) ? getModifiers(statement)?.some((modifier) => modifier.kind === SyntaxKind.ExportKeyword) ?? false : false;
 }
 
-/** A path's last segment, for matching {@link IGNORED_FILES} wherever in the tree the file sits. */
+/**
+ * A path's last segment, for matching {@link IGNORED_FILES} wherever in the tree the file sits.
+ */
 function lastSegment(path: string): string {
   return path.slice(path.lastIndexOf('/') + 1);
 }
 
-/** Parses one file, or `null` when it is absent -- absence is a trait here, not an error. */
-function parseSource(projectDir: string, relativePath: string): null | SourceFile {
-  const fullPath = join(projectDir, relativePath);
-  if (!existsSync(fullPath)) {
-    return null;
-  }
-
-  return createSourceFile(relativePath, readFileSync(fullPath, 'utf-8'), ScriptTarget.ESNext, true);
+/**
+ * Parses one file, or `null` when it is absent -- absence is a trait here, not an error.
+ */
+function parseSource(projectDirectory: string, relativePath: string): null | SourceFile {
+  const fullPath = join(projectDirectory, relativePath);
+  return existsSync(fullPath) ? createSourceFile(relativePath, readFileSync(fullPath, 'utf-8'), ScriptTarget.ESNext, true) : null;
 }
 
-/** One project's `package.json`, or `null` when it is absent or not JSON. */
-function readPackageJson(projectDir: string): null | PackageJsonFields {
-  const path = join(projectDir, 'package.json');
+/**
+ * One project's `package.json`, or `null` when it is absent or not JSON.
+ */
+function readPackageJson(projectDirectory: string): null | PackageJsonFields {
+  const path = join(projectDirectory, 'package.json');
   if (!existsSync(path)) {
     return null;
   }
@@ -711,25 +762,27 @@ function readPackageJson(projectDir: string): null | PackageJsonFields {
   }
 }
 
-/** A finding without its scope -- the stable part, used for ordering the report. */
+/**
+ * A finding without its scope -- the stable part, used for ordering the report.
+ */
 function traitKey(finding: DriftFinding): string {
   return `${finding.dimension}/${finding.kind}/${finding.key}`;
 }
 
-function usesToolkit(projectDir: string): boolean {
-  const packageJson = readPackageJson(projectDir);
-  return TOOLKIT_PACKAGE in { ...packageJson?.dependencies, ...packageJson?.devDependencies };
+function usesToolkit(projectDirectory: string): boolean {
+  const packageJson = readPackageJson(projectDirectory);
+  return Object.hasOwn({ ...packageJson?.dependencies, ...packageJson?.devDependencies }, TOOLKIT_PACKAGE);
 }
 
-function walk(projectDir: string, relativeDir: string): string[] {
+function walk(projectDirectory: string, relativeDirectory: string): string[] {
   const found: string[] = [];
-  for (const entry of readdirSync(join(projectDir, relativeDir))) {
+  for (const entry of readdirSync(join(projectDirectory, relativeDirectory))) {
     if (IGNORED_DIRECTORIES.has(entry)) {
       continue;
     }
-    const relativePath = relativeDir === '' ? entry : `${relativeDir}/${entry}`;
-    if (statSync(join(projectDir, relativePath)).isDirectory()) {
-      found.push(...walk(projectDir, relativePath));
+    const relativePath = relativeDirectory === '' ? entry : `${relativeDirectory}/${entry}`;
+    if (statSync(join(projectDirectory, relativePath)).isDirectory()) {
+      found.push(...walk(projectDirectory, relativePath));
     } else {
       found.push(relativePath);
     }

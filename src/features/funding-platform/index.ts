@@ -26,7 +26,9 @@ export const FUNDING_PLATFORM_OPTIONS: readonly FundingPlatformOption[] = [
   new Custom()
 ];
 
-/** The platforms whose answer is a handle, so the prompt that follows asks for `fundingUsername`. */
+/**
+ * The platforms whose answer is a handle, so the prompt that follows asks for `fundingUsername`.
+ */
 export function asksFundingUsername(platform: string | undefined): boolean {
   return platform !== undefined && platform !== 'none' && platform !== 'custom';
 }
@@ -43,10 +45,7 @@ export async function promptFundingPlatform(savedValue?: string): Promise<string
  */
 export function resolveFunding(answers: Answers): FundingPlatformOption | null {
   const option = FUNDING_PLATFORM_OPTIONS.find((candidate) => candidate.settingValue === answers.fundingPlatform);
-  if (!option?.getUrl(answers)) {
-    return null;
-  }
-  return option;
+  return option?.getUrl(answers) ? option : null;
 }
 
 /**

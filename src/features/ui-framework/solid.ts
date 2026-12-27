@@ -40,37 +40,46 @@ export class Solid extends FeatureOption {
     if (plugin) {
       builder.addPackage(plugin);
     }
-    if (answers.bundler === 'rollup') {
-      builder
-        .addPackage('@babel/core')
-        .addPackage('babel-preset-solid')
-        .addDepcheckIgnore('babel-preset-solid', 'named as a string in `scripts/babel.config.ts`, never imported.')
-        .addFiles([
-          'babel.config.mjs',
-          'scripts/babel.config.ts'
-        ])
-        .addPartial('rollup-babel');
-    }
-    // Webpack's ts-loader leaves Solid's JSX in place under `jsx: preserve`, so a babel pass after it
-    // Compiles it: see `scripts/webpack.config.ts@rule_solid.ejs`.
-    if (answers.bundler === 'webpack') {
-      builder
-        .addPackage('@babel/core')
-        .addDepcheckIgnore('@babel/core', 'the peer dependency `babel-loader` loads, never imported.')
-        .addPackage('babel-loader')
-        .addDepcheckIgnore('babel-loader', 'named as a loader string in `scripts/webpack.config.ts`.')
-        .addPackage('babel-preset-solid')
-        .addDepcheckIgnore('babel-preset-solid', 'named as a string in `scripts/webpack.config.ts`, never imported.');
-    }
-    // Parcel compiles JSX for a React-style runtime, which Solid has not got: see `babel.config.json.ejs`.
-    if (answers.bundler === 'parcel') {
-      builder
-        .addPackage('babel-preset-solid')
-        .addDepcheckIgnore('babel-preset-solid', 'named as a string in `babel.config.json`, never imported.')
-        .addFiles(['babel.config.json']);
-    }
-    if (answers.bundler === 'esbuild') {
-      builder.addPackage('esbuild-plugin-solid');
+    switch (answers.bundler) {
+      case 'esbuild': {
+        builder.addPackage('esbuild-plugin-solid');
+        break;
+      }
+      case 'parcel': {
+        // Parcel compiles JSX for a React-style runtime, which Solid has not got: see `babel.config.json.ejs`.
+        builder
+          .addPackage('babel-preset-solid')
+          .addDepcheckIgnore('babel-preset-solid', 'named as a string in `babel.config.json`, never imported.')
+          .addFiles(['babel.config.json']);
+        break;
+      }
+      case 'rollup': {
+        builder
+          .addPackage('@babel/core')
+          .addPackage('babel-preset-solid')
+          .addDepcheckIgnore('babel-preset-solid', 'named as a string in `scripts/babel.config.ts`, never imported.')
+          .addFiles([
+            'babel.config.mjs',
+            'scripts/babel.config.ts'
+          ])
+          .addPartial('rollup-babel');
+        break;
+      }
+      case 'webpack': {
+        // Webpack's ts-loader leaves Solid's JSX in place under `jsx: preserve`, so a babel pass after it
+        // Compiles it: see `scripts/webpack.config.ts@rule_solid.ejs`.
+        builder
+          .addPackage('@babel/core')
+          .addDepcheckIgnore('@babel/core', 'the peer dependency `babel-loader` loads, never imported.')
+          .addPackage('babel-loader')
+          .addDepcheckIgnore('babel-loader', 'named as a loader string in `scripts/webpack.config.ts`.')
+          .addPackage('babel-preset-solid')
+          .addDepcheckIgnore('babel-preset-solid', 'named as a string in `scripts/webpack.config.ts`, never imported.');
+        break;
+      }
+      default: {
+        break;
+      }
     }
   }
 }

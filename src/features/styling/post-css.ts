@@ -26,22 +26,30 @@ export class PostCss extends FeatureOption {
     }
 
     builder.addFiles(['src/styles/styles.d.ts']);
-    if (answers.bundler === 'esbuild') {
-      builder.addPackage('esbuild-postcss');
-    }
-    if (answers.bundler === 'rollup') {
-      builder
-        .addPackage('rollup-plugin-postcss')
-        .addPartial('rollup-postcss');
-    }
-    if (answers.bundler === 'webpack') {
-      builder
-        .addPackage('css-loader')
-        .addDepcheckIgnore('css-loader', 'named as a loader string in `scripts/webpack.config.ts`.')
-        .addPackage('mini-css-extract-plugin')
-        .addPackage('postcss-loader')
-        .addDepcheckIgnore('postcss-loader', 'named as a loader string in `scripts/webpack.config.ts`.')
-        .addPartial('webpack-css-extract');
+    switch (answers.bundler) {
+      case 'esbuild': {
+        builder.addPackage('esbuild-postcss');
+        break;
+      }
+      case 'rollup': {
+        builder
+          .addPackage('rollup-plugin-postcss')
+          .addPartial('rollup-postcss');
+        break;
+      }
+      case 'webpack': {
+        builder
+          .addPackage('css-loader')
+          .addDepcheckIgnore('css-loader', 'named as a loader string in `scripts/webpack.config.ts`.')
+          .addPackage('mini-css-extract-plugin')
+          .addPackage('postcss-loader')
+          .addDepcheckIgnore('postcss-loader', 'named as a loader string in `scripts/webpack.config.ts`.')
+          .addPartial('webpack-css-extract');
+        break;
+      }
+      default: {
+        break;
+      }
     }
   }
 }

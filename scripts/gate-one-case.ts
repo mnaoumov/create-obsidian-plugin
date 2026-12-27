@@ -16,7 +16,7 @@ import {
 import {
   resolveAnswer,
   toAnswerKey
-} from '../src/answers/cli-args.ts';
+} from '../src/answers/cli-arguments.ts';
 import {
   buildTemplate,
   copyTemplates
@@ -90,11 +90,11 @@ async function main(): Promise<void> {
 function parseOptions(argv: readonly string[]): Options {
   const overrides: Partial<Record<StringAnswerKey, string>> = {};
   let outRoot: null | string = null;
-  let keep = false;
+  let shouldKeep = false;
 
   for (const argument of argv) {
     if (argument === '--keep') {
-      keep = true;
+      shouldKeep = true;
       continue;
     }
 
@@ -108,11 +108,11 @@ function parseOptions(argv: readonly string[]): Options {
       throw new Error(`Expected <question>=<answer>, got "${argument}".`);
     }
 
-    // The CLI's own checks (`src/answers/cli-args.ts`), not a second copy. This parser used to validate the key
+    // The CLI's own checks (`src/answers/cli-arguments.ts`), not a second copy. This parser used to validate the key
     // And let ANY value through, so a misspelt ANSWER gated a case it had silently renamed.
     const key = toAnswerKey(rawKey);
     overrides[key] = resolveAnswer(key, rest.join('='));
   }
 
-  return { keep, outRoot, overrides };
+  return { keep: shouldKeep, outRoot, overrides };
 }

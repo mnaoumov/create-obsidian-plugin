@@ -54,11 +54,15 @@ import {
   copyTemplates
 } from '../templates.ts';
 
-/** What a rendering check found in one emitted project. */
+/**
+ * What a rendering check found in one emitted project.
+ */
 export interface RenderViolation {
   readonly detail: string;
   readonly kind: RenderViolationKind;
-  /** Path relative to the emitted project, or the case description when the render itself failed. */
+  /**
+   * Path relative to the emitted project, or the case description when the render itself failed.
+   */
   readonly subject: string;
 }
 
@@ -106,7 +110,9 @@ interface ParsedSourceFile extends SourceFile {
   readonly parseDiagnostics?: readonly Diagnostic[];
 }
 
-/** Extensions parsed as TypeScript. `.mts` is here for the framework presets' `eslint.config.mts`. */
+/**
+ * Extensions parsed as TypeScript. `.mts` is here for the framework presets' `eslint.config.mts`.
+ */
 const TYPESCRIPT_EXTENSIONS = ['.ts', '.tsx', '.mts', '.cts'];
 
 const JSON_EXTENSIONS = ['.json'];
@@ -115,7 +121,9 @@ const YAML_EXTENSIONS = ['.yml', '.yaml'];
 
 const MARKDOWN_EXTENSIONS = ['.md'];
 
-/** The opening or closing run of a fenced block, captured so only a matching run can close it. */
+/**
+ * The opening or closing run of a fenced block, captured so only a matching run can close it.
+ */
 const FENCE_PATTERN = /^(?:`{3,}|~{3,})/;
 
 /**
@@ -134,10 +142,14 @@ const NON_PROSE_LINE_PATTERN = /^(?:#{1,6}\s|\||<|(?:-{3,}|\*{3,}|_{3,})\s*$)/;
  */
 const BLOCK_OPENER_PATTERN = /^\s*(?:[*+-] |\d+\. |> )/;
 
-/** An inline code span, removed before links are read so a path quoted as code is not taken for one. */
+/**
+ * An inline code span, removed before links are read so a path quoted as code is not taken for one.
+ */
 const INLINE_CODE_PATTERN = /`[^`]*`/g;
 
-/** The destination of an inline link or image, in its `<angled>` or bare form. */
+/**
+ * The destination of an inline link or image, in its `<angled>` or bare form.
+ */
 const MARKDOWN_LINK_PATTERN = /\]\(\s*(?:<(?<Angled>[^>]*)>|(?<Bare>[^)\s]+))/g;
 
 /**
@@ -148,13 +160,19 @@ const MARKDOWN_LINK_PATTERN = /\]\(\s*(?:<(?<Angled>[^>]*)>|(?<Bare>[^)\s]+))/g;
  */
 const MAY_BE_EMPTY = new Set(['.gitkeep']);
 
-/** How much of a parse error to quote. Enough to locate it, short enough to read in a sweep report. */
+/**
+ * How much of a parse error to quote. Enough to locate it, short enough to read in a sweep report.
+ */
 const DETAIL_LENGTH = 200;
 
-/** Characters of context on each side of a leaked placeholder, so the excerpt shows what surrounds it. */
+/**
+ * Characters of context on each side of a leaked placeholder, so the excerpt shows what surrounds it.
+ */
 const EXCERPT_RADIUS = 100;
 
-/** `@scope/name` — the two path segments a scoped package's name occupies in an import specifier. */
+/**
+ * `@scope/name` — the two path segments a scoped package's name occupies in an import specifier.
+ */
 const SCOPED_PACKAGE_SEGMENTS = 2;
 
 /**
@@ -165,13 +183,19 @@ const SCOPED_PACKAGE_SEGMENTS = 2;
  */
 const SCHEME_PATTERN = /^[a-z][a-z\d+.-]*:/;
 
-/** The docs showcase's folder, whose modules are upstream's code blocks. */
+/**
+ * The docs showcase's folder, whose modules are upstream's code blocks.
+ */
 const DOCS_SHOWCASE_PREFIX = 'src/docs/';
 
-/** The showcase files that are this generator's own, and so are checked like any other emitted file. */
+/**
+ * The showcase files that are this generator's own, and so are checked like any other emitted file.
+ */
 const DOCS_SHOWCASE_HOST_FILES: ReadonlySet<string> = new Set(['src/docs/entry.d.ts', 'src/docs/entry.js', 'src/docs/host.ts', 'src/docs/tsconfig.json']);
 
-/** The committed demo vault, whose scripts take their modules from `CodeScript Toolkit` rather than `node_modules`. */
+/**
+ * The committed demo vault, whose scripts take their modules from `CodeScript Toolkit` rather than `node_modules`.
+ */
 const DEMO_VAULT_PREFIX = 'demo-vault/';
 
 /**
@@ -185,19 +209,29 @@ const SHARED_CONFIG_ONLY_RULES = {
   prefixes: ['@eslint-community/', '@stylistic/', 'import-x/', 'obsidian-dev-toolkit/', 'perfectionist/', 'typescript-dev-toolkit/', 'unicorn/']
 };
 
-/** An inline ESLint directive, capturing the rule list up to its `--` reason or the comment's end. */
+/**
+ * An inline ESLint directive, capturing the rule list up to its `--` reason or the comment's end.
+ */
 const LINT_DIRECTIVE_PATTERN = /eslint-(?:disable|enable)(?:-next-line|-line)?\s+(?<Rules>[^\n]*?)\s*(?:--|\*\/|$)/gm;
 
-/** The file a clone copies to `.env`, which git ignores. */
+/**
+ * The file a clone copies to `.env`, which git ignores.
+ */
 const ENV_EXAMPLE_PATH = '.env.example';
 
-/** A read of an environment variable, in either of the two forms the templates write. */
+/**
+ * A read of an environment variable, in either of the two forms the templates write.
+ */
 const ENV_READ_PATTERN = /\bprocess\.env(?:\.(?<Dotted>[A-Z][A-Z0-9_]*)|\['(?<Quoted>[A-Z][A-Z0-9_]*)'\])/g;
 
-/** One `KEY=value` line, set or commented out. */
+/**
+ * One `KEY=value` line, set or commented out.
+ */
 const ENV_KEY_LINE_PATTERN = /^(?<Comment>#\s*)?(?<Key>[A-Z][A-Z0-9_]*)=/;
 
-/** The files that can read an environment variable. */
+/**
+ * The files that can read an environment variable.
+ */
 const SCRIPT_FILE_PATTERN = /\.[cm]?[jt]sx?$/;
 
 /**
@@ -212,36 +246,40 @@ const SELF_SET_ENV_KEYS = new Set([
   'ROLLUP_WATCH'
 ]);
 
-/** Checks an already-rendered project directory against the answers that produced it. */
-export function checkRenderedProject(targetDir: string, answers: Answers): RenderViolation[] {
+/**
+ * Checks an already-rendered project directory against the answers that produced it.
+ */
+export function checkRenderedProject(targetDirectory: string, answers: Answers): RenderViolation[] {
   const violations: RenderViolation[] = [];
 
-  for (const relativePath of walk(targetDir, '')) {
+  for (const relativePath of walk(targetDirectory, '')) {
     // The docs showcase is upstream's code blocks, written as the sync left them rather than composed from
     // Partials, so the composition checks have nothing to say about it: an empty `if (secret) { }` there is the
     // Docs' own. `npm run sync:docs-showcase` type-checks it instead, and `--check` holds it to the pinned commit.
     if (answers.preset === DOCS_SHOWCASE_PRESET && relativePath.startsWith(DOCS_SHOWCASE_PREFIX) && !DOCS_SHOWCASE_HOST_FILES.has(relativePath)) {
       continue;
     }
-    violations.push(...checkFile(targetDir, relativePath));
+    violations.push(...checkFile(targetDirectory, relativePath));
   }
 
-  violations.push(...checkEnvExample(targetDir, answers));
-  violations.push(...checkPackageJsonScripts(targetDir, answers));
-  violations.push(...checkDeclaredDependencies(targetDir, answers));
-  violations.push(...checkForeignLintDirectives(targetDir, answers));
+  violations.push(
+    ...checkEnvExample(targetDirectory, answers),
+    ...checkPackageJsonScripts(targetDirectory, answers),
+    ...checkDeclaredDependencies(targetDirectory, answers),
+    ...checkForeignLintDirectives(targetDirectory, answers)
+  );
   return violations;
 }
 
 /**
- * Renders one case into `targetDir` and checks everything the rendered bytes can be checked for.
+ * Renders one case into `targetDirectory` and checks everything the rendered bytes can be checked for.
  *
  * The render is inside the check for the same reason the plan build is: `copyTemplates` can throw, and a
  * sweep that dies on the first such case reports one defect rather than all of them.
  */
-export function renderAndCheck(answers: Answers, targetDir: string): RenderViolation[] {
+export function renderAndCheck(answers: Answers, targetDirectory: string): RenderViolation[] {
   try {
-    copyTemplates(answers, targetDir, '0.0.0', null);
+    copyTemplates(answers, targetDirectory, '0.0.0', null);
   } catch (error: unknown) {
     return [{
       detail: error instanceof Error ? error.message : String(error),
@@ -250,7 +288,7 @@ export function renderAndCheck(answers: Answers, targetDir: string): RenderViola
     }];
   }
 
-  return checkRenderedProject(targetDir, answers);
+  return checkRenderedProject(targetDirectory, answers);
 }
 
 /**
@@ -265,8 +303,8 @@ export function renderAndCheck(answers: Answers, targetDir: string): RenderViola
  * This is what catches the failure the copy path exists to prevent: a `.wasm` that reached the emitted
  * project through a UTF-8 round trip is byte-for-byte destroyed and still looks like a file.
  */
-function checkAsset(targetDir: string, relativePath: string): RenderViolation[] {
-  const bytes = readFileSync(join(targetDir, relativePath));
+function checkAsset(targetDirectory: string, relativePath: string): RenderViolation[] {
+  const bytes = readFileSync(join(targetDirectory, relativePath));
 
   if (bytes.length === 0) {
     return [{
@@ -299,23 +337,19 @@ function checkAsset(targetDir: string, relativePath: string): RenderViolation[] 
  * Static, so it does not need an install -- which matters because the install tier reaches pnpm in
  * exactly one of its 56 cases, and that case is the slowest feedback in the project.
  */
-function checkDeclaredDependencies(targetDir: string, answers: Answers): RenderViolation[] {
+function checkDeclaredDependencies(targetDirectory: string, answers: Answers): RenderViolation[] {
   const declared = new Set(buildTemplate(answers).dependencies.map((dependency) => dependency.packageName));
   const violations: RenderViolation[] = [];
 
-  for (const relativePath of walk(targetDir, '')) {
+  for (const relativePath of walk(targetDirectory, '')) {
     const fileName = relativePath.split('/').pop() ?? '';
-    if (!TYPESCRIPT_EXTENSIONS.some((extension) => fileName.endsWith(extension))) {
-      continue;
-    }
-
     // A vault script runs inside Obsidian, where `CodeScript Toolkit` resolves its imports from the modules it
     // Serves. `package.json` does not govern it, so a package it imports need not be declared there.
-    if (relativePath.startsWith(DEMO_VAULT_PREFIX)) {
+    if (TYPESCRIPT_EXTENSIONS.every((extension) => !fileName.endsWith(extension)) || relativePath.startsWith(DEMO_VAULT_PREFIX)) {
       continue;
     }
 
-    const content = readFileSync(join(targetDir, relativePath), 'utf-8');
+    const content = readFileSync(join(targetDirectory, relativePath), 'utf-8');
     const source = createSourceFile(fileName, content, ScriptTarget.ESNext, true, scriptKindFor(fileName));
     for (const packageName of new Set(importedPackages(source))) {
       if (!declared.has(packageName)) {
@@ -378,21 +412,21 @@ function checkDuplicateJsonKeys(relativePath: string, fileName: string, content:
  * the toolkits, where no emitted file names them: `OBSIDIAN_CONFIG_FOLDER` in the development build, and
  * `NANO_STAGED` in `getNanoStagedConfig()`.
  */
-function checkEnvExample(targetDir: string, answers: Answers): RenderViolation[] {
-  if (!existsRelative(targetDir, ENV_EXAMPLE_PATH)) {
+function checkEnvExample(targetDirectory: string, answers: Answers): RenderViolation[] {
+  if (!existsRelative(targetDirectory, ENV_EXAMPLE_PATH)) {
     return [envExampleViolation('Not emitted, so a clone cannot tell which keys `.env` can hold.')];
   }
 
   const violations: RenderViolation[] = [];
-  if (!isGitIgnored(targetDir, '.env')) {
+  if (!isGitIgnored(targetDirectory, '.env')) {
     violations.push(envExampleViolation('The emitted `.gitignore` does not cover `.env`.'));
   }
-  if (isGitIgnored(targetDir, ENV_EXAMPLE_PATH)) {
+  if (isGitIgnored(targetDirectory, ENV_EXAMPLE_PATH)) {
     violations.push(envExampleViolation('The emitted `.gitignore` covers it, so no clone has it.'));
   }
 
   const documentedKeys = new Set<string>();
-  const lines = readFileSync(join(targetDir, ENV_EXAMPLE_PATH), 'utf-8').split('\n');
+  const lines = readFileSync(join(targetDirectory, ENV_EXAMPLE_PATH), 'utf-8').split('\n');
   for (const [index, line] of lines.entries()) {
     const groups = ENV_KEY_LINE_PATTERN.exec(line)?.groups;
     const key = groups?.['Key'];
@@ -409,7 +443,7 @@ function checkEnvExample(targetDir: string, answers: Answers): RenderViolation[]
     }
   }
 
-  for (const key of collectEnvKeys(targetDir, answers)) {
+  for (const key of collectEnvKeys(targetDirectory, answers)) {
     if (!documentedKeys.has(key)) {
       violations.push(envExampleViolation(`Does not name ${key}, which the project reads.`));
     }
@@ -417,14 +451,14 @@ function checkEnvExample(targetDir: string, answers: Answers): RenderViolation[]
   return violations;
 }
 
-function checkFile(targetDir: string, relativePath: string): RenderViolation[] {
+function checkFile(targetDirectory: string, relativePath: string): RenderViolation[] {
   const violations: RenderViolation[] = [];
 
   if (ASSET_EXTENSIONS.has(extname(relativePath))) {
-    return checkAsset(targetDir, relativePath);
+    return checkAsset(targetDirectory, relativePath);
   }
 
-  const content = readFileSync(join(targetDir, relativePath), 'utf-8');
+  const content = readFileSync(join(targetDirectory, relativePath), 'utf-8');
   const fileName = relativePath.split('/').pop() ?? '';
 
   if (content.trim() === '' && !MAY_BE_EMPTY.has(fileName)) {
@@ -456,9 +490,11 @@ function checkFile(targetDir: string, relativePath: string): RenderViolation[] {
     });
   }
 
-  violations.push(...checkMarkdownWrapping(relativePath, fileName, content));
-  violations.push(...checkRelativeLinks(targetDir, relativePath, fileName, content));
-  violations.push(...checkSyntax(relativePath, fileName, content));
+  violations.push(
+    ...checkMarkdownWrapping(relativePath, fileName, content),
+    ...checkRelativeLinks(targetDirectory, relativePath, fileName, content),
+    ...checkSyntax(relativePath, fileName, content)
+  );
   return violations;
 }
 
@@ -489,18 +525,18 @@ function checkFile(targetDir: string, relativePath: string): RenderViolation[] {
  * these directives through `_framework` sections, and this check catches one written straight into a template
  * both presets share. Without it, only the install tier could see it, and it reaches few standalone cases.
  */
-function checkForeignLintDirectives(targetDir: string, answers: Answers): RenderViolation[] {
+function checkForeignLintDirectives(targetDirectory: string, answers: Answers): RenderViolation[] {
   if (answers.preset !== 'standalone' || answers.linter !== 'eslint') {
     return [];
   }
 
   const violations: RenderViolation[] = [];
-  for (const relativePath of walk(targetDir, '')) {
+  for (const relativePath of walk(targetDirectory, '')) {
     if (!TYPESCRIPT_EXTENSIONS.includes(extname(relativePath))) {
       continue;
     }
 
-    const content = readFileSync(join(targetDir, relativePath), 'utf-8');
+    const content = readFileSync(join(targetDirectory, relativePath), 'utf-8');
     for (const match of content.matchAll(LINT_DIRECTIVE_PATTERN)) {
       const rules = (match.groups?.['Rules'] ?? '').split(',').map((rule) => rule.trim()).filter((rule) => rule !== '');
       const foreign = rules.filter((rule) => SHARED_CONFIG_ONLY_RULES.exact.has(rule) || SHARED_CONFIG_ONLY_RULES.prefixes.some((prefix) => rule.startsWith(prefix)));
@@ -518,13 +554,13 @@ function checkForeignLintDirectives(targetDir: string, answers: Answers): Render
 }
 
 function checkMarkdownWrapping(relativePath: string, fileName: string, content: string): RenderViolation[] {
-  if (!MARKDOWN_EXTENSIONS.some((extension) => fileName.endsWith(extension))) {
+  if (MARKDOWN_EXTENSIONS.every((extension) => !fileName.endsWith(extension))) {
     return [];
   }
 
   const violations: RenderViolation[] = [];
   let openFence: null | string = null;
-  let previousWasProse = false;
+  let wasPreviousProse = false;
   let lineNumber = 0;
 
   for (const line of content.split('\n')) {
@@ -543,16 +579,16 @@ function checkMarkdownWrapping(relativePath: string, fileName: string, content: 
 
     if (fence !== null) {
       openFence = fence;
-      previousWasProse = false;
+      wasPreviousProse = false;
       continue;
     }
 
     if (trimmed === '' || NON_PROSE_LINE_PATTERN.test(trimmed)) {
-      previousWasProse = false;
+      wasPreviousProse = false;
       continue;
     }
 
-    if (previousWasProse && !BLOCK_OPENER_PATTERN.test(line)) {
+    if (wasPreviousProse && !BLOCK_OPENER_PATTERN.test(line)) {
       violations.push({
         detail: `Line ${String(lineNumber)} continues the line above it: ${JSON.stringify(trimmed.slice(0, DETAIL_LENGTH))}`,
         kind: 'hard-wrapped-markdown',
@@ -560,7 +596,7 @@ function checkMarkdownWrapping(relativePath: string, fileName: string, content: 
       });
     }
 
-    previousWasProse = true;
+    wasPreviousProse = true;
   }
 
   return violations;
@@ -573,12 +609,12 @@ function checkMarkdownWrapping(relativePath: string, fileName: string, content: 
  * files that were actually written, which is the half that catches a registered file whose render was
  * skipped.
  */
-function checkPackageJsonScripts(targetDir: string, answers: Answers): RenderViolation[] {
+function checkPackageJsonScripts(targetDirectory: string, answers: Answers): RenderViolation[] {
   const violations: RenderViolation[] = [];
   let parsed: PackageJsonScripts;
 
   try {
-    parsed = JSON.parse(readFileSync(join(targetDir, 'package.json'), 'utf-8')) as PackageJsonScripts;
+    parsed = JSON.parse(readFileSync(join(targetDirectory, 'package.json'), 'utf-8')) as PackageJsonScripts;
   } catch {
     // Already reported as `invalid-json` by the per-file pass.
     return violations;
@@ -599,7 +635,7 @@ function checkPackageJsonScripts(targetDir: string, answers: Answers): RenderVio
 
   for (const [name, command] of Object.entries(emitted)) {
     const scriptPath = /^node (?<Path>scripts\/[\w.-]+\.ts)$/.exec(command)?.groups?.['Path'];
-    if (scriptPath !== undefined && !existsRelative(targetDir, scriptPath)) {
+    if (scriptPath !== undefined && !existsRelative(targetDirectory, scriptPath)) {
       violations.push({
         detail: `Script "${name}" runs "${command}", but that file was not emitted.`,
         kind: 'script-file-missing',
@@ -632,8 +668,8 @@ function checkPackageJsonScripts(targetDir: string, answers: Answers): RenderVio
  *
  * Fenced code and inline code spans are skipped, as are URLs with a scheme and links to a heading only.
  */
-function checkRelativeLinks(targetDir: string, relativePath: string, fileName: string, content: string): RenderViolation[] {
-  if (!MARKDOWN_EXTENSIONS.some((extension) => fileName.endsWith(extension))) {
+function checkRelativeLinks(targetDirectory: string, relativePath: string, fileName: string, content: string): RenderViolation[] {
+  if (MARKDOWN_EXTENSIONS.every((extension) => !fileName.endsWith(extension))) {
     return [];
   }
 
@@ -661,7 +697,7 @@ function checkRelativeLinks(targetDir: string, relativePath: string, fileName: s
     for (const match of prose.matchAll(MARKDOWN_LINK_PATTERN)) {
       const destination = match.groups?.['Angled'] ?? match.groups?.['Bare'] ?? '';
       const target = resolveLinkTarget(relativePath, destination);
-      if (target !== null && (target.startsWith('../') || !existsRelative(targetDir, target) || isGitIgnored(targetDir, target))) {
+      if (target !== null && (target.startsWith('../') || !existsRelative(targetDirectory, target) || isGitIgnored(targetDirectory, target))) {
         violations.push({
           detail: `Line ${String(lineNumber)} links "${destination}", which a clone of the project does not contain. markdownlint's relative-links rule fails \`lint:md\` on it.`,
           kind: 'dangling-relative-link',
@@ -709,7 +745,7 @@ function checkSyntax(relativePath: string, fileName: string, content: string): R
     return [];
   }
 
-  if (!TYPESCRIPT_EXTENSIONS.some((extension) => fileName.endsWith(extension))) {
+  if (TYPESCRIPT_EXTENSIONS.every((extension) => !fileName.endsWith(extension))) {
     return [];
   }
 
@@ -765,9 +801,7 @@ function checkTopLevelDuplicates(relativePath: string, source: SourceFile): Rend
           record(declaration.name.text);
         }
       }
-    } else if (isClassDeclaration(statement) && statement.name) {
-      record(statement.name.text);
-    } else if (isFunctionDeclaration(statement) && statement.name && statement.body) {
+    } else if ((isClassDeclaration(statement) || (isFunctionDeclaration(statement) && statement.body)) && statement.name) {
       record(statement.name.text);
     }
   }
@@ -779,18 +813,20 @@ function checkTopLevelDuplicates(relativePath: string, source: SourceFile): Rend
   }));
 }
 
-/** The keys the project reads from `.env`: what its own scripts name, and what the toolkits read for it. */
-function collectEnvKeys(targetDir: string, answers: Answers): Set<string> {
+/**
+ * The keys the project reads from `.env`: what its own scripts name, and what the toolkits read for it.
+ */
+function collectEnvKeys(targetDirectory: string, answers: Answers): Set<string> {
   const keys = new Set<string>();
   if (isFrameworkPreset(answers.preset)) {
     keys.add('OBSIDIAN_CONFIG_FOLDER');
   }
 
-  for (const relativePath of walk(targetDir, '')) {
+  for (const relativePath of walk(targetDirectory, '')) {
     if (!SCRIPT_FILE_PATTERN.test(relativePath) || relativePath.startsWith(DOCS_SHOWCASE_PREFIX)) {
       continue;
     }
-    const content = readFileSync(join(targetDir, relativePath), 'utf-8');
+    const content = readFileSync(join(targetDirectory, relativePath), 'utf-8');
     if (content.includes('getNanoStagedConfig(')) {
       keys.add('NANO_STAGED');
     }
@@ -813,16 +849,18 @@ function excerptAround(content: string, needle: string): string {
   return JSON.stringify(content.slice(Math.max(0, at - EXCERPT_RADIUS), at + EXCERPT_RADIUS));
 }
 
-function existsRelative(targetDir: string, relativePath: string): boolean {
+function existsRelative(targetDirectory: string, relativePath: string): boolean {
   try {
-    statSync(join(targetDir, relativePath));
+    statSync(join(targetDirectory, relativePath));
     return true;
   } catch {
     return false;
   }
 }
 
-/** Every local name an import declaration introduces: default, namespace and each named binding. */
+/**
+ * Every local name an import declaration introduces: default, namespace and each named binding.
+ */
 function importedNames(statement: ImportDeclaration): string[] {
   const clause = statement.importClause;
   if (!clause) {
@@ -861,12 +899,8 @@ function importedPackages(source: SourceFile): string[] {
   const names: string[] = [];
 
   for (const statement of source.statements) {
-    let specifier: string | undefined;
-    if (isImportDeclaration(statement) && isStringLiteral(statement.moduleSpecifier)) {
-      specifier = statement.moduleSpecifier.text;
-    } else if (isExportDeclaration(statement) && statement.moduleSpecifier && isStringLiteral(statement.moduleSpecifier)) {
-      specifier = statement.moduleSpecifier.text;
-    }
+    const specifierNode = isImportDeclaration(statement) || isExportDeclaration(statement) ? statement.moduleSpecifier : undefined;
+    const specifier = specifierNode && isStringLiteral(specifierNode) ? specifierNode.text : undefined;
 
     if (specifier === undefined || specifier.startsWith('.') || specifier.startsWith('/') || SCHEME_PATTERN.test(specifier) || builtinModules.includes(specifier)) {
       continue;
@@ -886,26 +920,26 @@ function importedPackages(source: SourceFile): string[] {
  * does not mean a clone has it. Each `.gitignore` from the root down is asked in turn, and
  * the deepest one with an opinion wins, which is how git lets a nested file re-include a path.
  */
-function isGitIgnored(targetDir: string, relativePath: string): boolean {
+function isGitIgnored(targetDirectory: string, relativePath: string): boolean {
   const segments = relativePath.split('/');
-  let ignored = false;
+  let isIgnored = false;
 
   for (let depth = 0; depth < segments.length; depth++) {
     const directory = segments.slice(0, depth).join('/');
     const gitignorePath = directory === '' ? '.gitignore' : `${directory}/.gitignore`;
-    if (!existsRelative(targetDir, gitignorePath)) {
+    if (!existsRelative(targetDirectory, gitignorePath)) {
       continue;
     }
 
-    const result = ignore().add(readFileSync(join(targetDir, gitignorePath), 'utf-8')).test(segments.slice(depth).join('/'));
+    const result = ignore().add(readFileSync(join(targetDirectory, gitignorePath), 'utf-8')).test(segments.slice(depth).join('/'));
     if (result.ignored) {
-      ignored = true;
+      isIgnored = true;
     } else if (result.unignored) {
-      ignored = false;
+      isIgnored = false;
     }
   }
 
-  return ignored;
+  return isIgnored;
 }
 
 /**
@@ -915,7 +949,7 @@ function isGitIgnored(targetDir: string, relativePath: string): boolean {
  * with `/` is resolved by no tool the project runs the same way, so none of the three is checked.
  */
 function resolveLinkTarget(relativePath: string, destination: string): null | string {
-  const path = destination.split(/[#?]/)[0] ?? '';
+  const path = destination.split(/[#?]/, 1)[0] ?? '';
   if (path === '' || path.startsWith('/') || SCHEME_PATTERN.test(path)) {
     return null;
   }
@@ -934,12 +968,12 @@ function scriptKindFor(fileName: string): ScriptKind {
   return fileName.endsWith('.tsx') ? ScriptKind.TSX : ScriptKind.TS;
 }
 
-function walk(targetDir: string, relativeDir: string): string[] {
+function walk(targetDirectory: string, relativeDirectory: string): string[] {
   const found: string[] = [];
-  for (const entry of readdirSync(join(targetDir, relativeDir))) {
-    const relativePath = relativeDir === '' ? entry : `${relativeDir}/${entry}`;
-    if (statSync(join(targetDir, relativePath)).isDirectory()) {
-      found.push(...walk(targetDir, relativePath));
+  for (const entry of readdirSync(join(targetDirectory, relativeDirectory))) {
+    const relativePath = relativeDirectory === '' ? entry : `${relativeDirectory}/${entry}`;
+    if (statSync(join(targetDirectory, relativePath)).isDirectory()) {
+      found.push(...walk(targetDirectory, relativePath));
     } else {
       found.push(relativePath);
     }
@@ -956,11 +990,11 @@ function walk(targetDir: string, relativeDir: string): string[] {
 function walkStructure(
   node: Node,
   source: SourceFile,
-  awaitAllowed: boolean,
+  isAwaitAllowed: boolean,
   violations: RenderViolation[],
   relativePath: string
 ): void {
-  if (node.kind === SyntaxKind.AwaitExpression && !awaitAllowed) {
+  if (node.kind === SyntaxKind.AwaitExpression && !isAwaitAllowed) {
     violations.push({
       detail: `\`await\` inside a synchronous function: ${JSON.stringify(node.getText(source).slice(0, DETAIL_LENGTH))}`,
       kind: 'await-outside-async',
@@ -984,7 +1018,7 @@ function walkStructure(
 
   const childAwaitAllowed = isFunctionLike(node)
     ? (canHaveModifiers(node) ? getModifiers(node) : undefined)?.some((modifier) => modifier.kind === SyntaxKind.AsyncKeyword) ?? false
-    : awaitAllowed;
+    : isAwaitAllowed;
 
   forEachChild(node, (child) => {
     walkStructure(child, source, childAwaitAllowed, violations, relativePath);

@@ -36,12 +36,16 @@ const RESERVED_CORES = 2;
  */
 const DEFAULT_STRENGTH = 3;
 
-/** Violations printed per kind before the rest are counted. */
+/**
+ * Violations printed per kind before the rest are counted.
+ */
 const SAMPLES_PER_KIND = 5;
 
 const MILLISECONDS_PER_SECOND = 1000;
 
-/** The line a shard prints its result on, so the coordinator can ignore everything else it writes. */
+/**
+ * The line a shard prints its result on, so the coordinator can ignore everything else it writes.
+ */
 
 interface Options {
   readonly keepFailures: boolean;
@@ -93,7 +97,8 @@ async function main(): Promise<void> {
 
 function parseOptions(argv: readonly string[]): Options {
   function flag(name: string): null | string {
-    return argv.find((argument) => argument.startsWith(`--${name}=`))?.split('=')[1] ?? null;
+    const prefix = `--${name}=`;
+    return argv.find((argument) => argument.startsWith(prefix))?.slice(prefix.length) ?? null;
   }
 
   const shardParts = flag('shard')?.split('/').map(Number);
@@ -116,7 +121,7 @@ function reportViolations(violations: readonly RenderViolation[]): void {
   write(`\n${String(violations.length)} violation(s):`);
   const byKind = new Map<string, RenderViolation[]>();
   for (const violation of violations) {
-    byKind.set(violation.kind, [...byKind.get(violation.kind) ?? [], violation]);
+    byKind.set(violation.kind, [...(byKind.get(violation.kind) ?? []), violation]);
   }
 
   for (const [kind, found] of [...byKind].sort(([a], [b]) => a.localeCompare(b))) {
@@ -171,21 +176,21 @@ function runShard(options: Options, shard: ShardSpec): void {
     }
 
     const answers = answersFromValueIndices(values);
-    const targetDir = mkdtempSync(join(options.outRoot, 'case-'));
-    let clean = true;
+    const targetDirectory = mkdtempSync(join(options.outRoot, 'case-'));
+    let isClean = true;
 
     try {
-      for (const violation of renderAndCheck(answers, targetDir)) {
-        clean = false;
+      for (const violation of renderAndCheck(answers, targetDirectory)) {
+        isClean = false;
         violations.push({
           ...violation,
-          detail: `${violation.detail}\n      case: ${describeCase(answers)}${options.keepFailures ? `\n      kept at: ${targetDir}` : ''}`
+          detail: `${violation.detail}\n      case: ${describeCase(answers)}${options.keepFailures ? `\n      kept at: ${targetDirectory}` : ''}`
         });
       }
       casesChecked++;
     } finally {
-      if (clean || !options.keepFailures) {
-        rmSync(targetDir, { force: true, recursive: true });
+      if (isClean || !options.keepFailures) {
+        rmSync(targetDirectory, { force: true, recursive: true });
       }
     }
   }

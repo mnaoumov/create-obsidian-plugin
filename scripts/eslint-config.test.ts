@@ -25,9 +25,10 @@ beforeAll(async () => {
 }, SETUP_TIMEOUT_MILLISECONDS);
 
 it('discovers the root config for every script and reports script violations', async () => {
-  const scriptsDir = import.meta.dirname;
-  for (const file of readdirSync(scriptsDir).filter((name) => name.endsWith('.ts'))) {
-    const config = await eslint.calculateConfigForFile(join(scriptsDir, file)) as Linter.Config | undefined;
+  const scriptsDirectory = import.meta.dirname;
+  const scriptFiles = readdirSync(scriptsDirectory).filter((name) => name.endsWith('.ts'));
+  for (const file of scriptFiles) {
+    const config = await eslint.calculateConfigForFile(join(scriptsDirectory, file)) as Linter.Config | undefined;
     expect(config?.rules?.['no-console'], file).toBeDefined();
     expect(config?.languageOptions, file).toMatchObject({ parserOptions: { projectService: true } });
   }
@@ -49,7 +50,7 @@ it('rejects keyword bindings while preserving imported names and property keys',
 
 it('checks unused bindings without enabling the unsupported module graph rule', async () => {
   const config = await eslint.calculateConfigForFile(LINT_FILE_PATH) as Linter.Config | undefined;
-  expect(config?.rules?.['import-x/no-unused-modules']).toBeUndefined();
+  expect(config?.rules?.['import-x/no-unused-modules']).toEqual([0]);
 
   const results = await eslint.lintText('const unusedBinding = 1;\nexport {};\n', { filePath: LINT_FILE_PATH });
   const messages = results.flatMap((result) => result.messages);

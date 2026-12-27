@@ -66,7 +66,7 @@ import {
   PARTIAL_NAME_PATTERN,
   TemplateBuilder
 } from './template-builder.ts';
-import { indexTemplateDir } from './template-index.ts';
+import { indexTemplateDirectory } from './template-index.ts';
 import {
   buildDependencyCheckExceptionsJson,
   buildOverrides,
@@ -92,9 +92,13 @@ import {
  */
 export const ASSET_EXTENSIONS: ReadonlySet<string> = new Set(['.wasm']);
 
-/** One file the generator writes: its path in the project, and its content. */
+/**
+ * One file the generator writes: its path in the project, and its content.
+ */
 export interface GeneratedFile {
-  /** Text is written as UTF-8; a `Buffer` is compared and written byte for byte. */
+  /**
+   * Text is written as UTF-8; a `Buffer` is compared and written byte for byte.
+   */
   readonly content: Buffer | string;
   readonly destinationPath: string;
 }
@@ -278,11 +282,7 @@ export function buildTemplate(givenAnswers: Answers, overlay: null | Overlay = n
     );
   }
 
-  if (answers.obsidianConfigFolder) {
-    builder.addPartial('has-vault-true');
-  } else {
-    builder.addPartial('has-vault-false');
-  }
+  builder.addPartial(answers.obsidianConfigFolder ? 'has-vault-true' : 'has-vault-false');
 
   for (const registry of FEATURE_REGISTRIES) {
     const value = String(answers[registry.answerKey]);
@@ -332,7 +332,7 @@ export function buildTemplate(givenAnswers: Answers, overlay: null | Overlay = n
 
 export function copyTemplates(
   givenAnswers: Answers,
-  targetDir: string,
+  targetDirectory: string,
   currentVersion: string,
   existingConfig: GeneratorConfig | null,
   resolvedVersions: ReadonlyMap<string, string> = new Map(),
@@ -341,22 +341,22 @@ export function copyTemplates(
   projectFormatter?: null | ProjectFormatter
 ): GeneratorConfig {
   const answers = pinPresetAnswers(givenAnswers);
-  const templatesDir = join(getScriptDir(), '..', 'templates', 'default');
+  const templatesDirectory = join(getScriptDirectory(), '..', 'templates', 'default');
 
   /**
    * The one place a template path becomes a file: the overlay first, then `templates/default`. Every read
    * goes through it -- whole files, partials at any depth, and assets -- so an overlay overrides a partial
    * file exactly as it overrides a whole one.
    */
-  const overlayIndex = overlay ? indexTemplateDir(overlay.dir) : null;
-  const builtInIndex = getBuiltInTemplateIndex(templatesDir);
+  const overlayIndex = overlay ? indexTemplateDirectory(overlay.directory) : null;
+  const builtInIndex = getBuiltInTemplateIndex(templatesDirectory);
   function findTemplate(relativePath: string): null | string {
     const overlayPath = overlayIndex?.get(relativePath);
     if (overlay && overlayPath !== undefined) {
-      return join(overlay.dir, overlayPath);
+      return join(overlay.directory, overlayPath);
     }
     const builtInPath = builtInIndex.get(relativePath);
-    return builtInPath === undefined ? null : join(templatesDir, builtInPath);
+    return builtInPath === undefined ? null : join(templatesDirectory, builtInPath);
   }
 
   const builder = buildTemplate(answers, overlay);
@@ -436,7 +436,7 @@ export function copyTemplates(
           const indent = '  '.repeat(indentLevel);
           // Every non-empty line, including the first -- indenting only after each `\n` left the partial's
           // First line at column 0 and pushed the caller's next line out by one indent.
-          rendered = rendered.replaceAll(/^(?<Content>.+)$/gm, `${indent}$<Content>`);
+          rendered = rendered.replaceAll(/^.+$/gm, (line) => `${indent}${line}`);
         }
         result += rendered;
       }
@@ -470,7 +470,7 @@ export function copyTemplates(
     if (isAsset) {
       // No `.ejs` suffix: an asset template is the emitted file, byte for byte.
       currentTemplatePath = registeredPath;
-      rendered = readFileSync(findTemplate(registeredPath) ?? join(templatesDir, registeredPath));
+      rendered = readFileSync(findTemplate(registeredPath) ?? join(templatesDirectory, registeredPath));
     } else if (ejsPath === null) {
       currentTemplatePath = `${registeredPath}.ejs`;
       rendered = (templateContext['render'] as (section?: string) => string)();
@@ -482,7 +482,7 @@ export function copyTemplates(
       } catch (error: unknown) {
         // A built-in template that is not valid EJS is emitted as written. An overlay's is the user's own
         // Mistake, and emitting its raw `<%` source into the project would hide it.
-        if (overlay && ejsPath.startsWith(overlay.dir)) {
+        if (overlay && ejsPath.startsWith(overlay.directory)) {
           throw new Error(`${ejsPath} failed to render: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
         }
         rendered = readFileSync(ejsPath, 'utf-8');
@@ -495,10 +495,10 @@ export function copyTemplates(
   // The showcase's modules are upstream's code blocks, extracted, wrapped and type-checked by the sync rather than
   // Composed from the answers, so they are written as the sync left them. Nothing in them depends on the answers.
   if (answers.preset === DOCS_SHOWCASE_PRESET) {
-    renderedFiles.push(...readDocsShowcaseFiles(join(getScriptDir(), '..')));
+    renderedFiles.push(...readDocsShowcaseFiles(join(getScriptDirectory(), '..')));
   }
 
-  return writeGeneratedFiles(renderedFiles, targetDir, currentVersion, existingConfig, projectFormatter);
+  return writeGeneratedFiles(renderedFiles, targetDirectory, currentVersion, existingConfig, projectFormatter);
 }
 
 /**
@@ -508,13 +508,15 @@ export function copyTemplates(
  * the same rule the generator writes them, rather than by a second copy of it that could drift.
  */
 export function getDestinationPath(templatePath: string, answers: Answers): string {
-  return templatePath.replace(/%= (?<AnswerKey>.+?) %/g, (_match: string, ...args: unknown[]) => String(answers[String(args[0]) as keyof Answers]));
+  return templatePath.replaceAll(/%= (?<AnswerKey>.+?) %/g, (_match: string, ...arguments_: unknown[]) => String(answers[String(arguments_[0]) as keyof Answers]));
 }
 
-/** `templates/default` never changes under a running generator, so it is walked once rather than once per project. */
+/**
+ * `templates/default` never changes under a running generator, so it is walked once rather than once per project.
+ */
 const builtInTemplateIndexes = new Map<string, ReadonlyMap<string, string>>();
 
-export function getScriptDir(): string {
+export function getScriptDirectory(): string {
   return dirname(fileURLToPath(import.meta.url));
 }
 
@@ -537,12 +539,9 @@ export function isPartialTemplatePath(templatePath: string): boolean {
   return markerIndex > 0 && PARTIAL_NAME_PATTERN.test(fileName.slice(markerIndex + 1));
 }
 
-export function loadConfig(dir: string): GeneratorConfig | null {
-  const configPath = join(dir, CONFIG_FILE_NAME);
-  if (!existsSync(configPath)) {
-    return null;
-  }
-  return JSON.parse(readFileSync(configPath, 'utf-8')) as GeneratorConfig;
+export function loadConfig(directory: string): GeneratorConfig | null {
+  const configPath = join(directory, CONFIG_FILE_NAME);
+  return existsSync(configPath) ? (JSON.parse(readFileSync(configPath, 'utf-8')) as GeneratorConfig) : null;
 }
 
 /**
@@ -562,10 +561,10 @@ export function pinPresetAnswers(answers: Answers): Answers {
  * hand-edited on the next update. Only safe while nobody else has touched the files, which is why it is
  * called straight after the format and before the initial commit -- never on an update.
  */
-export function recordHashesOnDisk(targetDir: string, config: GeneratorConfig): GeneratorConfig {
+export function recordHashesOnDisk(targetDirectory: string, config: GeneratorConfig): GeneratorConfig {
   const fileHashes: Record<string, string> = {};
   for (const [destinationPath, hash] of Object.entries(config.fileHashes)) {
-    const fullPath = join(targetDir, destinationPath);
+    const fullPath = join(targetDirectory, destinationPath);
     fileHashes[destinationPath] = existsSync(fullPath) ? sha256(readFileSync(fullPath)) : hash;
   }
   return { ...config, fileHashes };
@@ -625,7 +624,7 @@ export function sortImportStatements(text: string): string {
  * wrote.
  *
  * @param files - Each file's path in the project and its content. A `Buffer` is compared and written byte for byte.
- * @param targetDir - The project directory.
+ * @param targetDirectory - The project directory.
  * @param currentVersion - The generator's version, recorded in the config.
  * @param existingConfig - The config of the previous generation, or `null` when creating.
  * @param projectFormatter - The project's installed formatter, on an update.
@@ -633,7 +632,7 @@ export function sortImportStatements(text: string): string {
  */
 export function writeGeneratedFiles(
   files: readonly GeneratedFile[],
-  targetDir: string,
+  targetDirectory: string,
   currentVersion: string,
   existingConfig: GeneratorConfig | null,
   projectFormatter?: null | ProjectFormatter
@@ -649,7 +648,7 @@ export function writeGeneratedFiles(
   const written: string[] = [];
 
   for (const { content: rendered, destinationPath } of files) {
-    const fullDestinationPath = join(targetDir, destinationPath);
+    const fullDestinationPath = join(targetDirectory, destinationPath);
     const newHash = sha256(rendered);
 
     if (existingConfig && existsSync(fullDestinationPath)) {
@@ -686,18 +685,18 @@ export function writeGeneratedFiles(
 
     newConfig.fileHashes[destinationPath] = newHash;
 
-    const destDir = dirname(fullDestinationPath);
-    if (!existsSync(destDir)) {
-      mkdirSync(destDir, { recursive: true });
+    const destinationDirectory = dirname(fullDestinationPath);
+    if (!existsSync(destinationDirectory)) {
+      mkdirSync(destinationDirectory, { recursive: true });
     }
 
     writeFileSync(fullDestinationPath, rendered);
     written.push(destinationPath);
   }
 
-  formatWrittenFiles(projectFormatter, targetDir, written, newConfig);
+  formatWrittenFiles(projectFormatter, targetDirectory, written, newConfig);
 
-  const configPath = join(targetDir, CONFIG_FILE_NAME);
+  const configPath = join(targetDirectory, CONFIG_FILE_NAME);
   writeFileSync(configPath, `${JSON.stringify(newConfig, null, JSON_INDENT_SPACES)}\n`);
 
   if (existingConfig) {
@@ -755,22 +754,22 @@ function conflictsOverJsxRuntime(chosen: FeatureOption, demo: FeatureOption): bo
  * Formats what an update wrote the way the project's `format` would, and records it as formatted, so the update
  * leaves `format:check` green and the next update reads these files as the generator's.
  */
-function formatWrittenFiles(projectFormatter: null | ProjectFormatter | undefined, targetDir: string, written: readonly string[], config: GeneratorConfig): void {
+function formatWrittenFiles(projectFormatter: null | ProjectFormatter | undefined, targetDirectory: string, written: readonly string[], config: GeneratorConfig): void {
   const textFiles = written.filter((destinationPath) => !ASSET_EXTENSIONS.has(extname(destinationPath)));
   if (!projectFormatter || textFiles.length === 0) {
     return;
   }
   projectFormatter.formatFiles(textFiles);
   for (const destinationPath of textFiles) {
-    config.fileHashes[destinationPath] = sha256(readFileSync(join(targetDir, destinationPath)));
+    config.fileHashes[destinationPath] = sha256(readFileSync(join(targetDirectory, destinationPath)));
   }
 }
 
-function getBuiltInTemplateIndex(templatesDir: string): ReadonlyMap<string, string> {
-  let index = builtInTemplateIndexes.get(templatesDir);
+function getBuiltInTemplateIndex(templatesDirectory: string): ReadonlyMap<string, string> {
+  let index = builtInTemplateIndexes.get(templatesDirectory);
   if (index === undefined) {
-    index = indexTemplateDir(templatesDir);
-    builtInTemplateIndexes.set(templatesDir, index);
+    index = indexTemplateDirectory(templatesDirectory);
+    builtInTemplateIndexes.set(templatesDirectory, index);
   }
   return index;
 }
@@ -786,7 +785,7 @@ const CSPELL_MIN_WORD_LENGTH = 4;
  */
 function getCspellIdentityWords(answers: Answers): string[] {
   const nameWords = answers.authorName.split(/[^\p{L}\p{M}']+/u)
-    .map((word) => word.replace(/^'+|'+$/gu, ''))
+    .map((word) => word.replaceAll(/^'+|'+$/gu, ''))
     .filter((word) => word.length >= CSPELL_MIN_WORD_LENGTH);
   const words = [answers.authorGitHubName, ...nameWords, 'mnaoumov'];
   return words.filter((word, index) => words.findIndex((other) => other.toLowerCase() === word.toLowerCase()) === index);
@@ -920,7 +919,9 @@ function toVitestCoverageExcludePush(excludes: readonly CoverageExclude[]): stri
   return `    context.coverageExclude.push(\n${entries.join(',\n')}\n    );\n`;
 }
 
-/** A string as an item of a YAML flow list: plain where YAML reads it back as that string, otherwise single-quoted. */
+/**
+ * A string as an item of a YAML flow list: plain where YAML reads it back as that string, otherwise single-quoted.
+ */
 function toYamlFlowScalar(value: string): string {
   return /^[a-z][\w./-]*$/i.test(value) ? value : `'${value.replaceAll('\'', '\'\'')}'`;
 }

@@ -2,7 +2,9 @@ import type { Answers } from '../../answers/answers.ts';
 
 import { FundingPlatformOption } from './funding-platform-option.ts';
 
-/** Buy Me a Coffee's own default button is drawn at the size its button generator emits. */
+/**
+ * Buy Me a Coffee's own default button is drawn at the size its button generator emits.
+ */
 const BUTTON_HEIGHT = 60;
 const BUTTON_WIDTH = 217;
 

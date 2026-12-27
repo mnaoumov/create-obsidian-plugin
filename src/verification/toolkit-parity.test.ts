@@ -144,17 +144,17 @@ describe('toolkit parity', () => {
   });
 
   it.each(Object.entries(TOOLKIT_BACKED))('%s is run through %s', (key, moduleSpecifier) => {
-    const [answerKey = '', value = ''] = key.split('=');
-    const targetDir = mkdtempSync(join(tmpdir(), 'toolkit-parity-'));
+    const [answerKey = '', value = ''] = key.split('=', 2);
+    const targetDirectory = mkdtempSync(join(tmpdir(), 'toolkit-parity-'));
     try {
-      copyTemplates(makeAnswers({ ...ANSWERS_NEEDED[key], [answerKey]: value, preset: 'all-in-one' }), targetDir, '0.0.0', null);
+      copyTemplates(makeAnswers({ ...ANSWERS_NEEDED[key], [answerKey]: value, preset: 'all-in-one' }), targetDirectory, '0.0.0', null);
       const isWorkflow = moduleSpecifier.startsWith(WORKFLOWS);
-      const importers = listGeneratedFiles(targetDir)
+      const importers = listGeneratedFiles(targetDirectory)
         .filter((file) => (isWorkflow ? /\.yml$/ : /\.(?:mjs|mts|ts)$/).test(file))
-        .filter((file) => readFileSync(join(targetDir, file), 'utf-8').includes(isWorkflow ? `uses: ${moduleSpecifier}@` : `from '${moduleSpecifier}'`));
+        .filter((file) => readFileSync(join(targetDirectory, file), 'utf-8').includes(isWorkflow ? `uses: ${moduleSpecifier}@` : `from '${moduleSpecifier}'`));
       expect(importers, key).not.toEqual([]);
     } finally {
-      rmSync(targetDir, { force: true, recursive: true });
+      rmSync(targetDirectory, { force: true, recursive: true });
     }
   });
 });

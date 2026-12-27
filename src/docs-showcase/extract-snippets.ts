@@ -1,27 +1,47 @@
-/** One fenced code block found in a page of obsidianmd/obsidian-developer-docs. */
+/**
+ * One fenced code block found in a page of obsidianmd/obsidian-developer-docs.
+ */
 export interface DocsSnippet {
-  /** The block's content, with the fence's own indentation removed from every line. */
+  /**
+   * The block's content, with the fence's own indentation removed from every line.
+   */
   readonly code: string;
-  /** The headings the block sits under, outermost first. A page with no heading above the block gives none. */
+  /**
+   * The headings the block sits under, outermost first. A page with no heading above the block gives none.
+   */
   readonly headings: readonly string[];
-  /** The fence's info string language, lowercased. Empty when the fence names none. */
+  /**
+   * The fence's info string language, lowercased. Empty when the fence names none.
+   */
   readonly lang: string;
-  /** The 1-based line of the opening fence in the page. */
+  /**
+   * The 1-based line of the opening fence in the page.
+   */
   readonly line: number;
-  /** The page's path below `en/`, without `.md`: `Plugins/Vault`. */
+  /**
+   * The page's path below `en/`, without `.md`: `Plugins/Vault`.
+   */
   readonly page: string;
-  /** The `title="..."` attribute of the fence, when it has one: the file name the docs give the block. */
+  /**
+   * The `title="..."` attribute of the fence, when it has one: the file name the docs give the block.
+   */
   readonly title: string;
 }
 
-/** A fenced block as read from its lines, before the page and the headings above it are attached. */
+/**
+ * A fenced block as read from its lines, before the page and the headings above it are attached.
+ */
 interface FencedBlock {
-  /** The index of the closing fence's line, or of the last line when the block is never closed. */
+  /**
+   * The index of the closing fence's line, or of the last line when the block is never closed.
+   */
   readonly endIndex: number;
   readonly snippet: Pick<DocsSnippet, 'code' | 'lang' | 'line' | 'title'>;
 }
 
-/** The pages the snippets are read from: everything below this folder of the upstream repository. */
+/**
+ * The pages the snippets are read from: everything below this folder of the upstream repository.
+ */
 export const DOCS_CONTENT_DIR = 'en';
 
 const SIGNATURE_MARKER = '**Signature:**';
@@ -82,7 +102,9 @@ function isClosingFence(line: string, fence: string): boolean {
   return trimmed.length >= Math.max(fence.length, MIN_FENCE_LENGTH) && trimmed.replaceAll(fenceChar, '') === '';
 }
 
-/** Reads the fenced block opening at `index`, or returns `null` when the line opens none. */
+/**
+ * Reads the fenced block opening at `index`, or returns `null` when the line opens none.
+ */
 function readFence(lines: readonly string[], index: number): FencedBlock | null {
   const opening = /^(?<Indent>\s*)(?<Fence>`{3,}|~{3,})\s*(?<Info>.*)$/.exec(lines[index] ?? '')?.groups;
   if (!opening) {
@@ -108,7 +130,9 @@ function readFence(lines: readonly string[], index: number): FencedBlock | null 
   };
 }
 
-/** The index of the first line after the page's YAML frontmatter, or 0 when it has none. */
+/**
+ * The index of the first line after the page's YAML frontmatter, or 0 when it has none.
+ */
 function skipFrontmatter(lines: readonly string[]): number {
   if (lines[0] !== '---') {
     return 0;
@@ -137,7 +161,9 @@ function trimBlankLines(lines: string[]): string[] {
   return lines.slice(start, end).map((line) => line.trimEnd());
 }
 
-/** Keeps `headings` the path of headings above the current line, outermost first, with a gap left empty. */
+/**
+ * Keeps `headings` the path of headings above the current line, outermost first, with a gap left empty.
+ */
 function updateHeadings(headings: string[], line: string): void {
   const heading = /^(?<Level>#{1,6})\s+(?<Text>.+?)\s*#*\s*$/.exec(line)?.groups;
   if (!heading) {

@@ -1,3 +1,5 @@
+import type { ConfirmOptions } from '@clack/prompts';
+
 import {
   cancel,
   confirm,
@@ -27,7 +29,7 @@ import type {
   GeneratorConfig,
   PackageJson
 } from './answers/answers.ts';
-import type { CliArgs } from './answers/cli-args.ts';
+import type { CliArguments } from './answers/cli-arguments.ts';
 import type { Overlay } from './overlay.ts';
 import type { UpstreamSnapshot } from './upstream-snapshot.ts';
 import type { VersionNote } from './versions.ts';
@@ -45,8 +47,8 @@ import {
 } from './answers/answers.ts';
 import {
   getHelpText,
-  parseCliArgs
-} from './answers/cli-args.ts';
+  parseCliArguments
+} from './answers/cli-arguments.ts';
 import { findUnlistableManifestAnswers } from './directory/directory-constraints.ts';
 import {
   fetchCommunityPluginIds,
@@ -81,7 +83,7 @@ import {
 import {
   buildTemplate,
   copyTemplates,
-  getScriptDir,
+  getScriptDirectory,
   loadConfig,
   recordHashesOnDisk
 } from './templates.ts';
@@ -115,15 +117,23 @@ interface SavedConfig {
   readonly answers?: Answers;
 }
 
-/** Where this process's own arguments start: `node` and the script path come first. */
+/**
+ * Where this process's own arguments start: `node` and the script path come first.
+ */
 const ARGV_OFFSET = 2;
+
+const ESCAPE = '\u{1B}';
 
 const JSON_INDENT_SPACES = 2;
 
-/** How much of a commit SHA a message names: git's own short form. */
+/**
+ * How much of a commit SHA a message names: git's own short form.
+ */
 const SHORT_SHA_LENGTH = 7;
 
-/** Owner-writable, everyone-executable: a script the user must `chmod` before running is a poor hand-off. */
+/**
+ * Owner-writable, everyone-executable: a script the user must `chmod` before running is a poor hand-off.
+ */
 const SCRIPT_MODE = 0o755;
 
 /**
@@ -132,9 +142,9 @@ const SCRIPT_MODE = 0o755;
  * `--latest` picks which upstream tree the official sample copies, so on a template preset it would be dropped.
  * `--customTemplate` layers over the built-in templates, and the official sample renders none.
  */
-function applyPresetFlags(answers: Answers, cliArgs: CliArgs, hasOverlay: boolean): Answers {
+function applyPresetFlags(answers: Answers, cliArguments: CliArguments, hasOverlay: boolean): Answers {
   if (!isOfficialSamplePreset(answers.preset)) {
-    if (cliArgs.latest) {
+    if (cliArguments.latest) {
       exitWithUsageError(`--latest picks which upstream tree preset=official-sample copies, and the preset is ${answers.preset}.
 Drop --latest, or pass --preset=official-sample.`);
     }
@@ -170,40 +180,48 @@ function assertManifestAnswersAreListable(answers: Answers): Answers {
  * The config to write beside the generated files: the file hashes, the answers and, when one was applied,
  * where the overlay lives -- which is what makes the next update apply it again.
  */
-function buildSavedConfig(newConfig: GeneratorConfig, answers: Answers, overlay: null | Overlay, targetDir: string): GeneratorConfig {
+function buildSavedConfig(newConfig: GeneratorConfig, answers: Answers, overlay: null | Overlay, targetDirectory: string): GeneratorConfig {
   return overlay
-    ? { ...newConfig, answers, customTemplate: toRecordedOverlayPath(overlay.dir, targetDir) }
+    ? { ...newConfig, answers, customTemplate: toRecordedOverlayPath(overlay.directory, targetDirectory) }
     : { ...newConfig, answers };
 }
 
 async function checkForUpdates(currentVersion: string): Promise<void> {
-  const latestVer = await fetchLatestVersion('@mnaoumov/create-obsidian-plugin');
-  if (latestVer !== null && compare(currentVersion, latestVer) < 0) {
-    log.warn(`Your version is outdated. Latest: ${latestVer}. Update with:\n  npm install -g @mnaoumov/create-obsidian-plugin`);
+  const latestVersion = await fetchLatestVersion('@mnaoumov/create-obsidian-plugin');
+  if (latestVersion !== null && compare(currentVersion, latestVersion) < 0) {
+    log.warn(`Your version is outdated. Latest: ${latestVersion}. Update with:\n  npm install -g @mnaoumov/create-obsidian-plugin`);
   }
 }
 
-async function detectMode(cliArgs: CliArgs): Promise<Mode> {
-  if (cliArgs.mode) {
-    return cliArgs.mode;
+async function detectMode(cliArguments: CliArguments): Promise<Mode> {
+  if (cliArguments.mode) {
+    return cliArguments.mode;
   }
 
   const configPath = join(process.cwd(), CONFIG_FILE_NAME);
   if (existsSync(configPath)) {
     // Refused rather than defaulted: updating is not safe to assume about a project the caller may have
     // Meant to leave alone, and creating would ignore the one thing detected here.
-    if (cliArgs.useDefaults) {
+    if (cliArguments.useDefaults) {
       exitWithUsageError(`Existing project detected (${CONFIG_FILE_NAME}), and --yes cannot ask whether to update it.
 Pass --mode=update to update it, or --mode=create to scaffold a new plugin beside it.`);
     }
 
-    const shouldUpdate = await confirm({
+    const shouldUpdate = await doesUserConfirm({
       message: 'Existing project detected. Would you like to update it?'
     });
-    assertNotCancelled(shouldUpdate);
     return shouldUpdate ? Mode.Update : Mode.Create;
   }
   return Mode.Create;
+}
+
+/**
+ * Asks a yes or no question, and ends the run when the user cancels it.
+ */
+async function doesUserConfirm(options: ConfirmOptions): Promise<boolean> {
+  const answer = await confirm(options);
+  assertNotCancelled(answer);
+  return answer;
 }
 
 /**
@@ -216,7 +234,7 @@ Pass --mode=update to update it, or --mode=create to scaffold a new plugin besid
  * - The id is taken, interactively: ask again for the id alone rather than abort, which would throw away
  *   every other answer. Keeping it is offered too, for the author of that listed plugin re-scaffolding it.
  */
-async function ensurePluginIdIsUnlisted(answers: Answers, useDefaults: boolean): Promise<Answers> {
+async function ensurePluginIdIsUnlisted(answers: Answers, shouldUseDefaults: boolean): Promise<Answers> {
   const s = spinner();
   s.start('Checking the plugin id against the Community directory...');
   const listedIds = await fetchCommunityPluginIds();
@@ -235,7 +253,7 @@ async function ensurePluginIdIsUnlisted(answers: Answers, useDefaults: boolean):
 
   s.stop('The plugin id is already taken in the Community directory.');
 
-  if (useDefaults) {
+  if (shouldUseDefaults) {
     exitWithUsageError(`${collision}.
 Pass --pluginId=<value> to choose another.`);
   }
@@ -316,8 +334,8 @@ function exitWithUsageError(message: string): never {
   process.exit(1);
 }
 
-function hasPrepareScript(targetDir: string): boolean {
-  const packageJson = JSON.parse(readFileSync(join(targetDir, 'package.json'), 'utf-8')) as PackageJson;
+function hasPrepareScript(targetDirectory: string): boolean {
+  const packageJson = JSON.parse(readFileSync(join(targetDirectory, 'package.json'), 'utf-8')) as PackageJson;
   return Object.hasOwn(packageJson.scripts ?? {}, 'prepare');
 }
 
@@ -325,21 +343,21 @@ function hasPrepareScript(targetDir: string): boolean {
  * Loads the overlay or stops with the reason, the same stderr-then-exit shape as a rejected flag: an
  * overlay that does not load is a usage error, and it is found before any question is asked.
  */
-function loadOverlayOrExit(dir: string, hint = ''): Overlay {
+function loadOverlayOrExit(directory: string, hint = ''): Overlay {
   try {
-    return loadOverlay(dir);
+    return loadOverlay(directory);
   } catch (error: unknown) {
     exitWithUsageError(`${error instanceof Error ? error.message : String(error)}${hint}`);
   }
 }
 
 async function main(): Promise<void> {
-  const packageJsonPath = join(getScriptDir(), '..', 'package.json');
+  const packageJsonPath = join(getScriptDirectory(), '..', 'package.json');
   const packageJson = JSON.parse(readFileSync(packageJsonPath, 'utf-8')) as PackageJson;
   const currentVersion = packageJson.version ?? '0.0.0';
 
-  const m = '\x1b[38;5;135m';
-  const r = '\x1b[0m';
+  const m = `${ESCAPE}[38;5;135m`;
+  const r = `${ESCAPE}[0m`;
   const banner = `
        ${m}◆${r}
       ${m}◆ ◆${r}
@@ -348,9 +366,9 @@ async function main(): Promise<void> {
        ${m}◆${r}      ${m}@mnaoumov${r}
 
 `;
-  let cliArgs;
+  let cliArguments;
   try {
-    cliArgs = parseCliArgs(process.argv.slice(ARGV_OFFSET));
+    cliArguments = parseCliArguments(process.argv.slice(ARGV_OFFSET));
   } catch (error: unknown) {
     // Straight to stderr, before the banner: a rejected flag is a usage error, and burying it under the
     // Intro would make it look like the run had started.
@@ -358,7 +376,7 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  if (cliArgs.showHelp) {
+  if (cliArguments.showHelp) {
     process.stdout.write(`${getHelpText()}\n`);
     return;
   }
@@ -368,12 +386,12 @@ async function main(): Promise<void> {
 
   await checkForUpdates(currentVersion);
 
-  const mode = await detectMode(cliArgs);
+  const mode = await detectMode(cliArguments);
 
   if (mode === Mode.Create) {
-    await runCreate(currentVersion, cliArgs);
+    await runCreate(currentVersion, cliArguments);
   } else {
-    await runUpdate(currentVersion, cliArgs);
+    await runUpdate(currentVersion, cliArguments);
   }
 }
 
@@ -454,9 +472,9 @@ async function resolveExternalVersions(answers: Answers, overlay: null | Overlay
  * tree today. A failed fetch falls back to the snapshot with a warning, for the reason `resolveVersions()` falls back
  * to `latest`: generating offline must still work.
  */
-async function resolveOfficialSampleSnapshot(latest: boolean): Promise<UpstreamSnapshot> {
+async function resolveOfficialSampleSnapshot(isLatest: boolean): Promise<UpstreamSnapshot> {
   const vendored = loadOfficialSampleSnapshot();
-  if (!latest) {
+  if (!isLatest) {
     return vendored;
   }
 
@@ -474,15 +492,15 @@ async function resolveOfficialSampleSnapshot(latest: boolean): Promise<UpstreamS
   }
 }
 
-async function runCreate(currentVersion: string, cliArgs: CliArgs): Promise<void> {
-  const { answers: suppliedAnswers, customTemplate, useDefaults } = cliArgs;
+async function runCreate(currentVersion: string, cliArguments: CliArguments): Promise<void> {
+  const { answers: suppliedAnswers, customTemplate, useDefaults } = cliArguments;
   const overlay = customTemplate ? loadOverlayOrExit(resolvePath(customTemplate)) : null;
   const answers = applyPresetFlags(
     await ensurePluginIdIsUnlisted(
-      assertManifestAnswersAreListable(useDefaults ? getDefaultAnswers(suppliedAnswers) : await promptAnswers(suppliedAnswers)),
+      assertManifestAnswersAreListable(useDefaults ? getDefaultAnswers(suppliedAnswers) : await promptAnswers({ defaults: suppliedAnswers })),
       useDefaults
     ),
-    cliArgs,
+    cliArguments,
     overlay !== null
   );
 
@@ -492,20 +510,19 @@ async function runCreate(currentVersion: string, cliArgs: CliArgs): Promise<void
     await offerAnswersExport(answers, customTemplate);
   }
 
-  const targetDir = join(process.cwd(), `obsidian-${answers.pluginId}`);
+  const targetDirectory = join(process.cwd(), `obsidian-${answers.pluginId}`);
 
-  if (existsSync(targetDir) && !cliArgs.force) {
+  if (existsSync(targetDirectory) && !cliArguments.force) {
     // The prompt's own default is no, but taking it silently would exit 0 having generated nothing.
     if (useDefaults) {
       exitWithUsageError(`Directory obsidian-${answers.pluginId} already exists, and --yes cannot ask whether to scaffold into it.
 Pass --force to scaffold into it anyway.`);
     }
 
-    const shouldContinue = await confirm({
+    const shouldContinue = await doesUserConfirm({
       initialValue: false,
       message: `Directory obsidian-${answers.pluginId} already exists. Continue anyway?`
     });
-    assertNotCancelled(shouldContinue);
     if (!shouldContinue) {
       cancel('Aborted.');
       process.exit(0);
@@ -515,31 +532,31 @@ Pass --force to scaffold into it anyway.`);
   let newConfig: GeneratorConfig;
   if (isOfficialSamplePreset(answers.preset)) {
     // Upstream's own versions and lockfile are the point, so nothing is resolved.
-    const snapshot = await resolveOfficialSampleSnapshot(cliArgs.latest);
+    const snapshot = await resolveOfficialSampleSnapshot(cliArguments.latest);
     const s = spinner();
     s.start('Copying the official sample plugin...');
-    newConfig = copyOfficialSample(answers, targetDir, currentVersion, null, snapshot);
+    newConfig = copyOfficialSample(answers, targetDirectory, currentVersion, null, snapshot);
     s.stop(`Copied obsidianmd/obsidian-sample-plugin at ${snapshot.commit.slice(0, SHORT_SHA_LENGTH)}.`);
   } else {
     const { minAppVersion, resolvedVersions } = await resolveExternalVersions(answers, overlay);
     const s = spinner();
     s.start('Scaffolding plugin...');
-    newConfig = copyTemplates(answers, targetDir, currentVersion, null, resolvedVersions, minAppVersion, overlay);
+    newConfig = copyTemplates(answers, targetDirectory, currentVersion, null, resolvedVersions, minAppVersion, overlay);
     s.stop('Plugin scaffolded.');
   }
 
-  const configPath = join(targetDir, CONFIG_FILE_NAME);
-  const configWithAnswers = buildSavedConfig(newConfig, answers, overlay, targetDir);
+  const configPath = join(targetDirectory, CONFIG_FILE_NAME);
+  const configWithAnswers = buildSavedConfig(newConfig, answers, overlay, targetDirectory);
   writeFileSync(configPath, `${JSON.stringify(configWithAnswers, null, JSON_INDENT_SPACES)}\n`);
 
   // `--yes` installs nothing and so formats nothing, which leaves a prettier or biome project failing its own
   // `format:check` until `format` runs once. It stays out of the install on purpose -- a script may want to
   // Own that -- so the `format` it skipped is named in the steps instead.
-  const isFormatted = useDefaults ? false : await runPostScaffold(targetDir, answers);
+  const isFormatted = useDefaults ? false : await runPostScaffold(targetDirectory, answers);
 
   const pm = answers.packageManager;
-  const dirName = `obsidian-${answers.pluginId}`;
-  const needsInstall = !existsSync(join(targetDir, 'node_modules'));
+  const directoryName = `obsidian-${answers.pluginId}`;
+  const needsInstall = !existsSync(join(targetDirectory, 'node_modules'));
   const needsFormat = needsInitialFormat(answers.formatter) && !isFormatted;
   const steps = [
     ...(needsInstall ? [getInstallCommand(pm)] : []),
@@ -547,7 +564,7 @@ Pass --force to scaffold into it anyway.`);
     getRunCommand(pm, 'dev')
   ];
 
-  note(`cd ${dirName} && ${steps.join(' && ')}`, 'Next steps');
+  note(`cd ${directoryName} && ${steps.join(' && ')}`, 'Next steps');
   outro('Happy coding!');
 }
 
@@ -557,7 +574,8 @@ Pass --force to scaffold into it anyway.`);
 // `{}` whatever the settings say -- so a project that picked either of those would be committed
 // Already failing its own `format:check`. Formatting once here settles that, in the tool's own style,
 // Before the initial commit is taken.
-async function runInitialFormat(targetDir: string, answers: Answers, isInstalled: boolean): Promise<boolean> {
+// eslint-disable-next-line unicorn/consistent-boolean-name -- The verb names the work. The result only says whether the project was formatted.
+async function runInitialFormat(targetDirectory: string, answers: Answers, isInstalled: boolean): Promise<boolean> {
   if (!isInstalled || answers.formatter === 'none') {
     return false;
   }
@@ -565,12 +583,12 @@ async function runInitialFormat(targetDir: string, answers: Answers, isInstalled
   const s = spinner();
   s.start('Formatting...');
   try {
-    await execAsync(getRunCommand(answers.packageManager, 'format'), targetDir);
+    await execAsync(getRunCommand(answers.packageManager, 'format'), targetDirectory);
     // Recorded before the initial commit, so the files the format just rewrote count as the generator's on
     // The next update instead of as hand edits.
-    const configPath = join(targetDir, CONFIG_FILE_NAME);
+    const configPath = join(targetDirectory, CONFIG_FILE_NAME);
     const config = JSON.parse(readFileSync(configPath, 'utf-8')) as GeneratorConfig;
-    writeFileSync(configPath, `${JSON.stringify(recordHashesOnDisk(targetDir, config), null, JSON_INDENT_SPACES)}\n`);
+    writeFileSync(configPath, `${JSON.stringify(recordHashesOnDisk(targetDirectory, config), null, JSON_INDENT_SPACES)}\n`);
     s.stop('Formatted.');
     return true;
   } catch {
@@ -579,15 +597,15 @@ async function runInitialFormat(targetDir: string, answers: Answers, isInstalled
   }
 }
 
-async function runPostScaffold(targetDir: string, answers: Answers): Promise<boolean> {
+// eslint-disable-next-line unicorn/consistent-boolean-name -- The verb names the work. The result only says whether the project was formatted.
+async function runPostScaffold(targetDirectory: string, answers: Answers): Promise<boolean> {
   const pm = answers.packageManager;
-  const installCmd = getInstallCommand(pm);
+  const installCommand = getInstallCommand(pm);
 
-  const shouldInstall = await confirm({
+  const shouldInstall = await doesUserConfirm({
     initialValue: true,
     message: `Install dependencies with ${pm}?`
   });
-  assertNotCancelled(shouldInstall);
 
   let isInstalled = false;
 
@@ -595,24 +613,23 @@ async function runPostScaffold(targetDir: string, answers: Answers): Promise<boo
     const s = spinner();
     s.start('Installing dependencies...');
     try {
-      await execAsync(installCmd, targetDir);
+      await execAsync(installCommand, targetDirectory);
       isInstalled = true;
       s.stop('Dependencies installed.');
     } catch (error: unknown) {
-      s.stop(`Failed to install dependencies. Run \`${installCmd}\` manually.`);
+      s.stop(`Failed to install dependencies. Run \`${installCommand}\` manually.`);
       if (error instanceof Error && 'stderr' in error) {
         log.error(String(error.stderr));
       }
     }
   }
 
-  const isFormatted = await runInitialFormat(targetDir, answers, isInstalled);
+  const isFormatted = await runInitialFormat(targetDirectory, answers, isInstalled);
 
-  const shouldGitInit = await confirm({
+  const shouldGitInit = await doesUserConfirm({
     initialValue: true,
     message: 'Initialize a git repository?'
   });
-  assertNotCancelled(shouldGitInit);
 
   if (shouldGitInit) {
     const s = spinner();
@@ -621,15 +638,15 @@ async function runPostScaffold(targetDir: string, answers: Answers): Promise<boo
       // `-b` rather than a bare `git init`: without it the branch is whatever the user's
       // `init.defaultBranch` says, which need not be the branch the generated CI workflow triggers on --
       // A mismatch produces a repo whose CI never fires. Both come from the same answer.
-      await execAsync(`git init -b ${answers.defaultBranch}`, targetDir);
+      await execAsync(`git init -b ${answers.defaultBranch}`, targetDirectory);
       // The install ran before there was a `.git`, so its `prepare` installed no hooks, and Yarn 2+ never runs a
       // Root `prepare` on install at all. Running it here is what makes the hooks live from the first commit on.
-      if (isInstalled && hasPrepareScript(targetDir)) {
-        await execAsync(getRunCommand(pm, 'prepare'), targetDir);
+      if (isInstalled && hasPrepareScript(targetDirectory)) {
+        await execAsync(getRunCommand(pm, 'prepare'), targetDirectory);
       }
-      await execAsync('git add -A', targetDir);
+      await execAsync('git add -A', targetDirectory);
       // A conventional header, because the commit goes through the project's own `commit-msg` hook.
-      await execAsync(`git commit -m "${INITIAL_COMMIT_MESSAGE}"`, targetDir);
+      await execAsync(`git commit -m "${INITIAL_COMMIT_MESSAGE}"`, targetDirectory);
       s.stop('Git repository initialized with initial commit.');
     } catch (error: unknown) {
       s.stop('Failed to initialize git. Run `git init` manually.');
@@ -639,17 +656,16 @@ async function runPostScaffold(targetDir: string, answers: Answers): Promise<boo
     }
   }
 
-  const shouldCreateGitHubRepo = await confirm({
+  const shouldCreateGitHubRepo = await doesUserConfirm({
     initialValue: false,
     message: 'Create a GitHub repository?'
   });
-  assertNotCancelled(shouldCreateGitHubRepo);
 
   if (shouldCreateGitHubRepo) {
     const s = spinner();
     s.start('Creating GitHub repository...');
     try {
-      await execAsync(`gh repo create obsidian-${answers.pluginId} --public --source=. --push`, targetDir);
+      await execAsync(`gh repo create obsidian-${answers.pluginId} --public --source=. --push`, targetDirectory);
       s.stop('GitHub repository created and pushed.');
     } catch {
       s.stop('Failed to create GitHub repo. Make sure `gh` CLI is installed and authenticated.');
@@ -659,10 +675,10 @@ async function runPostScaffold(targetDir: string, answers: Answers): Promise<boo
   return isFormatted;
 }
 
-async function runUpdate(currentVersion: string, cliArgs: CliArgs): Promise<void> {
-  const { answers: suppliedAnswers, customTemplate, useDefaults } = cliArgs;
-  const targetDir = process.cwd();
-  const existingConfig = loadConfig(targetDir);
+async function runUpdate(currentVersion: string, cliArguments: CliArguments): Promise<void> {
+  const { answers: suppliedAnswers, customTemplate, useDefaults } = cliArguments;
+  const targetDirectory = process.cwd();
+  const existingConfig = loadConfig(targetDirectory);
 
   if (!existingConfig) {
     log.error('No config file found. Cannot update.');
@@ -679,14 +695,14 @@ async function runUpdate(currentVersion: string, cliArgs: CliArgs): Promise<void
     overlay = customTemplate ? loadOverlayOrExit(resolvePath(customTemplate)) : null;
   } else if (existingConfig.customTemplate) {
     overlay = loadOverlayOrExit(
-      resolvePath(targetDir, existingConfig.customTemplate),
+      resolvePath(targetDirectory, existingConfig.customTemplate),
       `
 This project records it in ${CONFIG_FILE_NAME}. Pass --customTemplate=<dir> to point at where it is now, or --customTemplate= to stop using it.`
     );
     log.info(`Applying the custom template recorded for this project: ${existingConfig.customTemplate}`);
   }
 
-  const configPath = join(targetDir, CONFIG_FILE_NAME);
+  const configPath = join(targetDirectory, CONFIG_FILE_NAME);
   const savedConfig = JSON.parse(readFileSync(configPath, 'utf-8')) as SavedConfig;
 
   let answers: Answers;
@@ -699,18 +715,13 @@ This project records it in ${CONFIG_FILE_NAME}. Pass --customTemplate=<dir> to p
     // Under `--yes` the flags ARE the changes, so there is nothing left to ask.
     const shouldRePrompt = useDefaults
       ? false
-      : await confirm({
+      : await doesUserConfirm({
         initialValue: false,
         message: 'Would you like to change any settings?'
       });
-    assertNotCancelled(shouldRePrompt);
 
-    if (shouldRePrompt) {
-      // The saved answers seed each prompt, and only this run's flags skip theirs.
-      answers = await promptAnswers(saved, suppliedAnswers);
-    } else {
-      answers = saved;
-    }
+    // The saved answers seed each prompt, and only this run's flags skip theirs.
+    answers = shouldRePrompt ? await promptAnswers({ defaults: saved, supplied: suppliedAnswers }) : saved;
   } else {
     // Not the defaults: each of them, the plugin id first, would be a guess about a project that exists.
     if (useDefaults) {
@@ -718,7 +729,7 @@ This project records it in ${CONFIG_FILE_NAME}. Pass --customTemplate=<dir> to p
 Run without --yes to answer them again.`);
     }
     log.warn('No saved answers found. Please provide the settings again.');
-    answers = await promptAnswers(suppliedAnswers);
+    answers = await promptAnswers({ defaults: suppliedAnswers });
   }
 
   // Only an id this run CHANGED is checked: a plugin already listed in the directory would otherwise match
@@ -729,13 +740,13 @@ Run without --yes to answer them again.`);
     answers = await ensurePluginIdIsUnlisted(answers, useDefaults);
   }
 
-  answers = applyPresetFlags(answers, cliArgs, overlay !== null);
+  answers = applyPresetFlags(answers, cliArguments, overlay !== null);
 
   if (isOfficialSamplePreset(answers.preset)) {
-    const snapshot = await resolveOfficialSampleSnapshot(cliArgs.latest);
+    const snapshot = await resolveOfficialSampleSnapshot(cliArguments.latest);
     const s = spinner();
     s.start('Updating project files...');
-    const newConfig = copyOfficialSample(answers, targetDir, currentVersion, existingConfig, snapshot);
+    const newConfig = copyOfficialSample(answers, targetDirectory, currentVersion, existingConfig, snapshot);
     writeFileSync(configPath, `${JSON.stringify({ ...newConfig, answers }, null, JSON_INDENT_SPACES)}\n`);
     s.stop(`Update complete: obsidianmd/obsidian-sample-plugin at ${snapshot.commit.slice(0, SHORT_SHA_LENGTH)}.`);
     outro('Project updated successfully!');
@@ -747,19 +758,19 @@ Run without --yes to answer them again.`);
   // `minAppVersion` only ever reaches a manifest nobody has touched.
   const { minAppVersion, resolvedVersions } = await resolveExternalVersions(answers, overlay);
 
-  const projectFormatter = createProjectFormatter(targetDir, answers.formatter);
+  const projectFormatter = createProjectFormatter(targetDirectory, answers.formatter);
   if (projectFormatter === null && needsInitialFormat(answers.formatter)) {
     log.warn(`${answers.formatter} is not installed, so the update cannot tell the files it formatted from hand edits and skips them. Install the dependencies and update again to have them updated.`);
   }
 
   const s = spinner();
   s.start('Updating project files...');
-  copyTemplates(answers, targetDir, currentVersion, existingConfig, resolvedVersions, minAppVersion, overlay, projectFormatter);
+  copyTemplates(answers, targetDirectory, currentVersion, existingConfig, resolvedVersions, minAppVersion, overlay, projectFormatter);
   s.stop('Update complete.');
 
-  const newConfig = loadConfig(targetDir);
+  const newConfig = loadConfig(targetDirectory);
   if (newConfig) {
-    const configWithAnswers = buildSavedConfig(newConfig, answers, overlay, targetDir);
+    const configWithAnswers = buildSavedConfig(newConfig, answers, overlay, targetDirectory);
     writeFileSync(configPath, `${JSON.stringify(configWithAnswers, null, JSON_INDENT_SPACES)}\n`);
   }
 

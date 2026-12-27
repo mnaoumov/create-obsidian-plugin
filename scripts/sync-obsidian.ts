@@ -29,7 +29,9 @@ interface UpstreamsFile {
 
 const JSON_INDENT_SPACES = 2;
 
-/** The `upstreams.json` entry that follows the `obsidian` package. */
+/**
+ * The `upstreams.json` entry that follows the `obsidian` package.
+ */
 const OBSIDIAN_UPSTREAM_NAME = 'obsidian';
 
 interface NpmVersionManifest {

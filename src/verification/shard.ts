@@ -1,7 +1,9 @@
 import { spawn } from 'node:child_process';
 import process from 'node:process';
 
-/** The prefix of the one stdout line a shard writes its result on. Everything else it prints goes to stderr. */
+/**
+ * The prefix of the one stdout line a shard writes its result on. Everything else it prints goes to stderr.
+ */
 export const SHARD_RESULT_MARKER = '__SHARD_RESULT__ ';
 
 /**

@@ -43,20 +43,20 @@ vi.mock('@clack/prompts', () => ({
 
 // Each prompt accepts what it was seeded with, as pressing Enter does, except a `Tooling` answer a test sets.
 vi.mock('./clack-select.ts', () => ({
-  select: vi.fn((opts: SeededPromptOptions) => {
-    askedMessages.push(opts.message);
-    if (opts.message === TOOLING_MESSAGE) {
-      toolingOptions = opts.options;
-      return Promise.resolve(toolingAnswer ?? opts.initialValue ?? '');
+  select: vi.fn((options: SeededPromptOptions) => {
+    askedMessages.push(options.message);
+    if (options.message === TOOLING_MESSAGE) {
+      toolingOptions = options.options;
+      return Promise.resolve(toolingAnswer ?? options.initialValue ?? '');
     }
-    return Promise.resolve(opts.initialValue ?? '');
+    return Promise.resolve(options.initialValue ?? '');
   })
 }));
 
 vi.mock('./clack-text.ts', () => ({
-  text: vi.fn((opts: SeededPromptOptions) => {
-    askedMessages.push(opts.message);
-    return Promise.resolve(opts.defaultValue ?? '');
+  text: vi.fn((options: SeededPromptOptions) => {
+    askedMessages.push(options.message);
+    return Promise.resolve(options.defaultValue ?? '');
   })
 }));
 
@@ -75,7 +75,7 @@ describe('promptAnswers', () => {
       preset: 'standalone'
     };
 
-    const answers = await promptAnswers(saved, {});
+    const answers = await promptAnswers({ defaults: saved, supplied: {} });
 
     expect(askedMessages).toContain(PLUGIN_ID_MESSAGE);
     expect(askedMessages.length).toBeGreaterThan(MIN_QUESTIONS_ASKED_AGAIN);
@@ -87,7 +87,7 @@ describe('promptAnswers', () => {
   it('still skips a question a flag answered', async () => {
     const saved = getDefaultAnswers({ pluginId: 'saved-helper' });
 
-    const answers = await promptAnswers({ ...saved, pluginId: 'flag-helper' }, { pluginId: 'flag-helper' });
+    const answers = await promptAnswers({ defaults: { ...saved, pluginId: 'flag-helper' }, supplied: { pluginId: 'flag-helper' } });
 
     expect(askedMessages).not.toContain(PLUGIN_ID_MESSAGE);
     expect(askedMessages.length).toBeGreaterThan(MIN_QUESTIONS_ASKED_AGAIN);
@@ -95,7 +95,7 @@ describe('promptAnswers', () => {
   });
 
   it('treats the defaults as supplied when no separate set is given', async () => {
-    const answers = await promptAnswers(getDefaultAnswers({ pluginId: 'saved-helper' }));
+    const answers = await promptAnswers({ defaults: getDefaultAnswers({ pluginId: 'saved-helper' }) });
 
     // `Tooling` has no saved answer, so it is the one question a full set leaves.
     expect(askedMessages).toEqual(['Tooling']);
@@ -110,7 +110,7 @@ describe('promptAnswers', () => {
     };
 
     it('offers to keep the saved tooling first, naming what differs from the recommended set', async () => {
-      const answers = await promptAnswers(saved, {});
+      const answers = await promptAnswers({ defaults: saved, supplied: {} });
 
       const options = getToolingOptions();
       const [keep, , recommended] = options;
@@ -124,7 +124,7 @@ describe('promptAnswers', () => {
     it('applies the recommended tooling when that is the answer', async () => {
       toolingAnswer = 'defaults';
 
-      const answers = await promptAnswers(saved, {});
+      const answers = await promptAnswers({ defaults: saved, supplied: {} });
 
       expect(answers.linter).toBe('eslint');
       expect(answers.packageManager).toBe('npm');
@@ -133,7 +133,7 @@ describe('promptAnswers', () => {
     it('keeps a flag over the recommended tooling, and leaves it out of the hint', async () => {
       toolingAnswer = 'defaults';
 
-      const answers = await promptAnswers({ ...saved, linter: 'none' }, { linter: 'none' });
+      const answers = await promptAnswers({ defaults: { ...saved, linter: 'none' }, supplied: { linter: 'none' } });
 
       const [, , recommended] = getToolingOptions();
       expect(recommended?.hint).toBe('Package manager: pnpm -> npm');
@@ -142,13 +142,13 @@ describe('promptAnswers', () => {
     });
 
     it('offers only the two options when the saved tooling is the recommended set', async () => {
-      await promptAnswers(getDefaultAnswers({ pluginId: 'saved-helper' }), {});
+      await promptAnswers({ defaults: getDefaultAnswers({ pluginId: 'saved-helper' }), supplied: {} });
 
       expect(getToolingOptions().map((option) => option.label)).toEqual(['Customize', 'Use recommended defaults']);
     });
 
     it('counts the differences it does not name', async () => {
-      await promptAnswers({ ...saved, formatter: 'prettier', styling: 'css' }, {});
+      await promptAnswers({ defaults: { ...saved, formatter: 'prettier', styling: 'css' }, supplied: {} });
 
       expect(getToolingOptions()[0]?.hint).toBe('Linter: Biome, Formatter: Prettier, Styling: CSS, and 1 more');
     });

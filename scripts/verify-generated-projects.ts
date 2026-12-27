@@ -57,7 +57,9 @@ const STEP_COLUMN_WIDTH = 10;
  */
 const MATRIX_PACKAGE_MANAGER = 'npm';
 
-/** Package managers that get one full end-to-end case each rather than a place in the matrix. */
+/**
+ * Package managers that get one full end-to-end case each rather than a place in the matrix.
+ */
 const SMOKE_PACKAGE_MANAGERS = ['bun', 'pnpm', 'yarn'];
 
 /**
@@ -80,7 +82,9 @@ const DEFAULT_WORKERS = 4;
 const MILLISECONDS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;
 
-/** The line a shard prints its result on, so the coordinator can ignore everything else it writes. */
+/**
+ * The line a shard prints its result on, so the coordinator can ignore everything else it writes.
+ */
 
 interface CaseOutcome {
   readonly answers: Answers;
@@ -163,7 +167,8 @@ async function main(): Promise<void> {
 
 function parseOptions(argv: readonly string[]): Options {
   function flag(name: string): null | string {
-    return argv.find((argument) => argument.startsWith(`--${name}=`))?.split('=')[1] ?? null;
+    const prefix = `--${name}=`;
+    return argv.find((argument) => argument.startsWith(prefix))?.slice(prefix.length) ?? null;
   }
 
   const shardParts = flag('shard')?.split('/').map(Number);
@@ -304,10 +309,10 @@ function runShard(options: Options, shard: ShardSpec): void {
       continue;
     }
 
-    const targetDir = mkdtempSync(join(options.outRoot, 'c-'));
-    copyTemplates(answers, targetDir, '0.0.0', null, versions, resolved.minAppVersion);
-    const result = runGate(targetDir, answers);
-    const failed = result.violations.length > 0;
+    const targetDirectory = mkdtempSync(join(options.outRoot, 'c-'));
+    copyTemplates(answers, targetDirectory, '0.0.0', null, versions, resolved.minAppVersion);
+    const result = runGate(targetDirectory, answers);
+    const hasFailed = result.violations.length > 0;
 
     // Appended per case rather than written once at the end. This tier runs for the better part of an
     // Hour, so a run that is interrupted -- and a long one eventually is -- must not lose everything it
@@ -315,15 +320,15 @@ function runShard(options: Options, shard: ShardSpec): void {
     appendFileSync(join(options.outRoot, `shard-${String(shard.index)}.jsonl`), `${JSON.stringify({ answers, index, result } satisfies CaseOutcome)}\n`);
 
     outcomes.push({ answers, index, result });
-    const status = failed ? `${String(result.violations.length)} violation(s)` : 'ok';
+    const status = hasFailed ? `${String(result.violations.length)} violation(s)` : 'ok';
     process.stderr.write(`  case ${String(index)}: ${result.couldNotRun === undefined ? status : `could not run: ${result.couldNotRun}`}\n`);
 
     // A failing project is worth keeping only when asked for -- it carries a full `node_modules`, and
     // Fifty of those fill a disk faster than anyone reads the report.
-    if (failed && options.keepFailures) {
-      process.stderr.write(`    kept at ${targetDir}\n`);
+    if (hasFailed && options.keepFailures) {
+      process.stderr.write(`    kept at ${targetDirectory}\n`);
     } else {
-      rmSync(targetDir, { force: true, recursive: true });
+      rmSync(targetDirectory, { force: true, recursive: true });
     }
   }
 

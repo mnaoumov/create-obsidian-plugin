@@ -1,17 +1,27 @@
-/** A combination of one value per named dimension -- what a covering array has to place in some case. */
+/**
+ * What {@link buildCoveringArray} needs: the shape of the space, and how strongly to cover it.
+ */
+export interface BuildCoveringArrayParams {
+  /**
+   * How many values each dimension has, in dimension order.
+   */
+  readonly dimensionSizes: readonly number[];
+  /**
+   * Cases that must appear in the result, each one value index per dimension.
+   */
+  readonly requiredCases?: readonly (readonly number[])[] | undefined;
+  /**
+   * Every combination of this many dimensions' values appears in at least one returned case.
+   */
+  readonly strength: number;
+}
+
+/**
+ * A combination of one value per named dimension -- what a covering array has to place in some case.
+ */
 export interface CombinationConstraint {
   readonly dimensions: number[];
   readonly values: number[];
-}
-
-/** What {@link buildCoveringArray} needs: the shape of the space, and how strongly to cover it. */
-export interface CoveringArrayParams {
-  /** How many values each dimension has, in dimension order. */
-  readonly dimensionSizes: readonly number[];
-  /** Cases that must appear in the result, each one value index per dimension. */
-  readonly requiredCases?: readonly (readonly number[])[] | undefined;
-  /** Every combination of this many dimensions' values appears in at least one returned case. */
-  readonly strength: number;
 }
 
 interface Candidate {
@@ -40,6 +50,11 @@ interface CombinationIndex {
 const CANDIDATE_ROTATIONS = 8;
 
 /**
+ * A combination key's part is `<dimension>:<value>`.
+ */
+const KEY_PART_COUNT = 2;
+
+/**
  * Builds a strength-`t` covering array over the given space.
  *
  * A greedy one-row-at-a-time construction (AETG-style): each round seeds a case with a still-uncovered
@@ -50,7 +65,7 @@ const CANDIDATE_ROTATIONS = 8;
  * The result is near-minimal, not provably minimal: the hard lower bound is the largest product of any
  * `t` dimension sizes, and this lands within a few cases of it in practice.
  */
-export function buildCoveringArray(params: CoveringArrayParams): number[][] {
+export function buildCoveringArray(params: BuildCoveringArrayParams): number[][] {
   const {
     dimensionSizes,
     requiredCases = [],
@@ -84,7 +99,9 @@ export function buildCoveringArray(params: CoveringArrayParams): number[][] {
   return cases;
 }
 
-/** How many strength-`t` value combinations the space contains -- the total a covering array must reach. */
+/**
+ * How many strength-`t` value combinations the space contains -- the total a covering array must reach.
+ */
 export function countCombinations(dimensionSizes: readonly number[], strength: number): number {
   let total = 0;
   for (const dimensions of enumerateSubsets(dimensionSizes.length, strength)) {
@@ -93,7 +110,9 @@ export function countCombinations(dimensionSizes: readonly number[], strength: n
   return total;
 }
 
-/** Lists the strength-`t` combinations the given cases leave uncovered, for asserting an array is valid. */
+/**
+ * Lists the strength-`t` combinations the given cases leave uncovered, for asserting an array is valid.
+ */
 export function findUncoveredCombinations(cases: readonly (readonly number[])[], dimensionSizes: readonly number[], strength: number): string[] {
   const index = buildCombinationIndex(dimensionSizes, strength);
   const uncovered = collectAllCombinations(dimensionSizes, index);
@@ -103,7 +122,9 @@ export function findUncoveredCombinations(cases: readonly (readonly number[])[],
   return [...uncovered];
 }
 
-/** Reads a combination key back into the dimensions it constrains and the values it holds them at. */
+/**
+ * Reads a combination key back into the dimensions it constrains and the values it holds them at.
+ */
 export function parseCombinationKey(key: string): CombinationConstraint {
   const dimensions: number[] = [];
   const values: number[] = [];
@@ -111,7 +132,7 @@ export function parseCombinationKey(key: string): CombinationConstraint {
     if (part === '') {
       continue;
     }
-    const [dimension, value] = part.split(':');
+    const [dimension, value] = part.split(':', KEY_PART_COUNT);
     dimensions.push(Number(dimension));
     values.push(Number(value));
   }
@@ -205,7 +226,9 @@ function countNewlyCovered(values: readonly number[], index: CombinationIndex, u
   return count;
 }
 
-/** Every combination of `size` dimension indices out of `count`, each ascending, in lexicographic order. */
+/**
+ * Every combination of `size` dimension indices out of `count`, each ascending, in lexicographic order.
+ */
 function enumerateSubsets(count: number, size: number): number[][] {
   const subsets: number[][] = [];
   const current: number[] = [];
@@ -284,7 +307,9 @@ function pickBestCandidate(
   return best;
 }
 
-/** Picks the value for one dimension that newly covers the most combinations with what is already fixed. */
+/**
+ * Picks the value for one dimension that newly covers the most combinations with what is already fixed.
+ */
 function pickBestValue(
   dimension: number,
   values: readonly number[],
@@ -308,10 +333,12 @@ function pickBestValue(
         gain++;
       }
     }
-    if (gain > bestGain) {
-      bestGain = gain;
-      bestValue = value;
+    if (!(gain > bestGain)) {
+      continue;
     }
+
+    bestGain = gain;
+    bestValue = value;
   }
 
   return bestValue;

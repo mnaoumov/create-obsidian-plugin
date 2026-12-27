@@ -1,10 +1,14 @@
-/** One `allowScripts` entry of the emitted `package.json`: whether npm may run that package's install script. */
+/**
+ * One `allowScripts` entry of the emitted `package.json`: whether npm may run that package's install script.
+ */
 export interface AllowScript {
   readonly isAllowed: boolean;
   readonly packageName: string;
 }
 
-/** One option of the obsidian-dev-toolkit bundler adapters, with its value as TypeScript source. */
+/**
+ * One option of the obsidian-dev-toolkit bundler adapters, with its value as TypeScript source.
+ */
 export interface BuildOption {
   readonly key: string;
   readonly value: string;
@@ -23,13 +27,17 @@ export interface CoverageExclude {
   readonly reason: string;
 }
 
-/** One `.depcheckrc.json` entry: a declared package depcheck cannot see used, and the reference proving it is. */
+/**
+ * One `.depcheckrc.json` entry: a declared package depcheck cannot see used, and the reference proving it is.
+ */
 export interface DepcheckIgnore {
   readonly packageName: string;
   readonly reason: string;
 }
 
-/** One `.lintstagedrc` entry: the glob and the commands registered against it, in registration order. */
+/**
+ * One `.lintstagedrc` entry: the glob and the commands registered against it, in registration order.
+ */
 export interface LintStagedPattern {
   readonly commands: string[];
   readonly pattern: string;
@@ -69,9 +77,11 @@ export class Dependency {
 const FRAMEWORKS_ESBUILD_COMPILES_UNASKED = new Set(['preact', 'react', 'svelte']);
 
 export class TemplateBuilder {
-  /** The emitted `allowScripts` entries, sorted by package name. */
+  /**
+   * The emitted `allowScripts` entries, sorted by package name.
+   */
   public get allowScripts(): AllowScript[] {
-    return [...this._allowScripts.entries()]
+    return [...this._allowScripts]
       .map(([packageName, isAllowed]) => ({ isAllowed, packageName }))
       .sort((a, b) => a.packageName.localeCompare(b.packageName));
   }
@@ -98,13 +108,13 @@ export class TemplateBuilder {
       const flags = [...this._buildStyles].sort((a, b) => a.localeCompare(b));
       options.set('styles', flags.length === 0 ? '{}' : `{ ${flags.map((flag) => `${flag}: true`).join(', ')} }`);
     }
-    return [...options.entries()]
+    return [...options]
       .map(([key, value]) => ({ key, value }))
       .sort((a, b) => a.key.localeCompare(b.key));
   }
 
   public get coverageExcludes(): CoverageExclude[] {
-    return [...this._coverageExcludes.entries()]
+    return [...this._coverageExcludes]
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([path, reason]) => ({
         glob: path.endsWith('/') ? `${path}**` : path,
@@ -115,7 +125,7 @@ export class TemplateBuilder {
   }
 
   public get depcheckIgnores(): DepcheckIgnore[] {
-    return [...this._depcheckIgnores.entries()]
+    return [...this._depcheckIgnores]
       .map(([packageName, reason]) => ({ packageName, reason }))
       .sort((a, b) => a.packageName.localeCompare(b.packageName));
   }
@@ -125,7 +135,7 @@ export class TemplateBuilder {
   }
 
   public get lintStagedPatterns(): LintStagedPattern[] {
-    return [...this._lintStagedPatterns.entries()]
+    return [...this._lintStagedPatterns]
       .map(([pattern, commands]) => ({ commands: [...commands], pattern }))
       .sort((a, b) => a.pattern.localeCompare(b.pattern));
   }

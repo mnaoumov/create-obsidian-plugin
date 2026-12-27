@@ -50,7 +50,9 @@ export interface GeneratorConfig {
   readonly customTemplate?: string;
   readonly fileHashes: Record<string, string>;
   readonly generatorVersion: string;
-  /** The upstream commit an official-sample project was copied from. Absent on every template preset. */
+  /**
+   * The upstream commit an official-sample project was copied from. Absent on every template preset.
+   */
   readonly upstreamCommit?: string;
 }
 
@@ -72,7 +74,9 @@ export interface PackageJson {
  * Excludes `currentYear`, the one numeric field, so an answer-space dimension cannot be declared against
  * a key it could not write a `settingValue` into.
  */
-export type StringAnswerKey = { [Key in keyof Answers]: Answers[Key] extends string ? Key : never }[keyof Answers];
+export type StringAnswerKey = StringKeyMap[keyof Answers];
+
+type StringKeyMap = { [Key in keyof Answers]: Answers[Key] extends string ? Key : never };
 
 /**
  * The PascalCase stem of the plugin's class names (`<Short>Plugin`, `<Short>SettingTab`), derived from the id.

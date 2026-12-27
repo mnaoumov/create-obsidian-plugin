@@ -16,21 +16,37 @@ import type { Dependency } from './template-builder.ts';
  * otherwise invisible pin re-checkable on every dependency sweep.
  */
 export interface PinnedVersion {
-  /** Command whose trimmed stdout is compared against `expect`, or `null` when no mechanical test exists. */
+  /**
+   * Command whose trimmed stdout is compared against `expect`, or `null` when no mechanical test exists.
+   */
   readonly check: null | string;
-  /** The package `check` reads from. When it is absent from the project, `manualCheck` is emitted instead. */
+  /**
+   * The package `check` reads from. When it is absent from the project, `manualCheck` is emitted instead.
+   */
   readonly checkRequires: null | string;
-  /** The value `check` is expected to print while the pin is still required. */
+  /**
+   * The value `check` is expected to print while the pin is still required.
+   */
   readonly expect: null | string;
-  /** How to settle the pin by hand when `check` cannot run. */
+  /**
+   * How to settle the pin by hand when `check` cannot run.
+   */
   readonly manualCheck: null | string;
-  /** Whether the pin also needs an `overrides` entry to reach nested copies in the tree. */
+  /**
+   * Whether the pin also needs an `overrides` entry to reach nested copies in the tree.
+   */
   readonly needsOverride: boolean;
-  /** The `package.json` section the pin lives in. */
+  /**
+   * The `package.json` section the pin lives in.
+   */
   readonly section: string;
-  /** The exact version to pin to. */
+  /**
+   * The exact version to pin to.
+   */
   readonly version: string;
-  /** The condition that justifies the pin, in enough detail to judge whether it still holds. */
+  /**
+   * The condition that justifies the pin, in enough detail to judge whether it still holds.
+   */
   readonly why: string;
 }
 
@@ -173,7 +189,9 @@ export const PINNED_VERSIONS: Record<string, PinnedVersion> = {
   }
 };
 
-/** A package name the registry does not serve, and what came back when it was asked for. */
+/**
+ * A package name the registry does not serve, and what came back when it was asked for.
+ */
 export interface MissingPackage {
   readonly packageName: string;
   readonly reason: string;
@@ -185,11 +203,17 @@ export interface MissingPackage {
  * ({@link ADVISORY_OVERRIDES}) or steps back from a broken release ({@link REGRESSION_OVERRIDES}).
  */
 export interface TransitiveOverride {
-  /** Command whose trimmed stdout is compared against `expect`, or `null` when no mechanical test exists. */
+  /**
+   * Command whose trimmed stdout is compared against `expect`, or `null` when no mechanical test exists.
+   */
   readonly check: null | string;
-  /** The value `check` is expected to print while the override is still required. */
+  /**
+   * The value `check` is expected to print while the override is still required.
+   */
   readonly expect: null | string;
-  /** How to read the `check` result, and what would make the override droppable. */
+  /**
+   * How to read the `check` result, and what would make the override droppable.
+   */
   readonly manualCheck: null | string;
   /**
    * The direct dependencies whose subtree carries the package; the override is emitted when the project
@@ -201,9 +225,13 @@ export interface TransitiveOverride {
    * every `standalone` + wdio project with a permanently red `npm audit`.
    */
   readonly requires: readonly string[];
-  /** The spec to force every copy in the tree onto. */
+  /**
+   * The spec to force every copy in the tree onto.
+   */
   readonly spec: string;
-  /** The advisory or the breakage, why it cannot be fixed by bumping a direct dependency, and why this spec is safe. */
+  /**
+   * The advisory or the breakage, why it cannot be fixed by bumping a direct dependency, and why this spec is safe.
+   */
   readonly why: string;
 }
 
@@ -313,13 +341,21 @@ export const REGRESSION_OVERRIDES: Record<string, TransitiveOverride> = {
   }
 };
 
-/** An `overrides` entry that points a package's peer edges at the project's own copy, with npm's `$<name>` shorthand. */
+/**
+ * An `overrides` entry that points a package's peer edges at the project's own copy, with npm's `$<name>` shorthand.
+ */
 export interface PeerOverride {
-  /** Command whose trimmed stdout is compared against `expect`, or `null` when no mechanical test exists. */
+  /**
+   * Command whose trimmed stdout is compared against `expect`, or `null` when no mechanical test exists.
+   */
   readonly check: null | string;
-  /** The value `check` is expected to print while the override is still required. */
+  /**
+   * The value `check` is expected to print while the override is still required.
+   */
   readonly expect: null | string;
-  /** How to read the `check` result, and what would make the override droppable. */
+  /**
+   * How to read the `check` result, and what would make the override droppable.
+   */
   readonly manualCheck: null | string;
   /**
    * The direct dependencies whose subtree carries the stale peer range, as in {@link TransitiveOverride.requires}.
@@ -328,7 +364,9 @@ export interface PeerOverride {
    * names the project's own spec and npm refuses the shorthand for a package the project does not declare.
    */
   readonly requires: readonly string[];
-  /** The stale peer range, why no direct bump clears it, and why the project's own version is safe there. */
+  /**
+   * The stale peer range, why no direct bump clears it, and why the project's own version is safe there.
+   */
   readonly why: string;
 }
 
@@ -353,9 +391,13 @@ export const PEER_OVERRIDES: Record<string, PeerOverride> = {
   }
 };
 
-/** An advisory with no patched release, which the gate lets through and a framework project lists as an exception. */
+/**
+ * An advisory with no patched release, which the gate lets through and a framework project lists as an exception.
+ */
 export interface UnpatchedAdvisory {
-  /** The package with the advisory, how the project reaches it, and why nothing can clear it. */
+  /**
+   * The package with the advisory, how the project reaches it, and why nothing can clear it.
+   */
   readonly reason: string;
   /**
    * The direct dependencies whose subtree carries the advisory, as in {@link TransitiveOverride.requires}.
@@ -436,12 +478,16 @@ const FALLBACK_VERSION = 'latest';
 const JSON_INDENT_SPACES = 2;
 const REGISTRY_URL = 'https://registry.npmjs.org';
 
-/** Simultaneous registry lookups during a package-existence sweep. Polite, and fast enough at this size. */
+/**
+ * Simultaneous registry lookups during a package-existence sweep. Polite, and fast enough at this size.
+ */
 const REGISTRY_CONCURRENCY = 10;
 
 const NOT_FOUND = 404;
 
-/** The registry's small packument, which lists the versions without every version's whole manifest. */
+/**
+ * The registry's small packument, which lists the versions without every version's whole manifest.
+ */
 const ABBREVIATED_PACKUMENT_MEDIA_TYPE = 'application/vnd.npm.install-v1+json';
 
 /**
@@ -465,13 +511,17 @@ export const CONSTRAINING_PACKAGES: readonly string[] = [
   '@mnaoumov/obsidian-lib'
 ];
 
-/** One thing {@link resolveVersions} has to tell the user. */
+/**
+ * One thing {@link resolveVersions} has to tell the user.
+ */
 export interface VersionNote {
   readonly level: 'info' | 'warn';
   readonly message: string;
 }
 
-/** Where {@link resolveVersions} sends its {@link VersionNote}s. */
+/**
+ * Where {@link resolveVersions} sends its {@link VersionNote}s.
+ */
 export type VersionNoteReporter = (note: VersionNote) => void;
 
 interface AbbreviatedPackument {
@@ -492,16 +542,24 @@ interface PackageManifest {
 }
 
 interface Resolution {
-  /** The registry's `latest` when the constraint held the package below it, otherwise `null`. */
+  /**
+   * The registry's `latest` when the constraint held the package below it, otherwise `null`.
+   */
   readonly heldBelow: null | string;
-  /** The toolkit whose range held the package, otherwise `null`. */
+  /**
+   * The toolkit whose range held the package, otherwise `null`.
+   */
   readonly heldBy: null | string;
   readonly spec: string;
-  /** The concrete version the spec was built from. */
+  /**
+   * The concrete version the spec was built from.
+   */
   readonly version: string;
 }
 
-/** The range a toolkit declares for a package, and which toolkit declares it. */
+/**
+ * The range a toolkit declares for a package, and which toolkit declares it.
+ */
 interface VersionConstraint {
   readonly by: string;
   readonly range: string;
@@ -612,7 +670,7 @@ export function buildPinnedVersionsJson(dependencies: readonly Dependency[]): st
 export function buildPnpmOverrides(dependencies: readonly Dependency[]): Record<string, string> {
   const overrides: Record<string, string> = {};
   for (const [packageName, spec] of Object.entries(buildOverrides(dependencies))) {
-    if (packageName in PEER_OVERRIDES) {
+    if (Object.hasOwn(PEER_OVERRIDES, packageName)) {
       continue;
     }
     overrides[packageName] = spec.startsWith('$') ? PINNED_VERSIONS[spec.slice(1)]?.version ?? spec : spec;
@@ -702,7 +760,9 @@ export async function findMissingPackages(packageNames: readonly string[]): Prom
   return missing.sort((a, b) => a.packageName.localeCompare(b.packageName));
 }
 
-/** Logs one {@link VersionNote} through `clack` at its level. */
+/**
+ * Logs one {@link VersionNote} through `clack` at its level.
+ */
 export function logVersionNote(note: VersionNote): void {
   log[note.level](note.message);
 }
@@ -772,7 +832,7 @@ export async function resolveVersions(
     }
     const manifest = await fetchManifest(constrainer, resolution.version);
     for (const [packageName, range] of Object.entries({ ...manifest?.peerDependencies, ...manifest?.dependencies })) {
-      constraints.set(packageName, [...constraints.get(packageName) ?? [], { by: constrainer, range }]);
+      constraints.set(packageName, [...(constraints.get(packageName) ?? []), { by: constrainer, range }]);
     }
   }
 
@@ -789,20 +849,21 @@ export async function resolveVersions(
   return resolved;
 }
 
-/** Fetches the `package.json` the registry serves for one published version, or `null` when the lookup fails. */
+/**
+ * Fetches the `package.json` the registry serves for one published version, or `null` when the lookup fails.
+ */
 async function fetchManifest(packageName: string, version: string): Promise<null | PackageManifest> {
   try {
     const response = await fetch(`${REGISTRY_URL}/${packageName}/${version}`);
-    if (!response.ok) {
-      return null;
-    }
-    return await response.json() as PackageManifest;
+    return response.ok ? (await response.json() as PackageManifest) : null;
   } catch {
     return null;
   }
 }
 
-/** Every version the registry has published for `packageName`, or `null` when the lookup fails. */
+/**
+ * Every version the registry has published for `packageName`, or `null` when the lookup fails.
+ */
 async function fetchPublishedVersions(packageName: string): Promise<null | string[]> {
   try {
     const response = await fetch(`${REGISTRY_URL}/${packageName}`, { headers: { accept: ABBREVIATED_PACKUMENT_MEDIA_TYPE } });
@@ -825,7 +886,7 @@ function getPeerOverrides(dependencies: readonly Dependency[]): [string, PeerOve
 function getPinnedPackageNames(dependencies: readonly Dependency[]): string[] {
   return dependencies
     .map((dependency) => dependency.packageName)
-    .filter((packageName) => packageName in PINNED_VERSIONS)
+    .filter((packageName) => Object.hasOwn(PINNED_VERSIONS, packageName))
     .sort((a, b) => a.localeCompare(b));
 }
 
@@ -840,13 +901,12 @@ function hasPackage(dependencies: readonly Dependency[], packageName: string): b
 }
 
 function isCaretWithin(version: null | string, range: string): boolean {
-  if (version === null || validRange(range) === null) {
-    return false;
-  }
-  return subset(`^${version}`, range);
+  return !(version === null || validRange(range) === null) && subset(`^${version}`, range);
 }
 
-/** Asks the registry for one package, returning why it is missing or `null` when it is there. */
+/**
+ * Asks the registry for one package, returning why it is missing or `null` when it is there.
+ */
 async function lookUpPackage(packageName: string): Promise<null | string> {
   try {
     const response = await fetch(`${REGISTRY_URL}/${packageName}`, { method: 'HEAD' });

@@ -15,7 +15,9 @@ import {
   validatePluginName
 } from './directory-constraints.ts';
 
-/** A description one character past the cap, built rather than typed out. */
+/**
+ * A description one character past the cap, built rather than typed out.
+ */
 const OVER_LONG_DESCRIPTION = `Does ${'a'.repeat(MAX_DESCRIPTION_LENGTH)}.`;
 
 describe('the plugin id', () => {

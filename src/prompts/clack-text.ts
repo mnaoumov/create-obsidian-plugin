@@ -18,7 +18,7 @@ import {
   throwGoBackOnCancel
 } from './clack-utils.ts';
 
-interface TextWithCompletionOptions {
+interface TextParams {
   readonly defaultValue?: string | undefined;
   readonly message: string;
   readonly placeholder?: string | undefined;
@@ -29,9 +29,9 @@ interface TextWithCompletionOptions {
 class TextPromptWithCompletion extends TextPrompt {
   private readonly completionValue: string;
 
-  public constructor(opts: TextOptions) {
-    super(opts);
-    this.completionValue = opts.defaultValue ?? opts.placeholder ?? '';
+  public constructor(options: TextOptions) {
+    super(options);
+    this.completionValue = options.defaultValue ?? options.placeholder ?? '';
   }
 
   protected override _isActionKey(char: string | undefined, key: Key): boolean {
@@ -44,59 +44,56 @@ class TextPromptWithCompletion extends TextPrompt {
   }
 
   private shouldComplete(key: Key): boolean {
-    if (this.userInput || !this.completionValue) {
-      return false;
-    }
-    return key.name === 'tab' || key.name === 'right' || key.name === 'end';
+    return !(this.userInput || !this.completionValue) && (key.name === 'tab' || key.name === 'right' || key.name === 'end');
   }
 }
 
-export async function text(opts: TextWithCompletionOptions): Promise<string> {
-  const textOpts: TextOptions = {
+export async function text(params: TextParams): Promise<string> {
+  const textOptions: TextOptions = {
     render() {
-      const withGuide = settings.withGuide;
-      const header = `${withGuide ? `${styleText('gray', S_BAR)}\n` : ''}${$symbol(this.state)}  ${opts.message}\n`;
-      const placeholderDisplay = opts.placeholder
-        ? styleText('inverse', opts.placeholder[0] ?? '') + styleText('dim', opts.placeholder.slice(1))
+      const hasGuide = settings.withGuide;
+      const header = `${hasGuide ? `${styleText('gray', S_BAR)}\n` : ''}${$symbol(this.state)}  ${params.message}\n`;
+      const placeholderDisplay = params.placeholder
+        ? styleText('inverse', params.placeholder[0] ?? '') + styleText('dim', params.placeholder.slice(1))
         : styleText(['inverse', 'hidden'], '_');
       const input = this.userInput ? this.userInputWithCursor : placeholderDisplay;
-      const val = this.value ?? '';
+      const value = this.value ?? '';
 
       switch (this.state) {
         case 'cancel': {
-          const strikeVal = val ? `  ${styleText(['strikethrough', 'dim'], val)}` : '';
-          const bar = withGuide ? styleText('gray', S_BAR) : '';
-          return `${header}${bar}${strikeVal}${val.trim() ? `\n${bar}` : ''}`;
+          const strikeValue = value ? `  ${styleText(['strikethrough', 'dim'], value)}` : '';
+          const bar = hasGuide ? styleText('gray', S_BAR) : '';
+          return `${header}${bar}${strikeValue}${value.trim() ? `\n${bar}` : ''}`;
         }
         case 'error': {
-          const errorMsg = this.error ? `  ${styleText('yellow', this.error)}` : '';
-          const bar = withGuide ? `${styleText('yellow', S_BAR)}  ` : '';
-          const barEnd = withGuide ? styleText('yellow', S_BAR_END) : '';
-          return `${header.trim()}\n${bar}${input}\n${barEnd}${errorMsg}\n`;
+          const errorMessage = this.error ? `  ${styleText('yellow', this.error)}` : '';
+          const bar = hasGuide ? `${styleText('yellow', S_BAR)}  ` : '';
+          const barEnd = hasGuide ? styleText('yellow', S_BAR_END) : '';
+          return `${header.trim()}\n${bar}${input}\n${barEnd}${errorMessage}\n`;
         }
         case 'submit': {
-          const dimVal = val ? `  ${styleText('dim', val)}` : '';
-          const bar = withGuide ? styleText('gray', S_BAR) : '';
-          return `${header}${bar}${dimVal}`;
+          const dimValue = value ? `  ${styleText('dim', value)}` : '';
+          const bar = hasGuide ? styleText('gray', S_BAR) : '';
+          return `${header}${bar}${dimValue}`;
         }
         default: {
-          const bar = withGuide ? `${styleText('cyan', S_BAR)}  ` : '';
-          const barEnd = withGuide ? styleText('cyan', S_BAR_END) : '';
+          const bar = hasGuide ? `${styleText('cyan', S_BAR)}  ` : '';
+          const barEnd = hasGuide ? styleText('cyan', S_BAR_END) : '';
           return `${header}${bar}${input}\n${barEnd}\n`;
         }
       }
     },
-    validate: opts.validate
+    validate: params.validate
   };
 
-  if (opts.defaultValue !== undefined) {
-    textOpts.defaultValue = opts.defaultValue;
+  if (params.defaultValue !== undefined) {
+    textOptions.defaultValue = params.defaultValue;
   }
-  if (opts.placeholder !== undefined) {
-    textOpts.placeholder = opts.placeholder;
+  if (params.placeholder !== undefined) {
+    textOptions.placeholder = params.placeholder;
   }
 
-  const prompt = new TextPromptWithCompletion(textOpts);
+  const prompt = new TextPromptWithCompletion(textOptions);
   prompt.on('key', (_char, key) => {
     if (key.name === 'escape') {
       setEscapeCancel();

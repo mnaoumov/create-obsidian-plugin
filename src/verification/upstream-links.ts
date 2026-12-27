@@ -8,20 +8,34 @@
  * is also what keeps the check off the network.
  */
 
-/** The repository the links point into. */
+/**
+ * The repository the links point into.
+ */
 export const UPSTREAM_REPOSITORY_URL = 'https://github.com/mnaoumov/obsidian-lib';
 
-/** One cited location in obsidian-lib. */
+/**
+ * One cited location in obsidian-lib.
+ */
 export interface UpstreamLink {
-  /** The file of this repo that cites it, relative to the repo root. */
+  /**
+   * The file of this repo that cites it, relative to the repo root.
+   */
   readonly file: string;
-  /** `blob` / `raw` name a file, `tree` names a directory. */
+  /**
+   * `blob` / `raw` name a file, `tree` names a directory.
+   */
   readonly kind: 'blob' | 'raw' | 'tree';
-  /** One-based. */
+  /**
+   * One-based.
+   */
   readonly line: number;
-  /** The path inside the repository, with no leading or trailing slash. */
+  /**
+   * The path inside the repository, with no leading or trailing slash.
+   */
   readonly path: string;
-  /** The branch, tag or commit the link reads from. */
+  /**
+   * The branch, tag or commit the link reads from.
+   */
   readonly ref: string;
   readonly url: string;
 }
@@ -33,10 +47,14 @@ export interface UpstreamLink {
  */
 const LINK_PATTERN = /https:\/\/github\.com\/mnaoumov\/obsidian-lib\/(?<kind>blob|raw|tree)\/(?<ref>[^/\s]+)\/(?<path>[^\s)\]"'`<>#?${}]+)/g;
 
-/** Sentence punctuation that ends a prose line, never a path. */
+/**
+ * Sentence punctuation that ends a prose line, never a path.
+ */
 const TRAILING_PUNCTUATION = /[.,;:!]+$/;
 
-/** A cited location with nothing at it. */
+/**
+ * A cited location with nothing at it.
+ */
 export interface DeadUpstreamLink {
   readonly link: UpstreamLink;
   readonly reason: string;
@@ -80,7 +98,9 @@ export function findDeadUpstreamLinks(links: readonly UpstreamLink[], filesAt: (
   return dead;
 }
 
-/** Every link into obsidian-lib's source tree that `text` cites, a templated one excepted. */
+/**
+ * Every link into obsidian-lib's source tree that `text` cites, a templated one excepted.
+ */
 export function findUpstreamLinks(file: string, text: string): UpstreamLink[] {
   const links: UpstreamLink[] = [];
   const lines = text.split('\n');

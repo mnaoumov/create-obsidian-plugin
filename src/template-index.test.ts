@@ -19,7 +19,7 @@ import {
 
 import {
   getLogicalTemplatePath,
-  indexTemplateDir
+  indexTemplateDirectory
 } from './template-index.ts';
 
 let root: string;
@@ -51,10 +51,10 @@ describe('getLogicalTemplatePath', () => {
   });
 });
 
-describe('indexTemplateDir', () => {
+describe('indexTemplateDirectory', () => {
   it('maps each logical path to the file on disk', () => {
     writeTemplates(['scripts/(build)/build.ts.ejs', 'scripts/gate.ts.ejs']);
-    expect([...indexTemplateDir(root)].sort()).toEqual([
+    expect([...indexTemplateDirectory(root)].sort()).toEqual([
       ['scripts/build.ts.ejs', 'scripts/(build)/build.ts.ejs'],
       ['scripts/gate.ts.ejs', 'scripts/gate.ts.ejs']
     ]);
@@ -62,10 +62,10 @@ describe('indexTemplateDir', () => {
 
   it('refuses two files that resolve to one logical path', () => {
     writeTemplates(['scripts/(build)/build.ts.ejs', 'scripts/(dev)/build.ts.ejs']);
-    expect(() => indexTemplateDir(root)).toThrow(/resolve to scripts\/build\.ts\.ejs/);
+    expect(() => indexTemplateDirectory(root)).toThrow(/resolve to scripts\/build\.ts\.ejs/);
   });
 
   it('returns an empty index for a root that does not exist', () => {
-    expect(indexTemplateDir(join(root, 'missing')).size).toBe(0);
+    expect(indexTemplateDirectory(join(root, 'missing')).size).toBe(0);
   });
 });

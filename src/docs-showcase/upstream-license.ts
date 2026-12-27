@@ -1,10 +1,14 @@
-/** Licenses recognized by a phrase of their text, so the notice names the license rather than its first line. */
+/**
+ * Licenses recognized by a phrase of their text, so the notice names the license rather than its first line.
+ */
 const KNOWN_LICENSES: readonly (readonly [string, string])[] = [
   ['0BSD', 'Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted.'],
   ['MIT', 'Permission is hereby granted, free of charge, to any person obtaining a copy']
 ];
 
-/** The phrase that grants the license to the code examples alone, the rest of the repository staying proprietary. */
+/**
+ * The phrase that grants the license to the code examples alone, the rest of the repository staying proprietary.
+ */
 const CODE_EXAMPLES_EXCEPTION = 'Code examples contained in fenced code blocks are open source and licensed under';
 
 const ALL_RIGHTS_RESERVED_PATTERN = /\s*All rights reserved\.?/i;
@@ -30,8 +34,8 @@ export function describeUpstreamLicense(text: string, repo: string): string {
   }
 
   const copyrightLine = text.split(/\r?\n/).map((line) => line.trim()).find((line) => /^Copyright\b/i.test(line)) ?? '';
-  const reservesRights = ALL_RIGHTS_RESERVED_PATTERN.test(flatText);
-  if (!reservesRights) {
+  const doesReserveRights = ALL_RIGHTS_RESERVED_PATTERN.test(flatText);
+  if (!doesReserveRights) {
     return copyrightLine === '' ? `${name}, the license of ${repo}` : `${name} (${copyrightLine}), the license of ${repo}`;
   }
 
