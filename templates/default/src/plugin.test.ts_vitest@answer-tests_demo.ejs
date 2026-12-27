@@ -47,7 +47,7 @@
   it('renders its code blocks and level 6 headings', async () => {
     const host = PluginHost.fromOriginalType2__(plugin);
     const codeBlockEl = createDiv();
-    host.markdownCodeBlockProcessors__.get('sample-code-block-processor')?.('source', codeBlockEl, castTo({}));
+    host.markdownCodeBlockProcessors__.get('<%- _sampleCodeBlockLanguage %>')?.('source', codeBlockEl, castTo({}));
     expect(codeBlockEl.textContent).toBe('Sample code block processor');
 
     const headingEl = createDiv('el-h6');

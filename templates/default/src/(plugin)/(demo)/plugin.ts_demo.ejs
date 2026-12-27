@@ -110,7 +110,8 @@ export class Plugin extends PluginBase {
     const INTERVAL_IN_MILLISECONDS = 60_000;
     this.registerInterval(window.setInterval(this.handleSampleIntervalTick.bind(this), INTERVAL_IN_MILLISECONDS));
 
-    this.registerMarkdownCodeBlockProcessor('sample-code-block-processor', this.handleSampleCodeBlockProcessor.bind(this));
+    // Obsidian allows one processor per language in the whole vault, so the language starts with the plugin's name.
+    this.registerMarkdownCodeBlockProcessor('<%- _sampleCodeBlockLanguage %>', this.handleSampleCodeBlockProcessor.bind(this));
 
     this.registerMarkdownPostProcessor(this.handleSampleMarkdownPostProcessor.bind(this));
 

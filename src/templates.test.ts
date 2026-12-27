@@ -2667,6 +2667,24 @@ describe('copyTemplates', () => {
     expect(vitestConfig).toContain('environment: \'jsdom\'');
   });
 
+  // A code block language is global to the vault and takes one processor, so a fixed one clashed between any two
+  // Generated plugins.
+  it('names the sample code block after the plugin, in the plugin and in its test', () => {
+    const cases = [
+      ['My Tool', 'my-tool-code-block'],
+      ['CodeScript Toolkit', 'codescript-toolkit-code-block'],
+      ['C++ Runner (beta)', 'c-runner-beta-code-block'],
+      ['(+)', 'my-id-code-block']
+    ] as const;
+    for (const testRunner of ['jest', 'vitest']) {
+      for (const [pluginName, language] of cases) {
+        copyTemplates({ ...makeAnswers({ preset: 'demo', testRunner }), pluginId: 'my-id', pluginName }, targetDir, '1.0.0', null);
+        expect(readFileSync(join(targetDir, 'src/plugin.ts'), 'utf-8'), pluginName).toContain(`registerMarkdownCodeBlockProcessor('${language}', `);
+        expect(readFileSync(join(targetDir, 'src/plugin.test.ts'), 'utf-8'), pluginName).toContain(`markdownCodeBlockProcessors__.get('${language}')`);
+      }
+    }
+  });
+
   // Compiling a single-file component needs a plugin that is a dependency only of the chosen bundler, so
   // Both runners alias `.svelte` / `.vue` to a stub instead. Not optional on `preset: demo`, whose
   // `plugin.ts` imports the svelte view unconditionally -- without the stub it cannot be imported at all.
