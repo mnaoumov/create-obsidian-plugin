@@ -2853,6 +2853,58 @@ describe('copyTemplates', () => {
     expect(words).not.toContain('Li');
   });
 
+  // The coined words of this test and the next, which this repository's own spellcheck must not learn:
+  // cspell:ignore Zettelkastenish zettel vorbixq zettelq vorbix Xifyer Qwxtable
+  it('lists the words of the plugin name, the plugin id and the funding handle in cspell, in lower case and once each', () => {
+    copyTemplates(
+      makeAnswers({
+        fundingPlatform: 'ko-fi',
+        fundingUsername: 'vorbixq',
+        pluginId: 'my-codescript-zettel',
+        pluginName: 'My CodeScript Zettelkastenish',
+        spellChecker: 'cspell'
+      }),
+      targetDirectory,
+      '1.0.0',
+      null
+    );
+    const { words } = JSON.parse(readFileSync(join(targetDirectory, 'cspell.json'), 'utf-8')) as CspellConfig;
+    for (const word of ['codescript', 'zettelkastenish', 'zettel', 'vorbixq']) {
+      expect(words.filter((other) => other.toLowerCase() === word), word).toStrictEqual([word]);
+    }
+    expect(words).not.toContain('my');
+  });
+
+  // Every tier's fixture is named `My Tool`, two dictionary words, so none of them sees a coined id or name. These hold an
+  // Inner capital and a digit, the two places where cspell splits a word.
+  it.each(['standalone', 'all-in-one', 'demo'])('emits a project on %s that passes its own spellcheck with a coined plugin id and name', {
+    timeout: DPRINT_CHECK_TIMEOUT_IN_MILLISECONDS
+  }, (preset) => {
+    copyTemplates(
+      makeAnswers({
+        ...PLUGIN_SHAPED_ANSWERS,
+        fundingPlatform: 'ko-fi',
+        fundingUsername: 'vorbixq',
+        internationalization: 'i18next',
+        pluginId: 'codescript-zettelq2vorbix',
+        pluginName: 'CodeScript LaTeXifyer Qwxtable2',
+        preset
+      }),
+      targetDirectory,
+      '1.0.0',
+      null
+    );
+    expect(readFileSync(join(targetDirectory, '.github/FUNDING.yml'), 'utf-8')).toContain('vorbixq');
+
+    const cspellBin = join(process.cwd(), 'node_modules/cspell/bin.mjs');
+    const spellcheck = spawnSync(process.execPath, [cspellBin, '--no-progress', '--no-summary', '--dot', '**'], {
+      cwd: targetDirectory,
+      encoding: 'utf-8'
+    });
+    expect(`${spellcheck.stdout}${spellcheck.stderr}`).toBe('');
+    expect(spellcheck.status).toBe(0);
+  });
+
   // The coverage report is written after the gate's spellcheck, so neither the gate nor CI ever sees it.
   it('keeps the coverage report out of git and out of cspell', () => {
     copyTemplates(makeAnswers({ spellChecker: 'cspell', testRunner: 'vitest' }), targetDirectory, '1.0.0', null);
