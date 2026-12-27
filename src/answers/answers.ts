@@ -83,3 +83,17 @@ export type StringAnswerKey = { [Key in keyof Answers]: Answers[Key] extends str
 export function getPluginShortName(pluginId: string): string {
   return pluginId.split('-').map((word) => (word[0] ?? '').toUpperCase() + word.slice(1)).join('');
 }
+
+/**
+ * The language of the code block the `demo` preset's sample processor renders: the plugin's name in kebab-case, then
+ * `code-block`.
+ *
+ * A language is global to the vault, and Obsidian refuses a second processor for one, so a fixed name would make any two
+ * generated plugins clash. It is built from the name rather than the id, because the name is what users know a plugin by.
+ * A capital inside a word starts no new word: `CodeScript Toolkit` gives `codescript-toolkit-code-block`. The id stands in
+ * for a name with no letter or digit, which the Community directory's character set allows.
+ */
+export function getSampleCodeBlockLanguage(answers: Pick<Answers, 'pluginId' | 'pluginName'>): string {
+  const words = answers.pluginName.toLowerCase().match(/[a-z0-9]+/g) ?? [answers.pluginId];
+  return [...words, 'code-block'].join('-');
+}

@@ -28,7 +28,8 @@ import type {
 
 import {
   CONFIG_FILE_NAME,
-  getPluginShortName
+  getPluginShortName,
+  getSampleCodeBlockLanguage
 } from './answers/answers.ts';
 import { readDocsShowcaseFiles } from './docs-showcase/docs-showcase-files.ts';
 import { resolveFeature } from './feature-option.ts';
@@ -401,6 +402,7 @@ export function copyTemplates(
     // `<owner>/<repo>` slug from it, so `lint:md` cannot check the README without it.
     _repositoryUrl: `git+https://github.com/${answers.authorGitHubName}/obsidian-${answers.pluginId}.git`,
     _resolutions: Object.entries(buildResolutions(dependencies)).map(([packageName, spec]) => ({ packageName, spec })),
+    _sampleCodeBlockLanguage: getSampleCodeBlockLanguage(answers),
     _scripts: builder.scripts,
     _sentenceCaseBrands: builder.sentenceCaseBrands,
     _toolkitWorkflowRef: getToolkitWorkflowRef(emittedDependencies.find((dependency) => dependency.packageName === TOOLKIT_PACKAGE_NAME)?.version),
