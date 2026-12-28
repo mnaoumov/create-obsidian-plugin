@@ -21,7 +21,7 @@ export const eslintConfigs: Linter.Config[] = defineEslintConfigs({
             'error',
             ...noRestrictedSyntaxRuleEntries,
             {
-              message: 'Avoid dynamic import(). Use static imports instead. Only use dynamic imports for lazy/conditional loading.',
+              message: 'Avoid dynamic import(). Use static imports instead. Only use dynamic imports for deferred/conditional loading.',
               selector: 'ImportExpression'
             }
           ],

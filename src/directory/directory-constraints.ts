@@ -21,7 +21,7 @@
  * - **A description may say `plugin`; it may not refer to ITSELF.** `Enhances Note composer core
  *   plugin.` and `...not plugin updates...` are both published and both passed the review untouched,
  *   because each names something other than itself. Only the self-referential phrasings are matched.
- * - **A description has no character whitelist.** Seven live listings carry backticks, em dashes,
+ * - **A description has no character allowlist.** Seven live listings carry backticks, em dashes,
  *   parentheses, colons and slashes, and the directory flagged none of them. Only emoji are rejected.
  *
  * The no-`Obsidian`-in-a-description rule has the opposite provenance: the directory enforces it and no
