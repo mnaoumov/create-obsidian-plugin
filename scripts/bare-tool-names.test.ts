@@ -133,6 +133,7 @@ it('marks every tool name as code in the repository\'s own Markdown and in every
     'CHANGELOG.md',
     'templates/docs-showcase/files/src/docs/README.md',
     ...listFiles(join('.github', 'ISSUE_TEMPLATE'), (path) => /\.ya?ml$/.test(path)),
+    ...listFiles(join('docs', 'agents'), (path) => path.endsWith('.md')),
     ...listFiles(join('docs', 'src'), (path) => /\.mdx?$/.test(path)),
     ...listFiles(join('templates', 'default'), (path) => /\.md(?:@[^/]*)?\.ejs$/.test(path) || /\/ISSUE_TEMPLATE\/[^/]+\.yml\.ejs$/.test(path))
   ];
