@@ -1,0 +1,15 @@
+# The generated `demo-vault/`
+
+## The toolkit presets ship a demo vault
+
+`demo-vault/` is the generated plugin's documentation: notes that explain each feature and demonstrate it with `code-button`s run by `CodeScript Toolkit`. `@mnaoumov/obsidian-dev-toolkit` archives it into the `GitHub` release and injects the built plugin plus the `demo-vault-helper` bootstrap plugin into the archived copy, so the vault commits nothing under `.obsidian/plugins/` and none of the four `app.json` settings the library owns.
+
+The vault's `_assets/CodeScriptToolkit/demoSetup.ts` imports `@mnaoumov/obsidian-lib/community-plugins`, which `CodeScript Toolkit` serves to vault scripts from 13.8.0. A vault script takes its modules from what that plugin serves, not from `node_modules`, so the render tier's `undeclared-dependency` check skips `demo-vault/`: `package.json` does not govern a vault script's imports.
+
+`demoSetup.ts` and `startup.ts` are type-checked and linted like `src/`. They are a project of their own, `_assets/CodeScriptToolkit/tsconfig.json` (composite, `module: preserve`, `moduleResolution: bundler`, declarations into `dist/demo-vault-setup`), which the root `tsconfig.json` references, so `build:compile`'s `tsc --build` reaches them and `ESLint`'s project service finds them there. It names `@obsidian-typings/obsidian-public-latest` as its only `types`, and every `framework` preset installs that package (`configureDemoVault` in `src/features/preset/demo-vault.ts`): the setup code runs inside Obsidian, not inside the plugin, so the `apiSubset` answer does not bind it, and running a command needs `app.commands`, which only those typings declare. The root program keeps the chosen subset. `@mnaoumov/obsidian-dev-toolkit` 11.0.0 puts the two files on the source rules and re-includes them past the template's `demo-vault/**` ignore; before it, the vault code was checked by nothing.
+
+Only the `framework` presets get one: `standalone` has no release flow to do the injecting, so its vault would never reach a release — and the root README's `## Demo vault` section is omitted there for the same reason.
+
+A note that only some answers need is registered by that answer's `configure` behind `isFrameworkPreset`, and reaches the vault through seams rather than conditionals: `00 Start.md` renders a `features` section inside its `## Features` table (the coverage suite fails a note `00 Start.md` does not reach), and `01 Sample commands.md` and `demoSetup.ts` each render a `commands` section. `wasm` is the one user today, with `03 WebAssembly.md`. Each seam renders nothing on a project that did not answer for it.
+
+Two suites guard it, both emitted only when the preset is `framework` AND the test runner is `vitest` (both are `vitest` suites): `registerDemoVaultCoverageSuite` reads the notes without launching Obsidian, and `registerDemoVaultButtonSuite` clicks every button in a real one. The button suite needs `demo-vault/` opened in Obsidian once so `CodeScript Toolkit` installs — see the generated `CONTRIBUTING.md`.
