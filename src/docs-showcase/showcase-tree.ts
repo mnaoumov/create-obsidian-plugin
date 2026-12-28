@@ -99,7 +99,7 @@ const MAX_SLUG_LENGTH = 40;
 const POSITION_DIGITS = 2;
 
 /**
- * The generated `index.ts`: one lazily loaded entry per runnable snippet.
+ * The generated `index.ts`: one entry loaded on demand per runnable snippet.
  *
  * @param entries - Every entry; only the runnable ones are listed.
  * @returns The module source.

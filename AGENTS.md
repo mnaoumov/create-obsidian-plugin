@@ -787,7 +787,7 @@ forbids, so the two are kept in step by hand. Change one and change the other.
 
 **Two checks the obvious reading of the rules gets wrong**, both measured across the live listings:
 a description may say `plugin` and may not refer to *itself* (`Enhances Note composer core plugin.` is
-published and passed the review), and a description has no character whitelist — backticks, em dashes,
+published and passed the review), and a description has no character allowlist — backticks, em dashes,
 parentheses, colons and slashes are all live and unflagged, so only emoji are rejected. A third has the
 opposite provenance: `Obsidian` is banned from a description by the review and by no Obsidian document.
 

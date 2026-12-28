@@ -118,7 +118,7 @@ describe('the plugin description', () => {
     expect(validatePluginDescription('Renders notes 🎉 faster.')).toMatch(/not contain emoji/);
   });
 
-  // Seven live listings carry these and the directory flagged none, so there is no character whitelist.
+  // Seven live listings carry these and the directory flagged none, so there is no character allowlist.
   it('accepts backticks, em dashes, parentheses, colons and slashes', () => {
     expect(validatePluginDescription('Adds a `code-button` block — run it inline.')).toBeUndefined();
     expect(validatePluginDescription('Splits notes: by heading, by block, or by line/paragraph.')).toBeUndefined();
