@@ -1646,6 +1646,16 @@ describe('copyTemplates', () => {
     expect(config.fileHashes['scripts/commit.ts']).toBe(commitHash);
   });
 
+  it.each(
+    [
+      { expected: 'await exec(\'czg\', { isInteractive: true });', preset: 'all-in-one' },
+      { expected: 'execSync(\'czg\', { stdio: \'inherit\' });', preset: 'standalone' }
+    ] as const
+  )('gives the commit prompt the terminal on the $preset preset', ({ expected, preset }) => {
+    copyTemplates(makeAnswers({ commitLinting: 'conventional-commits', preset }), targetDirectory, '1.0.0', null);
+    expect(readFileSync(join(targetDirectory, 'scripts', 'commit.ts'), 'utf-8')).toContain(expected);
+  });
+
   it('adds the commit script only when commit linting is on', () => {
     copyTemplates(makeAnswers({ commitLinting: 'conventional-commits' }), targetDirectory, '1.0.0', null);
     const withLinting = JSON.parse(readFileSync(join(targetDirectory, 'package.json'), 'utf-8')) as ParsedPackageJson;
