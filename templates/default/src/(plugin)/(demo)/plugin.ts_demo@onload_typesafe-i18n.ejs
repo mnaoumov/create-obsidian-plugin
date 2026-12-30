@@ -1,7 +1,7 @@
 
     this.addCommand({
       callback: (): void => {
-        new Notice(t('greeting'));
+        this.pluginNoticeComponent.showNotice(t('greeting'));
       },
       id: 'greeting',
       name: 'Greeting'

@@ -1,7 +1,9 @@
-import {
-  App,
-  Notice
-} from 'obsidian-test-mocks/obsidian';
+import type { PluginNoticeComponent } from '@mnaoumov/obsidian-lib/components/plugin-notice-component';
+import type { Notice } from 'obsidian';
+
+import { castTo } from '@mnaoumov/typescript-lib/object-utils';
+import { strictProxy } from '@mnaoumov/typescript-test-toolkit/strict-proxy';
+import { App } from 'obsidian-test-mocks/obsidian';
 <%- render('test-imports') -%>
 
 import { SampleSuggestModal } from './sample-suggest-modal.ts';
@@ -9,11 +11,11 @@ import { SampleSuggestModal } from './sample-suggest-modal.ts';
 describe('SampleSuggestModal', () => {
   it('offers the sample items by name, renders each with its icon and names the one chosen', () => {
     const notices: string[] = [];
-    Notice.prototype.constructor__ = (message: DocumentFragment | string): void => {
-      notices.push(typeof message === 'string' ? message : message.textContent);
-    };
 
-    const modal = new SampleSuggestModal(App.createConfigured__().asOriginalType__());
+    const modal = new SampleSuggestModal({
+      app: App.createConfigured__().asOriginalType__(),
+      pluginNoticeComponent: createNoticeComponent(notices)
+    });
     const items = modal.getItems();
     expect(items.map((item) => modal.getItemText(item))).toEqual(['Note', 'Folder', 'Bookmark', 'Pin', 'Tag']);
 
@@ -30,3 +32,12 @@ describe('SampleSuggestModal', () => {
     expect(notices).toEqual(items.map((item) => `Selected: ${item.icon} ${item.name} (keydown)`));
   });
 });
+
+function createNoticeComponent(notices: string[]): PluginNoticeComponent {
+  return strictProxy<PluginNoticeComponent>({
+    showNotice(message: DocumentFragment | string): Notice {
+      notices.push(typeof message === 'string' ? message : message.textContent);
+      return castTo<Notice>({});
+    }
+  });
+}

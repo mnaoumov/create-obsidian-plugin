@@ -5,7 +5,6 @@ import { PluginSettingsTabComponent } from '@mnaoumov/obsidian-lib/components/pl
 import { PluginDataHandler } from '@mnaoumov/obsidian-lib/data-handler';
 import { PluginBase } from '@mnaoumov/obsidian-lib/plugin/plugin';
 import { PluginEventSourceImpl } from '@mnaoumov/obsidian-lib/plugin/plugin-event-source';
-import { Notice } from 'obsidian';
 
 <%# Sorted as one group, not written in order: `import2` is composed from the per-answer partials, whose -%>
 <%# order is the order the questions are registered, and the two settings imports sort into the middle of -%>
@@ -66,7 +65,7 @@ export class Plugin extends PluginBase {
 <%- render('method') -%>
 
   private runSampleCommand(): void {
-    new Notice('Sample command');
+    this.pluginNoticeComponent.showNotice('Sample command');
   }
 
   private runSampleEditorCommand(editor: Editor): void {

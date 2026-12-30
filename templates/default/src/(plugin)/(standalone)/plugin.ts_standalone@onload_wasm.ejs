@@ -1,2 +1,6 @@
 
-    registerSampleWasmCommand(this);
+    registerSampleWasmCommand(this, {
+      showNotice: (message): void => {
+        new Notice(message);
+      }
+    });

@@ -1,13 +1,16 @@
+import type { PluginNoticeComponent } from '@mnaoumov/obsidian-lib/components/plugin-notice-component';
 import type { DataHandler } from '@mnaoumov/obsidian-lib/data-handler';
 import type { PluginEventMap } from '@mnaoumov/obsidian-lib/plugin/plugin-event-source';
-import type { PluginManifest } from 'obsidian';
+import type {
+  Notice,
+  PluginManifest
+} from 'obsidian';
 
 import { AsyncEvents } from '@mnaoumov/typescript-lib/async-events';
 import { noopAsync } from '@mnaoumov/typescript-lib/function';
-import {
-  App,
-  Notice
-} from 'obsidian-test-mocks/obsidian';
+import { castTo } from '@mnaoumov/typescript-lib/object-utils';
+import { strictProxy } from '@mnaoumov/typescript-test-toolkit/strict-proxy';
+import { App } from 'obsidian-test-mocks/obsidian';
 <%- render('test-imports') -%>
 
 import { PluginSettingsComponent } from './plugin-settings-component.ts';
@@ -31,6 +34,7 @@ interface BindParams {
  */
 interface DisplayedTab {
   readonly boundParams: BindParams[];
+  readonly notices: string[];
   readonly tab: PluginSettingsTab;
 }
 
@@ -69,8 +73,8 @@ describe('PluginSettingsTab', () => {
   });
 
   it('converts the advanced text setting both ways and announces its changes', () => {
-    const notices = recordNotices();
-    const advancedTextParams = displayTab().boundParams.at(-1);
+    const { boundParams, notices } = displayTab();
+    const advancedTextParams = boundParams.at(-1);
     expect(advancedTextParams?.pluginSettingsToComponentValueConverter?.('value')).toBe('value (converted)');
     expect(advancedTextParams?.componentToPluginSettingsValueConverter?.('value (converted)')).toBe('value');
     advancedTextParams?.onChanged?.('new', 'old');
@@ -96,8 +100,7 @@ describe('PluginSettingsTab', () => {
   });
 
   it('answers its buttons and file pickers with a notice', () => {
-    const notices = recordNotices();
-    const { tab } = displayTab();
+    const { notices, tab } = displayTab();
     for (const el of tab.containerEl.querySelectorAll<HTMLElement>('button, .extra-setting-button')) {
       el.click();
     }
@@ -140,11 +143,20 @@ function displayTab(): DisplayedTab {
     }
   };
 
+  const notices: string[] = [];
+  const pluginNoticeComponent = strictProxy<PluginNoticeComponent>({
+    showNotice(message: DocumentFragment | string): Notice {
+      notices.push(typeof message === 'string' ? message : message.textContent);
+      return castTo<Notice>({});
+    }
+  });
   const tab = new PluginSettingsTab({
     plugin: new Plugin(App.createConfigured__().asOriginalType__(), manifest),
+    pluginNoticeComponent,
     pluginSettingsComponent: new PluginSettingsComponent({
       dataHandler,
-      pluginEventSource: new AsyncEvents<PluginEventMap>()
+      pluginEventSource: new AsyncEvents<PluginEventMap>(),
+      pluginNoticeComponent
     })
   });
   const boundParams: BindParams[] = [];
@@ -153,13 +165,5 @@ function displayTab(): DisplayedTab {
     return params.valueComponent;
   };
   tab.displayLegacy();
-  return { boundParams, tab };
-}
-
-function recordNotices(): string[] {
-  const notices: string[] = [];
-  Notice.prototype.constructor__ = (message: DocumentFragment | string): void => {
-    notices.push(typeof message === 'string' ? message : message.textContent);
-  };
-  return notices;
+  return { boundParams, notices, tab };
 }

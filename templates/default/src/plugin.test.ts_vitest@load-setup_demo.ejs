@@ -1,5 +1,7 @@
+    // `PluginNoticeComponent` puts the plugin's name on a line of its own above the message, which the tests leave out.
     Notice.prototype.constructor__ = (message: DocumentFragment | string): void => {
-      shownNotices.push(typeof message === 'string' ? message : message.textContent);
+      const text = typeof message === 'string' ? message : message.textContent;
+      shownNotices.push(text.replace('Test Plugin\n', ''));
     };
     Modal.prototype.constructor__ = function constructor__(this: Modal): void {
       modals.push(this);

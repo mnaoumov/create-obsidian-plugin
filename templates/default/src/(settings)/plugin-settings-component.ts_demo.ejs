@@ -1,3 +1,4 @@
+import type { PluginNoticeComponent } from '@mnaoumov/obsidian-lib/components/plugin-notice-component';
 import type {
   PluginSettingsComponentBaseOnSaveSettingsParams,
   ReadonlyPluginSettingsState
@@ -9,7 +10,6 @@ import type { GenericObject } from '@mnaoumov/typescript-lib/type-guards';
 
 import { PluginSettingsComponentBase } from '@mnaoumov/obsidian-lib/components/plugin-settings-component';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
-import { Notice } from 'obsidian';
 
 import {
   PluginSettings,
@@ -19,6 +19,7 @@ import {
 interface PluginSettingsComponentConstructorParams {
   readonly dataHandler: DataHandler;
   readonly pluginEventSource: PluginEventSource;
+  readonly pluginNoticeComponent: PluginNoticeComponent;
 }
 
 type PluginSettingsComponentOnSaveSettingsParams = PluginSettingsComponentBaseOnSaveSettingsParams<PluginSettings>;
@@ -31,11 +32,14 @@ interface SerializedSettings {
 }
 
 export class PluginSettingsComponent extends PluginSettingsComponentBase<PluginSettings> {
+  private readonly pluginNoticeComponent: PluginNoticeComponent;
+
   public constructor(params: PluginSettingsComponentConstructorParams) {
     super({
       ...params,
       pluginSettingsClass: PluginSettings
     });
+    this.pluginNoticeComponent = params.pluginNoticeComponent;
   }
 
   protected override async onLoadRecord(record: GenericObject): Promise<void> {
@@ -55,14 +59,14 @@ export class PluginSettingsComponent extends PluginSettingsComponentBase<PluginS
   protected override async onLoadSettings(loadedState: ReadonlyPluginSettingsState<PluginSettings>, isInitialLoad: boolean): Promise<void> {
     await super.onLoadSettings(loadedState, isInitialLoad);
     if (loadedState.effectiveValues.textSetting === 'bar') {
-      new Notice('Sample text setting is bar');
+      this.pluginNoticeComponent.showNotice('Sample text setting is bar');
     }
   }
 
   protected override async onSaveSettings(params: PluginSettingsComponentOnSaveSettingsParams): Promise<void> {
     await super.onSaveSettings(params);
     if (params.newState.effectiveValues.textSetting === 'baz' && params.oldState.effectiveValues.textSetting === 'bar') {
-      new Notice('Sample text setting is changed from bar to baz');
+      this.pluginNoticeComponent.showNotice('Sample text setting is changed from bar to baz');
     }
   }
 

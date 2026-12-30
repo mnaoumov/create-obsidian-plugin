@@ -1,10 +1,16 @@
+import type { PluginNoticeComponent } from '@mnaoumov/obsidian-lib/components/plugin-notice-component';
+import type { PluginSettingsTabBaseConstructorParams } from '@mnaoumov/obsidian-lib/plugin/plugin-settings-tab';
+
 import { PluginSettingsTabBase } from '@mnaoumov/obsidian-lib/plugin/plugin-settings-tab';
 import { SettingEx } from '@mnaoumov/obsidian-lib/setting-ex';
-import { Notice } from 'obsidian';
 
 import type { PluginSettings } from './plugin-settings.ts';
 
 import { TypedItem } from './plugin-settings.ts';
+
+interface PluginSettingsTabConstructorParams extends PluginSettingsTabBaseConstructorParams<PluginSettings> {
+  readonly pluginNoticeComponent: PluginNoticeComponent;
+}
 
 /**
  * Built imperatively via `displayLegacy()` rather than declaratively via `getSettingDefinitionItems()`,
@@ -12,6 +18,13 @@ import { TypedItem } from './plugin-settings.ts';
  * the declarative form — see the `all-in-one` preset.
  */
 export class PluginSettingsTab extends PluginSettingsTabBase<PluginSettings> {
+  private readonly pluginNoticeComponent: PluginNoticeComponent;
+
+  public constructor(params: PluginSettingsTabConstructorParams) {
+    super(params);
+    this.pluginNoticeComponent = params.pluginNoticeComponent;
+  }
+
   public override displayLegacy(): void {
     this.containerEl.empty();
 
@@ -21,7 +34,7 @@ export class PluginSettingsTab extends PluginSettingsTabBase<PluginSettings> {
       .addButton((button) => {
         button.setButtonText('Button text')
           .onClick(() => {
-            new Notice('Button clicked');
+            this.pluginNoticeComponent.showNotice('Button clicked');
           });
       });
 
@@ -86,7 +99,7 @@ export class PluginSettingsTab extends PluginSettingsTabBase<PluginSettings> {
       .addExtraButton((extraButton) => {
         extraButton
           .onClick(() => {
-            new Notice('Extra button clicked');
+            this.pluginNoticeComponent.showNotice('Extra button clicked');
           });
       });
 
@@ -95,7 +108,7 @@ export class PluginSettingsTab extends PluginSettingsTabBase<PluginSettings> {
       .setDesc('File setting description.')
       .addFile((file) => {
         file.onChange((value) => {
-          new Notice(`File selected: ${value?.name ?? '(None)'}`);
+          this.pluginNoticeComponent.showNotice(`File selected: ${value?.name ?? '(None)'}`);
         });
       });
 
@@ -141,7 +154,7 @@ export class PluginSettingsTab extends PluginSettingsTabBase<PluginSettings> {
       .addMultipleFile((multipleFile) => {
         multipleFile.onChange((value) => {
           const fileNames = value.map((file) => file.name);
-          new Notice(`Files selected: ${fileNames.join(', ')}`);
+          this.pluginNoticeComponent.showNotice(`Files selected: ${fileNames.join(', ')}`);
         });
       });
 
@@ -274,7 +287,7 @@ export class PluginSettingsTab extends PluginSettingsTabBase<PluginSettings> {
         this.bind({
           componentToPluginSettingsValueConverter: (uiValue: string) => uiValue.replace(' (converted)', ''),
           onChanged: () => {
-            new Notice('Advanced text setting changed');
+            this.pluginNoticeComponent.showNotice('Advanced text setting changed');
           },
           pluginSettingsToComponentValueConverter: (pluginSettingsValue: string) => `${pluginSettingsValue} (converted)`,
           propertyName: 'textSetting',
