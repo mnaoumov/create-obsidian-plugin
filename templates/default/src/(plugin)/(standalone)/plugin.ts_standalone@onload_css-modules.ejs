@@ -1,1 +1,5 @@
-    registerSampleCssModuleCommand(this);
+    registerSampleCssModuleCommand(this, {
+      showNotice: (message): void => {
+        new Notice(message);
+      }
+    });

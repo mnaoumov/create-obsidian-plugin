@@ -4,7 +4,6 @@ import type {
 } from 'obsidian';
 
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
-import { Notice } from 'obsidian-test-mocks/obsidian';
 <%- render('test-imports') -%>
 
 import classNames from './main.module.css';
@@ -33,37 +32,21 @@ describe('registerSampleCssModuleCommand', () => {
   });
 });
 
-/**
- * Records every notice shown into `notices`, through the mock's construction hook.
- *
- * @param notices - Where the notices go.
- * @returns A function that puts the original hook back.
- */
-function recordNotices(notices: Notice[]): () => void {
-  const originalHook = Notice.prototype.constructor__;
-  Notice.prototype.constructor__ = function constructor__(this: Notice): void {
-    notices.push(this);
-  };
-  return (): void => {
-    Notice.prototype.constructor__ = originalHook;
-  };
-}
-
 function runCommand(): HTMLElement | null {
   const commands: Command[] = [];
-  registerSampleCssModuleCommand(castTo<Plugin>({
+  const notices: DocumentFragment[] = [];
+  const plugin = castTo<Plugin>({
     addCommand(command: Command): Command {
       commands.push(command);
       return command;
     }
-  }));
+  });
+  registerSampleCssModuleCommand(plugin, {
+    showNotice(message: DocumentFragment): void {
+      notices.push(message);
+    }
+  });
 
-  const notices: Notice[] = [];
-  const restoreNoticeHook = recordNotices(notices);
-  try {
-    commands[0]?.callback?.();
-  } finally {
-    restoreNoticeHook();
-  }
-  return notices[0]?.messageEl.querySelector('span') ?? null;
+  commands[0]?.callback?.();
+  return notices[0]?.querySelector('span') ?? null;
 }

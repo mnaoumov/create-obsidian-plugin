@@ -1,11 +1,24 @@
+import type { PluginNoticeComponent } from '@mnaoumov/obsidian-lib/components/plugin-notice-component';
+import type { App } from 'obsidian';
+
 import {
   Modal,
-  Notice,
   Setting
 } from 'obsidian';
 
+interface SampleFormModalConstructorParams {
+  readonly app: App;
+  readonly pluginNoticeComponent: PluginNoticeComponent;
+}
+
 export class SampleFormModal extends Modal {
   private name = '';
+  private readonly pluginNoticeComponent: PluginNoticeComponent;
+
+  public constructor(params: SampleFormModalConstructorParams) {
+    super(params.app);
+    this.pluginNoticeComponent = params.pluginNoticeComponent;
+  }
 
   public override onOpen(): void {
     this.contentEl.createEl('h2', { text: 'Sample form' });
@@ -27,7 +40,7 @@ export class SampleFormModal extends Modal {
           .setButtonText('Submit')
           .setCta()
           .onClick(() => {
-            new Notice(`Hello, ${this.name || 'world'}!`);
+            this.pluginNoticeComponent.showNotice(`Hello, ${this.name || 'world'}!`);
             this.close();
           });
       });

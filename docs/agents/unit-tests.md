@@ -67,7 +67,9 @@ template takes from a `test-imports` section.
 **`demo`'s `src/plugin.test.ts` drives every handler the plugin registers**, through the `demo` partial in its
 `answer-tests` section, and imports the extra mocks it needs through a `mock-names` section inside the `framework`
 mock import. Notices and modals are recorded by pointing the mocks' `constructor__` hooks at two lists for the whole
-file. The ribbon icon's callback and the interval's handler are kept by nothing the mocks expose, so one test loads a
+file, and the notice recorder drops the plugin-name line `PluginNoticeComponent` puts above each message. The tests of the
+settings and the modals hand their class a `strictProxy` notice component that records instead.
+The ribbon icon's callback and the interval's handler are kept by nothing the mocks expose, so one test loads a
 second plugin into its own app with `addRibbonIcon` and `window.setInterval` replaced. The unload test marks the plugin
 loaded before it calls `unload`, because a plugin loaded through an awaited `onload` rather than `load` is one the mock's
 `unload` skips. The `alert` / `confirm` / `prompt` / `selectItem` commands return before their modal closes, which the mocks

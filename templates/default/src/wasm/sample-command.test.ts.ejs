@@ -5,7 +5,6 @@ import type {
 
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
 import { readFileSync } from 'node:fs';
-import { Notice } from 'obsidian-test-mocks/obsidian';
 <%- render('test-imports') -%>
 
 import { getWasmAnswer } from './answer.ts';
@@ -29,24 +28,27 @@ describe('registerSampleWasmCommand', () => {
   // Bytes, which is what the build inlines into `main.js`. Everything after that is the real module running.
   it('shows the answer the WebAssembly module returns', async () => {
     const commands: Command[] = [];
-    registerSampleWasmCommand(castTo<Plugin>({
+    const notices: string[] = [];
+    const plugin = castTo<Plugin>({
       addCommand(command: Command): Command {
         commands.push(command);
         return command;
       }
-    }));
+    });
+    registerSampleWasmCommand(plugin, {
+      showNotice(message: string): void {
+        notices.push(message);
+      }
+    });
 
-    const notices: Notice[] = [];
     const restoreCompile = compileRealModuleBytes();
-    const restoreNoticeHook = recordNotices(notices);
     try {
       await commands[0]?.callback?.();
     } finally {
-      restoreNoticeHook();
       restoreCompile();
     }
 
-    expect(notices.map((notice) => notice.messageEl.textContent)).toEqual(['WebAssembly says: 42']);
+    expect(notices).toEqual(['WebAssembly says: 42']);
   });
 });
 
@@ -61,21 +63,5 @@ function compileRealModuleBytes(): () => void {
   WebAssembly.compile = (): Promise<WebAssembly.Module> => originalCompile(bytes);
   return (): void => {
     WebAssembly.compile = originalCompile;
-  };
-}
-
-/**
- * Records every notice shown into `notices`, through the mock's construction hook.
- *
- * @param notices - Where the notices go.
- * @returns A function that puts the original hook back.
- */
-function recordNotices(notices: Notice[]): () => void {
-  const originalHook = Notice.prototype.constructor__;
-  Notice.prototype.constructor__ = function constructor__(this: Notice): void {
-    notices.push(this);
-  };
-  return (): void => {
-    Notice.prototype.constructor__ = originalHook;
   };
 }

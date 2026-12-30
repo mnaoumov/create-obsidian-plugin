@@ -1,10 +1,12 @@
+import type { PluginNoticeComponent } from '@mnaoumov/obsidian-lib/components/plugin-notice-component';
 import type { DataHandler } from '@mnaoumov/obsidian-lib/data-handler';
 import type { PluginEventMap } from '@mnaoumov/obsidian-lib/plugin/plugin-event-source';
+import type { Notice } from 'obsidian';
 
 import { AsyncEvents } from '@mnaoumov/typescript-lib/async-events';
 import { noopAsync } from '@mnaoumov/typescript-lib/function';
+import { castTo } from '@mnaoumov/typescript-lib/object-utils';
 import { strictProxy } from '@mnaoumov/typescript-test-toolkit/strict-proxy';
-import { Notice } from 'obsidian-test-mocks/obsidian';
 <%- render('test-imports') -%>
 
 import { PluginSettingsComponent } from './plugin-settings-component.ts';
@@ -19,7 +21,8 @@ describe('PluginSettingsComponent', () => {
     // The component reads nothing from `data.json` or the plugin's events.
     const component = new PluginSettingsComponent({
       dataHandler: strictProxy<DataHandler>({}),
-      pluginEventSource: strictProxy<AsyncEvents<PluginEventMap>>({})
+      pluginEventSource: strictProxy<AsyncEvents<PluginEventMap>>({}),
+      pluginNoticeComponent: strictProxy<PluginNoticeComponent>({})
     });
     expect(component.defaultSettings).toBeInstanceOf(PluginSettings);
   });
@@ -39,7 +42,8 @@ describe('PluginSettingsComponent', () => {
           return noopAsync();
         }
       },
-      pluginEventSource: new AsyncEvents<PluginEventMap>()
+      pluginEventSource: new AsyncEvents<PluginEventMap>(),
+      pluginNoticeComponent: strictProxy<PluginNoticeComponent>({})
     });
 
     await component.loadWithPromises();
@@ -56,16 +60,13 @@ describe('PluginSettingsComponent', () => {
 
   it('announces a text setting loaded as bar and then changed to baz, and no other change to baz', async () => {
     const notices: string[] = [];
-    Notice.prototype.constructor__ = (message: DocumentFragment | string): void => {
-      notices.push(typeof message === 'string' ? message : message.textContent);
-    };
-    const component = createComponent({ textSetting: 'bar' });
+    const component = createComponent({ textSetting: 'bar' }, notices);
     await component.loadWithPromises();
     await component.editAndSave((settings) => {
       settings.textSetting = 'baz';
     });
 
-    const otherComponent = createComponent({ textSetting: 'qux' });
+    const otherComponent = createComponent({ textSetting: 'qux' }, notices);
     await otherComponent.loadWithPromises();
     await otherComponent.editAndSave((settings) => {
       settings.textSetting = 'baz';
@@ -82,7 +83,7 @@ describe('PluginSettingsComponent', () => {
   });
 });
 
-function createComponent(data: object): PluginSettingsComponent {
+function createComponent(data: object, notices: string[] = []): PluginSettingsComponent {
   return new PluginSettingsComponent({
     dataHandler: {
       loadData(): Promise<unknown> {
@@ -92,6 +93,16 @@ function createComponent(data: object): PluginSettingsComponent {
         return noopAsync();
       }
     },
-    pluginEventSource: new AsyncEvents<PluginEventMap>()
+    pluginEventSource: new AsyncEvents<PluginEventMap>(),
+    pluginNoticeComponent: createNoticeComponent(notices)
+  });
+}
+
+function createNoticeComponent(notices: string[]): PluginNoticeComponent {
+  return strictProxy<PluginNoticeComponent>({
+    showNotice(message: DocumentFragment | string): Notice {
+      notices.push(typeof message === 'string' ? message : message.textContent);
+      return castTo<Notice>({});
+    }
   });
 }

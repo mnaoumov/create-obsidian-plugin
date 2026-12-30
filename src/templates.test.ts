@@ -2536,8 +2536,9 @@ describe('copyTemplates', () => {
 
   it('emits files that already pass dprint check', { timeout: DPRINT_CHECK_TIMEOUT_IN_MILLISECONDS }, () => {
     // A `--yes` project is never formatted, and dprint is not in `needsInitialFormat`, so the templates themselves
-    // Have to be in dprint's style. Three escaped: the typesafe-i18n test without its final newline, the docs-showcase
-    // Exclude pushing biome.jsonc's `includes` past the line width, and the demo plugin test's `expect(await ...)`.
+    // Have to be in dprint's style. Four escaped: the typesafe-i18n test without its final newline, the docs-showcase
+    // Exclude pushing biome.jsonc's `includes` past the line width, the demo plugin test's `expect(await ...)`, and a
+    // Two-object call in the wasm and CSS module tests.
     const dprintBin = join(process.cwd(), 'node_modules/dprint/bin.cjs');
     // Every run starts from an empty plugin cache, as a CI runner does. dprint then prints a `Compiling <plugin.wasm>`
     // Line per plugin to stderr: progress, not a finding. Its findings go to stdout. Judging the combined output on a
@@ -2546,7 +2547,7 @@ describe('copyTemplates', () => {
     const cases: Partial<Answers>[] = [];
     for (const preset of ['standalone', 'all-in-one', 'demo', 'docs-showcase']) {
       cases.push(
-        { internationalization: 'typesafe-i18n', linter: 'eslint', preset, testRunner: 'vitest' },
+        { internationalization: 'typesafe-i18n', linter: 'eslint', preset, styling: 'css-modules', testRunner: 'vitest', wasmSupport: 'wasm' },
         { internationalization: 'i18next', linter: 'biome', preset, testRunner: 'jest' }
       );
     }
@@ -3255,6 +3256,20 @@ describe('copyTemplates', () => {
 
     copyTemplates(makeAnswers({ preset: 'all-in-one', testRunner }), targetDirectory, '1.0.0', null);
     expect(readFileSync(join(targetDirectory, 'src/plugin.test.ts'), 'utf-8')).toContain('  App,\n  Plugin as PluginHost\n');
+  });
+
+  // The shared `ESLint` config's `no-raw-notice` fails `new Notice()`, and with it the pre-commit hook of a fresh project.
+  // `src/docs/` is the one folder it does not lint. `standalone` has no notice component, so it keeps the plain API.
+  it.each(['all-in-one', 'docs-showcase', 'demo'])('shows every sample notice of %s through the notice component', (preset) => {
+    const answers = makeAnswers({ internationalization: 'typesafe-i18n', preset, styling: 'css-modules', testRunner: 'vitest', wasmSupport: 'wasm' });
+    copyTemplates(answers, targetDirectory, '1.0.0', null);
+    const sourcePaths = readdirSync(join(targetDirectory, 'src'), { encoding: 'utf-8', recursive: true })
+      .filter((path) => /\.tsx?$/u.test(path) && !/^docs[/\\]/u.test(path));
+    expect(sourcePaths).toContain('plugin.ts');
+    expect(sourcePaths.filter((path) => readFileSync(join(targetDirectory, 'src', path), 'utf-8').includes('new Notice('))).toEqual([]);
+    const plugin = readFileSync(join(targetDirectory, 'src/plugin.ts'), 'utf-8');
+    expect(plugin).toContain('registerSampleWasmCommand(this, this.pluginNoticeComponent);');
+    expect(plugin).toContain('registerSampleCssModuleCommand(this, this.pluginNoticeComponent);');
   });
 
   // Biome's `noDuplicateTestHooks` fails a describe with two `beforeAll` or two `afterAll`, which demo once emitted:

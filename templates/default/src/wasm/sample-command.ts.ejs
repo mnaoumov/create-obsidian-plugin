@@ -1,8 +1,13 @@
 import type { Plugin } from 'obsidian';
 
-import { Notice } from 'obsidian';
-
 import { getWasmAnswer } from './answer.ts';
+
+/**
+ * Where the command shows its notice: whatever the preset's `src/plugin.ts` hands over.
+ */
+interface NoticeComponent {
+  readonly showNotice: (message: string) => void;
+}
 
 /**
  * Registers the command that calls into the sample WebAssembly module.
@@ -15,19 +20,19 @@ import { getWasmAnswer } from './answer.ts';
  * Bundler-independent on purpose: `answer.ts` beside it is written per bundler, and this file is what
  * every preset's `src/plugin.ts` calls, so the per-bundler half stays one file.
  */
-export function registerSampleWasmCommand(plugin: Plugin): void {
+export function registerSampleWasmCommand(plugin: Plugin, noticeComponent: NoticeComponent): void {
   plugin.addCommand({
     // `Command.callback` is typed `() => any`, so an async callback is not a misused promise -- and awaiting
     // Here needs no `void`, which one preset's lint config bans and the other's does not.
     callback: async () => {
-      await showWasmAnswer();
+      await showWasmAnswer(noticeComponent);
     },
     id: 'sample-wasm-answer',
     name: 'Sample WASM answer'
   });
 }
 
-async function showWasmAnswer(): Promise<void> {
+async function showWasmAnswer(noticeComponent: NoticeComponent): Promise<void> {
   const answer = await getWasmAnswer();
-  new Notice(`WebAssembly says: ${String(answer)}`);
+  noticeComponent.showNotice(`WebAssembly says: ${String(answer)}`);
 }

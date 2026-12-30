@@ -7,6 +7,7 @@ import type {
   TAbstractFile
 } from 'obsidian';
 
+import { showAutoHideNotice } from '@mnaoumov/obsidian-lib/auto-hide-notice';
 import { OpenDemoVaultCommandHandler } from '@mnaoumov/obsidian-lib/command-handlers/open-demo-vault-command-handler';
 import { PluginSettingsTabComponent } from '@mnaoumov/obsidian-lib/components/plugin-settings-tab-component';
 import { PluginDataHandler } from '@mnaoumov/obsidian-lib/data-handler';
@@ -21,10 +22,7 @@ import {
   invokeAsyncSafely
 } from '@mnaoumov/typescript-lib/async';
 import { getDebugger } from '@mnaoumov/typescript-lib/debug';
-import {
-  MarkdownView,
-  Notice
-} from 'obsidian';
+import { MarkdownView } from 'obsidian';
 
 <%# Sorted as one group, not written in order: the `import` section is composed from the per-answer -%>
 <%# partials, whose order is the order the questions are registered. See `sortImports` in -%>
@@ -48,7 +46,8 @@ export class Plugin extends PluginBase {
     const pluginSettingsComponent = this.addChild(
       new PluginSettingsComponent({
         dataHandler: new PluginDataHandler(this),
-        pluginEventSource: new PluginEventSourceImpl(this)
+        pluginEventSource: new PluginEventSourceImpl(this),
+        pluginNoticeComponent: this.pluginNoticeComponent
       })
     );
     this.pluginSettingsComponent = pluginSettingsComponent;
@@ -60,6 +59,7 @@ export class Plugin extends PluginBase {
         plugin: this,
         pluginSettingsTab: new PluginSettingsTab({
           plugin: this,
+          pluginNoticeComponent: this.pluginNoticeComponent,
           pluginSettingsComponent
         })
       })
@@ -121,12 +121,13 @@ export class Plugin extends PluginBase {
     this.registerModalCommands();
 <%- render('onload') -%>
 
+    // Not through `pluginNoticeComponent`, which unloads with the plugin and hides its notices as it goes.
     this.register(() => {
-      new Notice('Sample plugin is being unloaded');
+      showAutoHideNotice('Sample plugin is being unloaded');
     });
 
     this.app.workspace.onLayoutReady(() => {
-      new Notice('This is executed after all plugins are loaded');
+      this.pluginNoticeComponent.showNotice('This is executed after all plugins are loaded');
       invokeAsyncSafely(() => this.openSampleView());
     });
 
@@ -150,7 +151,7 @@ export class Plugin extends PluginBase {
         .setTitle('Sample editor action')
         .setIcon('pencil')
         .onClick(() => {
-          new Notice(`Editor has ${String(editor.lineCount())} lines`);
+          this.pluginNoticeComponent.showNotice(`Editor has ${String(editor.lineCount())} lines`);
         });
     });
   }
@@ -161,7 +162,7 @@ export class Plugin extends PluginBase {
         .setTitle('Sample file action')
         .setIcon('file-text')
         .onClick(() => {
-          new Notice(`File: ${file.name}`);
+          this.pluginNoticeComponent.showNotice(`File: ${file.name}`);
         });
     });
   }
@@ -172,7 +173,7 @@ export class Plugin extends PluginBase {
   }
 
   private handleSampleDomEvent($event: MouseEvent): void {
-    new Notice(`Sample DOM event: ${$event.type}`);
+    this.pluginNoticeComponent.showNotice(`Sample DOM event: ${$event.type}`);
   }
 
   private handleSampleEvent(file: TAbstractFile): void {
@@ -180,11 +181,11 @@ export class Plugin extends PluginBase {
       return;
     }
 
-    new Notice(`Sample event: ${file.name}`);
+    this.pluginNoticeComponent.showNotice(`Sample event: ${file.name}`);
   }
 
   private handleSampleIntervalTick(): void {
-    new Notice('Sample interval tick');
+    this.pluginNoticeComponent.showNotice('Sample interval tick');
   }
 
   private handleSampleMarkdownPostProcessor(el: HTMLElement, context: MarkdownPostProcessorContext): void {
@@ -195,7 +196,7 @@ export class Plugin extends PluginBase {
   }
 
   private handleSampleObsidianProtocolHandler(params: ObsidianProtocolData): void {
-    new Notice(`Sample obsidian protocol handler: ${params.action}`);
+    this.pluginNoticeComponent.showNotice(`Sample obsidian protocol handler: ${params.action}`);
   }
 
   private async openSampleView(): Promise<void> {
@@ -242,7 +243,7 @@ export class Plugin extends PluginBase {
   }
 
   private runSampleCommand(): void {
-    new Notice('Sample command');
+    this.pluginNoticeComponent.showNotice('Sample command');
   }
 
   private runSampleCommandWithCheck(isChecking: boolean): boolean {
@@ -252,7 +253,7 @@ export class Plugin extends PluginBase {
     }
 
     if (!isChecking) {
-      new Notice('Sample command with check');
+      this.pluginNoticeComponent.showNotice('Sample command with check');
     }
 
     return true;
@@ -263,7 +264,7 @@ export class Plugin extends PluginBase {
   }
 
   private runSampleRibbonIconCommand(): void {
-    new Notice('Sample ribbon icon command');
+    this.pluginNoticeComponent.showNotice('Sample ribbon icon command');
   }
 
   private async showAlert(): Promise<void> {
@@ -281,7 +282,7 @@ export class Plugin extends PluginBase {
       title: 'Sample confirm title'
     });
 
-    new Notice(`Sample confirm result: ${String(isConfirmed)}`);
+    this.pluginNoticeComponent.showNotice(`Sample confirm result: ${String(isConfirmed)}`);
   }
 
   private async showPrompt(): Promise<void> {
@@ -300,7 +301,10 @@ export class Plugin extends PluginBase {
   }
 
   private showSampleFormModal(): void {
-    new SampleFormModal(this.app).open();
+    new SampleFormModal({
+      app: this.app,
+      pluginNoticeComponent: this.pluginNoticeComponent
+    }).open();
   }
 
   private async showSelectItem(): Promise<void> {
@@ -313,6 +317,9 @@ export class Plugin extends PluginBase {
   }
 
   private showSuggestModal(): void {
-    new SampleSuggestModal(this.app).open();
+    new SampleSuggestModal({
+      app: this.app,
+      pluginNoticeComponent: this.pluginNoticeComponent
+    }).open();
   }
 }

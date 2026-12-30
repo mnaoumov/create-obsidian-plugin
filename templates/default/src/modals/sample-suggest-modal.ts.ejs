@@ -1,9 +1,10 @@
-import type { FuzzyMatch } from 'obsidian';
-
-import {
-  FuzzySuggestModal,
-  Notice
+import type { PluginNoticeComponent } from '@mnaoumov/obsidian-lib/components/plugin-notice-component';
+import type {
+  App,
+  FuzzyMatch
 } from 'obsidian';
+
+import { FuzzySuggestModal } from 'obsidian';
 
 interface SampleItem {
   readonly icon: string;
@@ -18,7 +19,19 @@ const SAMPLE_ITEMS: readonly SampleItem[] = [
   { icon: '🏷️', name: 'Tag' }
 ];
 
+interface SampleSuggestModalConstructorParams {
+  readonly app: App;
+  readonly pluginNoticeComponent: PluginNoticeComponent;
+}
+
 export class SampleSuggestModal extends FuzzySuggestModal<SampleItem> {
+  private readonly pluginNoticeComponent: PluginNoticeComponent;
+
+  public constructor(params: SampleSuggestModalConstructorParams) {
+    super(params.app);
+    this.pluginNoticeComponent = params.pluginNoticeComponent;
+  }
+
   public override getItems(): SampleItem[] {
     return [...SAMPLE_ITEMS];
   }
@@ -28,7 +41,7 @@ export class SampleSuggestModal extends FuzzySuggestModal<SampleItem> {
   }
 
   public override onChooseItem(item: SampleItem, $event: KeyboardEvent | MouseEvent): void {
-    new Notice(`Selected: ${item.icon} ${item.name} (${$event.type})`);
+    this.pluginNoticeComponent.showNotice(`Selected: ${item.icon} ${item.name} (${$event.type})`);
   }
 
   public override renderSuggestion(match: FuzzyMatch<SampleItem>, el: HTMLElement): void {

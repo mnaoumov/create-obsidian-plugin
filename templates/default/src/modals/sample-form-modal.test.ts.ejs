@@ -1,7 +1,9 @@
-import {
-  App,
-  Notice
-} from 'obsidian-test-mocks/obsidian';
+import type { PluginNoticeComponent } from '@mnaoumov/obsidian-lib/components/plugin-notice-component';
+import type { Notice } from 'obsidian';
+
+import { castTo } from '@mnaoumov/typescript-lib/object-utils';
+import { strictProxy } from '@mnaoumov/typescript-test-toolkit/strict-proxy';
+import { App } from 'obsidian-test-mocks/obsidian';
 <%- render('test-imports') -%>
 
 import { SampleFormModal } from './sample-form-modal.ts';
@@ -9,12 +11,12 @@ import { SampleFormModal } from './sample-form-modal.ts';
 describe('SampleFormModal', () => {
   it('greets the name typed into the form, or the world when none is', () => {
     const notices: string[] = [];
-    Notice.prototype.constructor__ = (message: DocumentFragment | string): void => {
-      notices.push(typeof message === 'string' ? message : message.textContent);
-    };
 
     for (const name of ['Alice', '']) {
-      const modal = new SampleFormModal(App.createConfigured__().asOriginalType__());
+      const modal = new SampleFormModal({
+        app: App.createConfigured__().asOriginalType__(),
+        pluginNoticeComponent: createNoticeComponent(notices)
+      });
       modal.onOpen();
       const input = modal.contentEl.querySelector('input');
       if (input) {
@@ -27,3 +29,12 @@ describe('SampleFormModal', () => {
     expect(notices).toEqual(['Hello, Alice!', 'Hello, world!']);
   });
 });
+
+function createNoticeComponent(notices: string[]): PluginNoticeComponent {
+  return strictProxy<PluginNoticeComponent>({
+    showNotice(message: DocumentFragment | string): Notice {
+      notices.push(typeof message === 'string' ? message : message.textContent);
+      return castTo<Notice>({});
+    }
+  });
+}
