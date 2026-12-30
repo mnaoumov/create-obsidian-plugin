@@ -31,6 +31,7 @@ import {
   getPluginShortName,
   getSampleCodeBlockLanguage
 } from './answers/answers.ts';
+import { getCspellWords } from './cspell-words.ts';
 import { readDocsShowcaseFiles } from './docs-showcase/docs-showcase-files.ts';
 import { resolveFeature } from './feature-option.ts';
 import { API_SUBSET_OPTIONS } from './features/api-subset/index.ts';
@@ -382,7 +383,7 @@ export function copyTemplates(
     _buildOptionsArgument: hasBuildOptions ? 'buildOptions' : '',
     _buildOptionsImport: hasBuildOptions ? '\nimport { buildOptions } from \'./build-options.ts\';\n' : '',
     _buildOptionsLiteral: toObjectLiteral(builder.buildOptions),
-    _cspellIdentityWords: getCspellIdentityWords(answers),
+    _cspellWords: getCspellWords(answers),
     _defaultBranchYaml: toYamlFlowScalar(answers.defaultBranch),
     _depcheckIgnores: builder.depcheckIgnores,
     _dependencies: emittedDependencies,
@@ -772,32 +773,6 @@ function getBuiltInTemplateIndex(templatesDirectory: string): ReadonlyMap<string
     builtInTemplateIndexes.set(templatesDirectory, index);
   }
   return index;
-}
-
-const CSPELL_MIN_WORD_LENGTH = 4;
-
-/**
- * The `cspell.json` words that come from the answers rather than the tools: the author's GitHub name, the words of the
- * author's name, which `LICENSE` and the README's `## License` line carry, and `mnaoumov`, the scope of the `@mnaoumov` packages
- * the templates import and link. A surname no dictionary knows would otherwise fail the first commit's spellcheck. The
- * name is split where cspell splits a word, and a word shorter than cspell's default `minWordLength` of 4 is left out,
- * because cspell never checks one.
- *
- * The words of the plugin's name and id are there too, because both are often coined and reach the manifest, the README,
- * the class names and the demo vault. So are those of the funding handle, which `FUNDING.yml` carries. They are listed in
- * lower case and without splitting on an inner capital: the templates also write `CodeScript` as `codescript`, in the
- * sample code block language, and cspell looks a word up whole before it splits it.
- *
- * cspell compares words case-insensitively, so each word is listed once.
- */
-function getCspellIdentityWords(answers: Answers): string[] {
-  const nameWords = answers.authorName.split(/[^\p{L}\p{M}']+/u)
-    .map((word) => word.replaceAll(/^'+|'+$/gu, ''));
-  const coinedWords = [answers.pluginName, answers.pluginId, answers.fundingUsername]
-    .flatMap((answer) => answer.toLowerCase().match(/\p{L}+/gu) ?? []);
-  const checkedWords = [...nameWords, ...coinedWords].filter((word) => word.length >= CSPELL_MIN_WORD_LENGTH);
-  const words = [answers.authorGitHubName, 'mnaoumov', ...checkedWords];
-  return words.filter((word, index) => words.findIndex((other) => other.toLowerCase() === word.toLowerCase()) === index);
 }
 
 function getFundingTemplateContext(answers: Answers): Record<string, string> {

@@ -2915,6 +2915,50 @@ describe('copyTemplates', () => {
     expect(spellcheck.status).toBe(0);
   });
 
+  // The class names join the id's one-letter parts into one run of capitals, `QXZWToolSettingTab`, which cspell reads as
+  // `QXZW` and `Tool`. It strips a suffix such as `s` from a run by itself.
+  // cspell:ignore qxzw wtool
+  it.each([
+    { expectedRun: 'qxzw', pluginId: 'q-x-z-w-tool' },
+    { expectedRun: 'qxzw', pluginId: 'q-x-z-w' },
+    { expectedRun: 'qxzw', pluginId: 'q-x-z-w-2nd-tool' },
+    { expectedRun: 'qxzw', pluginId: 'q-x-z-ws-tool' },
+    { expectedRun: null, pluginId: 'q-x-z-wtool' }
+  ])('emits a project that passes its own spellcheck with the one-letter id parts of $pluginId', {
+    timeout: DPRINT_CHECK_TIMEOUT_IN_MILLISECONDS
+  }, ({ expectedRun, pluginId }) => {
+    copyTemplates(
+      makeAnswers({ ...PLUGIN_SHAPED_ANSWERS, pluginId, pluginName: 'My Tool', preset: 'standalone' }),
+      targetDirectory,
+      '1.0.0',
+      null
+    );
+    const cspellBin = join(process.cwd(), 'node_modules/cspell/bin.mjs');
+    const spellcheck = spawnSync(process.execPath, [cspellBin, '--no-progress', '--no-summary', '--dot', '**'], {
+      cwd: targetDirectory,
+      encoding: 'utf-8'
+    });
+    expect(`${spellcheck.stdout}${spellcheck.stderr}`).toBe('');
+    expect(spellcheck.status).toBe(0);
+
+    const { words } = JSON.parse(readFileSync(join(targetDirectory, 'cspell.json'), 'utf-8')) as CspellConfig;
+    expect(words.filter((word) => word.startsWith('qx'))).toStrictEqual(expectedRun === null ? [] : [expectedRun]);
+  });
+
+  it('writes a plugin name word that the static cspell list already holds only once', () => {
+    copyTemplates(
+      makeAnswers({ pluginId: 'wikilinks-helper', pluginName: 'Wikilinks Invocables', spellChecker: 'cspell' }),
+      targetDirectory,
+      '1.0.0',
+      null
+    );
+    const { words } = JSON.parse(readFileSync(join(targetDirectory, 'cspell.json'), 'utf-8')) as CspellConfig;
+    const lowered = words.map((word) => word.toLowerCase());
+    expect(new Set(lowered).size).toBe(lowered.length);
+    expect(lowered).toContain('wikilinks');
+    expect(lowered).toContain('invocables');
+  });
+
   // The coverage report is written after the gate's spellcheck, so neither the gate nor CI ever sees it.
   it('keeps the coverage report out of git and out of cspell', () => {
     copyTemplates(makeAnswers({ spellChecker: 'cspell', testRunner: 'vitest' }), targetDirectory, '1.0.0', null);

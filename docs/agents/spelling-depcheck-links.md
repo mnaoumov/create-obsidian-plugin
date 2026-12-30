@@ -3,14 +3,15 @@
 ## The emitted `cspell.json` knows every word the scaffold writes
 
 `gate()` and the emitted `version` both run `spellcheck` first, so one unknown word in a template leaves
-a fresh project red on its own release preflight. The gate tier's `spellcheck` step runs it. The word
-list is one static list, like the framework names already in it, not a per-answer one: a word no file
+a fresh project red on its own release preflight. The gate tier's `spellcheck` step runs it. The words
+are one static list, `TEMPLATE_WORDS` in `src/cspell-words.ts`, like the framework names already in it, not a per-answer one: a word no file
 of this project uses costs nothing, and a missing one fails the project. `GitHub` advisory ids
 (`GHSA-xxxx-xxxx-xxxx`) are skipped by `ignoreRegExpList` rather than listed, because their fragments are
 random and change with every advisory `pinned-versions.json` cites. The identity words, the author's
 `GitHub` name, the words of the author's name, of the plugin's name and id and of the funding handle, and `mnaoumov` (the
-`@mnaoumov` package scope), come from `getCspellIdentityWords` (`src/templates.ts`), which lists each word once,
-case-insensitively. A plugin's name and id are often coined, and every tier's fixture is `My Tool`, so only the coined-name
+`@mnaoumov` package scope), come from `getIdentityWords` in the same file. `getCspellWords` joins the two lists and writes each word once,
+case-insensitively. The class names join an id's one-letter parts into a run of capitals (`a-b-c-d-tool` gives
+`ABCDToolSettingTab`), which `cspell` checks as one word, so each such run is listed too. A plugin's name and id are often coined, and every tier's fixture is `My Tool`, so only the coined-name
 spellcheck in `src/templates.test.ts` sees one; it also reads the dotfiles, as the hook does. The words of the description are
 not listed: it is the user's prose, where an unknown word may be a typo. The author name's words are there
 because `LICENSE` and the README's `## License` line carry it, and a surname no dictionary knows (`Naumov`) failed the
