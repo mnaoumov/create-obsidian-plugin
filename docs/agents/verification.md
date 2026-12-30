@@ -25,6 +25,11 @@ over it, in the minute or two one case costs rather than the hour `verify:projec
 tool for *does this combination actually build, and what did the bundler emit?* — the question asked
 while changing a bundler's configuration, and the one the whole `WebAssembly` pass was driven from.
 
+Give `--out` a folder with no `node_modules` in any parent. `npx` in the generated hooks climbs to a parent's copy when it
+does not find the project's own, so a stray one replaces the real error with an unrelated one (2026-12-30: a `commitlint`
+missing under `bun` showed as `Found rules without implementation`). When `lint` is red, the `commit` step fails on the same
+findings in the pre-commit hook, and the `commit-msg` hook is never reached.
+
 `--exhaustive` exists on the plan tier and is **not** the default: at the measured 32 us it is ~1780 hours
 single-threaded and ~178 on ten workers, and the flag prints that projection before it starts.
 
