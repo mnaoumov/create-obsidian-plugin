@@ -4,7 +4,7 @@ import { defineEslintConfigs } from '@mnaoumov/typescript-dev-toolkit/linters/es
 import { noRestrictedSyntaxRuleEntries } from '@mnaoumov/typescript-dev-toolkit/linters/eslint-no-restricted-syntax';
 import { globalIgnores } from 'eslint/config';
 
-export const eslintConfigs: Linter.Config[] = defineEslintConfigs({
+export const eslintConfigs = defineEslintConfigs({
   customConfigs(context): Linter.Config[] {
     return [
       globalIgnores([
