@@ -82,6 +82,15 @@ export const configs = defineEslintConfigs({
         rules: {
           'import-x/no-rename-default': 'off'
         }
+      },
+      {
+        // `wdio.conf` is WebdriverIO's own name for its config, and `testEndToEndWithWdioObsidian` looks for
+        // Exactly that file, so it cannot become the `wdio.config.mts` this rule asks for. The finding is about
+        // The file name, so there is no line an inline directive could sit on.
+        files: ['wdio.conf.mts'],
+        rules: {
+          'unicorn/name-replacements': 'off'
+        }
       }
     );
   },
@@ -90,10 +99,11 @@ export const configs = defineEslintConfigs({
     // (`commitlint.config.ts`, `eslint.config.mts`, `vitest.config.ts`). This project may also have a root
     // Wrapper for another runner, and a root `*.ts` that ESLint reaches but no config object matches is a
     // File linted with nothing. Named unconditionally: a glob matching no emitted file costs nothing, and
-    // `tsconfig.json` includes `./*.ts` whichever of them was written.
+    // `tsconfig.json` includes whichever of them was written.
     context.rootConfigFiles.push(
       'jest.config.ts',
       'vite.config.ts',
+      'wdio.conf.mts',
       'webpack.config.ts'
     );<%- render('extra-files') %>
   }

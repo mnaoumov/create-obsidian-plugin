@@ -50,7 +50,7 @@ Typed `ESLint` rules need every file `ESLint` reaches to be in the tsconfig `inc
 list, the emitted `tsconfig.json`'s `include`, and the set of files actually written have to say the
 same thing. The `ESLint` file list is `typeScriptFiles` in `standalone`'s inlined `eslint.config.mjs`, and
 on the framework presets it is `obsidian-dev-toolkit`'s own context, which `scripts/eslint-config.ts` widens through
-`editContext` — the root wrappers for `jest`, `vite` and `webpack`, and `e2e/`. `e2e/` was in neither list while
+`editContext` — the root wrappers for `jest`, `vite`, `wdio` and `webpack`, and `e2e/`. A root file missing there is skipped in silence, because the toolkit's lint passes `--no-warn-ignored`; to see it, run `eslint` on that one file without the flag. `e2e/` was in neither list while
 `obsidianmd.configs.recommended` still linted it, which is the whole of "You have used a rule which
 requires type information" — the largest single class of install-tier failures. It reaches both lists
 through the shared `has-e2e` partial, and only when an end-to-end runner was chosen.
