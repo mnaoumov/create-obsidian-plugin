@@ -10,6 +10,12 @@ command for it, and it can never run an empty `nano-staged-config.ts`. Both hook
 `prepare`, `scripts/prepare.ts`). A project with no linter, formatter, markdown linter and no commit linting
 gets no `husky` at all.
 
+**A hook names its command directly, never through `npx`.** `husky` 9 puts `node_modules/.bin` first on the `PATH` of every
+hook, so `commitlint --edit "$1"` and `nano-staged` run the installed copy under every package manager. On Windows `bun` writes
+only `commitlint.exe` and `commitlint.bunx` there, and `npx --no -- commitlint` found neither, so no commit was possible.
+`npx nano-staged` worked only because the package and its command share a name. The real plugins keep the `npx` form, which is
+fine for them: they all install with `npm`.
+
 **The scaffold runs `prepare` again after its `git init`** (`runPostScaffold`, `src/main.ts`). The install comes
 first and finds no `.git`, so its `prepare` installs no hooks, and Yarn 2+ never runs a root `prepare` on install.
 Moving `git init` ahead of the install was the other fix and was refused for that Yarn reason. The first commit

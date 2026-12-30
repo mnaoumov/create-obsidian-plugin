@@ -1452,6 +1452,14 @@ describe('copyTemplates', () => {
     }
   });
 
+  // `husky` puts `node_modules/.bin` on the hook's `PATH`. `npx` misses `commitlint` under `bun` on Windows, which
+  // Writes no shim `npx` looks for, and the package is named `@commitlint/cli`, so the name lookup misses too.
+  it('runs the installed binary in each hook, never through `npx`', () => {
+    copyTemplates(makeAnswers({ commitLinting: 'conventional-commits', linter: 'eslint' }), targetDirectory, '1.0.0', null);
+    expect(readFileSync(join(targetDirectory, '.husky/commit-msg'), 'utf-8')).toBe('commitlint --edit "$1"\n');
+    expect(readFileSync(join(targetDirectory, '.husky/pre-commit'), 'utf-8')).toBe('nano-staged\n');
+  });
+
   it.each(['all-in-one', 'demo', 'docs-showcase', 'standalone'] as const)('opts in to the dependency check only with the toolkit on %s', (preset) => {
     copyTemplates(makeAnswers({ preset }), targetDirectory, '1.0.0', null);
     const package_ = JSON.parse(readFileSync(join(targetDirectory, 'package.json'), 'utf-8')) as ParsedPackageJson;
