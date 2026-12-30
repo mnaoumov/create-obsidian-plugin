@@ -27,7 +27,8 @@ while changing a bundler's configuration, and the one the whole `WebAssembly` pa
 
 Give `--out` a folder with no `node_modules` in any parent. `npx` and module resolution climb to a parent's copy when they
 do not find the project's own, so a stray one replaces the real error with an unrelated one (2026-12-30: a `commitlint`
-missing under `bun` showed as `Found rules without implementation`). When `lint` is red, the `commit` step fails on the same
+missing under `bun` showed as `Found rules without implementation`). Give the real path too, never one through a symlink or a
+junction: `import-x/no-useless-path-segments` then reports every correct `../<folder>/<file>` import as `should be "./<file>"`. When `lint` is red, the `commit` step fails on the same
 findings in the pre-commit hook, and the `commit-msg` hook is never reached.
 
 `--exhaustive` exists on the plan tier and is **not** the default: at the measured 32 us it is ~1780 hours

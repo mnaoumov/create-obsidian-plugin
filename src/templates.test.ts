@@ -3520,6 +3520,23 @@ describe('copyTemplates', () => {
     expect(readFileSync(join(targetDirectory, 'scripts/eslint-config.ts'), 'utf-8')).toContain('e2e/**/*.ts');
   });
 
+  // `npm run lint` passes `--no-warn-ignored`, so a root config missing from the list is skipped in silence.
+  // `wdio.conf.mts` was, on every framework preset. The three names are the ones the shared config lists itself.
+  it.each([
+    ['jest.config.ts', { testRunner: 'jest' }],
+    ['vite.config.ts', { bundler: 'vite' }],
+    ['wdio.conf.mts', { e2eTestRunner: 'wdio-obsidian' }],
+    ['webpack.config.ts', { bundler: 'webpack' }]
+  ])('names the root %s in the ESLint file list on the all-in-one preset', (fileName, overrides) => {
+    copyTemplates(makeAnswers({ linter: 'eslint', preset: 'all-in-one', ...overrides }), targetDirectory, '1.0.0', null);
+    const eslintConfig = readFileSync(join(targetDirectory, 'scripts/eslint-config.ts'), 'utf-8');
+    const rootConfigFiles = /rootConfigFiles\.push\((?<files>[^)]*)\)/.exec(eslintConfig)?.groups?.['files'] ?? '';
+    const sharedRootConfigFiles = new Set(['commitlint.config.ts', 'eslint.config.mts', 'vitest.config.ts']);
+    const emittedRootFiles = readdirSync(targetDirectory).filter((name) => /\.m?ts$/.test(name) && !sharedRootConfigFiles.has(name));
+    expect(emittedRootFiles).toContain(fileName);
+    expect(emittedRootFiles.filter((name) => !rootConfigFiles.includes(`'${name}'`))).toEqual([]);
+  });
+
   it('names neither list an e2e directory that was not emitted', () => {
     copyTemplates(makeAnswers({ e2eTestRunner: 'none', linter: 'eslint', preset: 'standalone' }), targetDirectory, '1.0.0', null);
     expect(existsSync(join(targetDirectory, 'e2e'))).toBe(false);
