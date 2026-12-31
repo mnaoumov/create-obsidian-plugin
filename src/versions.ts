@@ -239,8 +239,9 @@ export interface TransitiveOverride {
  * Overrides that clear an advisory reached only transitively, keyed by package name.
  *
  * `@puppeteer/browsers`, `deepmerge-ts` and `glob` hang off the webdriverio 9.27.0 that `obsidian-integration-testing`
- * pins exactly. The `wdio-obsidian` end-to-end answer brings its own wdio 10 tree, and wdio 10 needs none of them: its
- * @wdio/utils declares `@puppeteer/browsers ^3.2.1` and `deepmerge-ts ^8.0.0`. The same move retired the
+ * pins exactly. The `wdio-obsidian` end-to-end answer brings its own wdio 10 tree, whose @wdio/utils declares
+ * `@puppeteer/browsers ^3.2.1` and `deepmerge-ts ^8.0.0`, so it needs neither. It does need `css-what`, `parse5`,
+ * `minimatch@^10.2.2` and `tar`, which wdio 10 and `wdio-obsidian-service` still reach. The same move retired the
  * `puppeteer-core` and `serialize-javascript` overrides that wdio 9 needed, because webdriverio 10's optional
  * `puppeteer-core` peer admits 25 and @wdio/mocha-framework 10's mocha 12 declares `serialize-javascript ^7.1.1`.
  *
@@ -269,10 +270,10 @@ export const ADVISORY_OVERRIDES: Record<string, TransitiveOverride> = {
   'css-what': {
     check: 'node -e "const fs=require(\'node:fs\');process.stdout.write(JSON.parse(fs.readFileSync(\'node_modules/cheerio-select/package.json\',\'utf8\')).dependencies[\'css-what\'])"',
     expect: '^6.1.0',
-    manualCheck: 'The check reads the css-what range declared by the cheerio-select that obsidian-integration-testing reaches through webdriverio. When it moves to ^8.1 or later, the override and this entry can go.',
-    requires: ['obsidian-integration-testing'],
+    manualCheck: 'The check reads the css-what range declared by the cheerio-select that webdriverio reaches. When it moves to ^8.1 or later, the override and this entry can go.',
+    requires: ['@wdio/cli', 'obsidian-integration-testing'],
     spec: '^8.1.0',
-    why: 'Clears GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942 and GHSA-9j36-46c5-8qff in css-what before 8.1. obsidian-integration-testing pins webdriverio 9.27.0 exactly, whose cheerio reaches css-what ^6.1.0 through cheerio-select, so no direct bump reaches it. css-what 8 is an ES module only, which Node loads through require, and the real plugins carry the same override.'
+    why: 'Clears GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942 and GHSA-9j36-46c5-8qff in css-what before 8.1. webdriverio, both the 9.27.0 that obsidian-integration-testing pins and the 10 that @wdio/cli brings, reaches css-what ^6.1.0 through cheerio and cheerio-select 2.1.0, its latest release, so no direct bump reaches it. css-what 8 is an ES module only, which Node loads through require, and the real plugins carry the same override.'
   },
   'deepmerge-ts': {
     check: 'node -e "const fs=require(\'node:fs\');const path=[\'node_modules/obsidian-integration-testing/node_modules/@wdio/utils/package.json\',\'node_modules/@wdio/utils/package.json\'].find((candidate)=>fs.existsSync(candidate));process.stdout.write(JSON.parse(fs.readFileSync(path,\'utf8\')).dependencies[\'deepmerge-ts\'])"',
@@ -307,20 +308,28 @@ export const ADVISORY_OVERRIDES: Record<string, TransitiveOverride> = {
     why: 'Clears GHSA-238p-pmpm-9mq7 (low) in katex 0.16. markdownlint reaches it through micromark-extension-math, which declares ^0.16.0, a range that on a 0.x package excludes every later minor. Forcing 0.19 is safe because markdownlint uses only the math syntax extension and never calls the katex renderer, and the real plugins carry the same override.'
   },
   'minimatch@^10.2.2': {
-    check: 'node -e "const fs=require(\'node:fs\');process.stdout.write(JSON.parse(fs.readFileSync(\'node_modules/test-exclude/package.json\',\'utf8\')).dependencies.minimatch)"',
+    check: 'node -e "const fs=require(\'node:fs\');const path=[\'node_modules/test-exclude/package.json\',\'node_modules/mocha/package.json\'].find((candidate)=>fs.existsSync(candidate));process.stdout.write(JSON.parse(fs.readFileSync(path,\'utf8\')).dependencies.minimatch)"',
     expect: '^10.2.2',
-    manualCheck: 'The check reads the minimatch range declared by the test-exclude that jest reaches through babel-plugin-istanbul. When it moves to ^11 or later, the override and this entry can go.',
-    requires: ['jest'],
+    manualCheck: 'The check reads the minimatch range declared by the first consumer the project has: the test-exclude that jest reaches through babel-plugin-istanbul, or the mocha of @wdio/mocha-framework. When it moves to ^11 or later, check the other one and the readdir-glob that webdriverio reaches through archiver, and then the override and this entry can go.',
+    requires: ['@wdio/cli', '@wdio/mocha-framework', 'jest'],
     spec: '^11.0.22',
-    why: 'Clears GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4 in minimatch 10, patched only in 11.0.8. jest 30.5 reaches it through babel-plugin-istanbul 8 and test-exclude 7, which declares ^10.2.2, so no direct bump reaches it. The key names that range, because a plain minimatch override would also replace the 3 and 5 copies, whose consumers call the default export that later majors dropped. test-exclude calls only the named minimatch function, and matches the same files under 11.'
+    why: 'Clears GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4 in minimatch 10, patched only in 11.0.8. jest 30.5 reaches it through babel-plugin-istanbul 8 and test-exclude 7, @wdio/mocha-framework 10 through mocha 12, and @wdio/cli 10 through the readdir-glob 3 of archiver. Each declares ^10.2.2, so no direct bump reaches it. The key names that range, because a plain minimatch override would also replace the 3 and 5 copies, whose consumers call the default export that later majors dropped. test-exclude calls only the named minimatch function, and matches the same files under 11. mocha and readdir-glob use only the named minimatch and Minimatch exports too, which 11 keeps.'
   },
   'parse5': {
     check: 'node -e "const fs=require(\'node:fs\');const path=[\'node_modules/cheerio/package.json\',\'node_modules/babel-plugin-jsx-dom-expressions/package.json\',\'node_modules/jest-environment-jsdom/node_modules/jsdom/package.json\',\'node_modules/jsdom/package.json\'].find((candidate)=>fs.existsSync(candidate));process.stdout.write(JSON.parse(fs.readFileSync(path,\'utf8\')).dependencies.parse5.match(/[0-9]+/)[0])"',
     expect: '7',
-    manualCheck: 'The check reads the parse5 major declared by the first consumer the project has: the cheerio that obsidian-integration-testing reaches, the JSX compiler of babel-preset-solid, or the jsdom of jest-environment-jsdom. When it reads 8, check the other two, and then the override and this entry can go.',
-    requires: ['jest-environment-jsdom', 'obsidian-integration-testing', 'solid-js'],
+    manualCheck: 'The check reads the parse5 major declared by the first consumer the project has: the cheerio that webdriverio reaches, the JSX compiler of babel-preset-solid, or the jsdom of jest-environment-jsdom. When it reads 8, check the other two, and then the override and this entry can go.',
+    requires: ['@wdio/cli', 'jest-environment-jsdom', 'obsidian-integration-testing', 'solid-js'],
     spec: '^8.1.1',
     why: 'Clears GHSA-wp8c-jm64-5g84 (high, denial of service through incorrect low-surrogate pairing) in parse5 7, patched in 8.1.1. Every consumer declares parse5 ^7 in its latest usable release, so no direct bump reaches it. parse5 8 is an ES module only, which Node loads through require, and it keeps the parse, parseFragment and serialize functions they call. The real plugins carry the same override.'
+  },
+  'tar': {
+    check: 'node -e "const fs=require(\'node:fs\');process.stdout.write(JSON.parse(fs.readFileSync(\'node_modules/wdio-obsidian-service/package.json\',\'utf8\')).dependencies.tar)"',
+    expect: '^7.5.3',
+    manualCheck: 'The check reads the tar range declared by wdio-obsidian-service, the only consumer of tar in the project. When it moves to ^8 or later, the override and this entry can go.',
+    requires: ['wdio-obsidian-service'],
+    spec: '^8.2.3',
+    why: 'Clears GHSA-7c32-79xj-j3jp and the other tar advisories, most of them high, patched only in tar 8. wdio-obsidian-service 3.5.0, its latest release, declares ^7.5.3, and no tar 7 release is patched, so no direct bump reaches it. tar 8 is a new API, but the service makes one call, create without a file, to upload files to an Android device, and it only iterates over the result. tar 8 returns a web stream there, which iterates the same way: the upload loop of 3.5.0, run on tar 7.5.24 and on tar 8.2.3, gave archives that extract to the same files.'
   }
 };
 

@@ -4,12 +4,13 @@ import type { TemplateBuilder } from '../../template-builder.ts';
  * The packages in a framework project's tree whose install script npm blocks, each with why it is denied.
  *
  * `typescript-dev-toolkit`'s dependency check fails on every `npm warn` a clean install prints, and npm 11+ warns
- * about each install script that `allowScripts` does not cover. Each of these works from the prebuilt binary of its
- * platform package, so its script is denied rather than approved, as in the toolkits themselves.
+ * about each install script that `allowScripts` does not cover. Each of these works from a prebuilt binary, its
+ * own or its platform package's, so its script is denied rather than approved, as in the toolkits themselves.
  */
 export const DENIED_INSTALL_SCRIPTS: ReadonlyMap<string, string> = new Map([
   ['@parcel/watcher', 'falls back to a source build; the prebuilt @parcel/watcher-<platform> package is used'],
   ['@swc/core', 'checks that the prebuilt @swc/core-<platform> package loads'],
+  ['classic-level', 'falls back to a source build; the prebuilt binary the package ships is used'],
   ['dprint', 'downloads the binary the @dprint/<platform> package already ships'],
   ['edgedriver', 'downloads Microsoft Edge WebDriver, which only a browser test needs'],
   ['esbuild', 'verifies the binary the @esbuild/<platform> package already ships'],
