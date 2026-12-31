@@ -47,10 +47,6 @@
       "pluginCount": 0,
       "why": "The scaffold's starter demo vault. Each real plugin's vault documents that plugin's own features, so no note title is common across all of them -- the generator ships a starter set instead of copying one plugin's notes."
     },
-    "demo/layout/extra/linkinator.config.json": {
-      "pluginCount": 0,
-      "why": "Skips the links to the plugin's own GitHub repository for the linkinator half of `lint:md`. The scaffold writes those links from the answers, and they 404 until the user creates and pushes the repository and cuts a release, so without it a fresh project fails its own `lint:md`, `gate` and `version`. Every real plugin's repository already exists, so none needs one."
-    },
     "demo/layout/extra/pnpm-workspace.yaml": {
       "pluginCount": 0,
       "why": "Emitted for every project regardless of the package-manager answer, because which tool installs a checkout is not a property of the checkout. Without it `pnpm install` FAILS with ERR_PNPM_IGNORED_BUILDS. The real plugins are installed with npm throughout, so no plugin has one."
@@ -104,19 +100,19 @@
       "why": "Content the demo preset forces in; see `layout/extra/src/modals/sample-form-modal.ts`."
     },
     "demo/layout/missing/AGENTS.md": {
-      "pluginCount": 32,
+      "pluginCount": 31,
       "why": "Instructions to AI coding tools about a codebase that does not exist yet. Every useful line in a real plugin AGENTS.md is about that plugin's own architecture and decisions; a scaffolded one could only restate what the README already says, and a maintained file is wrong about the codebase from the moment it exists with nothing written. A file that is absent is honestly absent; a stub is confidently empty. Decided: the scaffold emits no AGENTS.md. A prompt to write one, if wanted, belongs in the README's contributing section or the generator's closing output, neither of which pretends to be maintained."
     },
     "demo/layout/partial/CHANGELOG.md": {
-      "pluginCount": 31,
+      "pluginCount": 30,
       "why": "Written by the release flow at the first `npm run release`, not by the scaffold. A generated project has no releases, and an empty changelog is not a smaller version of a real one."
     },
     "demo/layout/partial/images/screenshots/screenshot-desktop-1.png": {
-      "pluginCount": 31,
+      "pluginCount": 30,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. Screenshots of a plugin that does not exist yet, produced by `capture:screenshots` against a real Obsidian. Nothing a scaffold can write."
     },
     "demo/layout/partial/images/screenshots/screenshot-desktop-2.png": {
-      "pluginCount": 31,
+      "pluginCount": 30,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. Screenshots of a plugin that does not exist yet, produced by `capture:screenshots` against a real Obsidian. Nothing a scaffold can write."
     },
     "demo/layout/partial/images/screenshots/screenshot-desktop-3.png": {
@@ -136,7 +132,7 @@
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. Screenshots of a plugin that does not exist yet, produced by `capture:screenshots` against a real Obsidian. Nothing a scaffold can write."
     },
     "demo/layout/partial/scripts/capture-screenshots.ts": {
-      "pluginCount": 31,
+      "pluginCount": 30,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. The screenshot-capture harness needs a provisioned desktop Obsidian and an Android emulator to do anything, which is exactly why the generator already declines to run those vitest projects from `test:integration`: shipping it would ship tests nothing on a fresh machine can run, and teach the user to ignore a red aggregate. The per-project scripts the real plugins reach it through are emitted; the harness is added once the machine is set up."
     },
     "demo/layout/partial/src/plugin.android.integration.test.ts": {
@@ -152,19 +148,19 @@
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. The screenshot-capture harness needs a provisioned desktop Obsidian and an Android emulator to do anything, which is exactly why the generator already declines to run those vitest projects from `test:integration`: shipping it would ship tests nothing on a fresh machine can run, and teach the user to ignore a red aggregate. The per-project scripts the real plugins reach it through are emitted; the harness is added once the machine is set up."
     },
     "demo/layout/partial/src/screenshots.desktop-capture.integration.test.ts": {
-      "pluginCount": 21,
+      "pluginCount": 20,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. The screenshot-capture harness needs a provisioned desktop Obsidian and an Android emulator to do anything, which is exactly why the generator already declines to run those vitest projects from `test:integration`: shipping it would ship tests nothing on a fresh machine can run, and teach the user to ignore a red aggregate. The per-project scripts the real plugins reach it through are emitted; the harness is added once the machine is set up."
     },
     "demo/layout/partial/src/styles/scss.d.ts": {
-      "pluginCount": 22,
+      "pluginCount": 21,
       "why": "The real plugins declare their stylesheet imports in this file. The framework presets take the declaration from obsidian-dev-toolkit's `types/styles` instead, named in `compilerOptions.types`."
     },
     "demo/framework-modules/partial/scripts/capture-screenshots.ts": {
-      "pluginCount": 31,
+      "pluginCount": 30,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. The screenshot-capture harness needs a provisioned desktop Obsidian and an Android emulator to do anything, which is exactly why the generator already declines to run those vitest projects from `test:integration`: shipping it would ship tests nothing on a fresh machine can run, and teach the user to ignore a red aggregate. The per-project scripts the real plugins reach it through are emitted; the harness is added once the machine is set up."
     },
     "demo/scripts/partial/capture:screenshots": {
-      "pluginCount": 31,
+      "pluginCount": 30,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. The screenshot-capture harness needs a provisioned desktop Obsidian and an Android emulator to do anything, which is exactly why the generator already declines to run those vitest projects from `test:integration`: shipping it would ship tests nothing on a fresh machine can run, and teach the user to ignore a red aggregate. The per-project scripts the real plugins reach it through are emitted; the harness is added once the machine is set up."
     },
     "all-in-one/layout/extra/.create-obsidian-plugin.json": {
@@ -174,10 +170,6 @@
     "all-in-one/layout/extra/demo-vault/01 Sample commands.md": {
       "pluginCount": 0,
       "why": "The scaffold's starter demo vault. Each real plugin's vault documents that plugin's own features, so no note title is common across all of them -- the generator ships a starter set instead of copying one plugin's notes."
-    },
-    "all-in-one/layout/extra/linkinator.config.json": {
-      "pluginCount": 0,
-      "why": "Skips the links to the plugin's own GitHub repository for the linkinator half of `lint:md`. The scaffold writes those links from the answers, and they 404 until the user creates and pushes the repository and cuts a release, so without it a fresh project fails its own `lint:md`, `gate` and `version`. Every real plugin's repository already exists, so none needs one."
     },
     "all-in-one/layout/extra/pnpm-workspace.yaml": {
       "pluginCount": 0,
@@ -196,19 +188,19 @@
       "why": "The unit runners' stand-in for a `.wasm` import, and the sibling of `framework-component-stub.ts` above: loading one is the bundler's job, vitest resolves it through vite's WebAssembly helper and jest has no transform for the extension at all. Emitted for every project with a test runner rather than only for the `wasm` answer, which is what keeps one runner config identical across the matrix. No real plugin imports WebAssembly, so none has one."
     },
     "all-in-one/layout/missing/AGENTS.md": {
-      "pluginCount": 32,
+      "pluginCount": 31,
       "why": "Instructions to AI coding tools about a codebase that does not exist yet. Every useful line in a real plugin AGENTS.md is about that plugin's own architecture and decisions; a scaffolded one could only restate what the README already says, and a maintained file is wrong about the codebase from the moment it exists with nothing written. A file that is absent is honestly absent; a stub is confidently empty. Decided: the scaffold emits no AGENTS.md. A prompt to write one, if wanted, belongs in the README's contributing section or the generator's closing output, neither of which pretends to be maintained."
     },
     "all-in-one/layout/partial/CHANGELOG.md": {
-      "pluginCount": 31,
+      "pluginCount": 30,
       "why": "Written by the release flow at the first `npm run release`, not by the scaffold. A generated project has no releases, and an empty changelog is not a smaller version of a real one."
     },
     "all-in-one/layout/partial/images/screenshots/screenshot-desktop-1.png": {
-      "pluginCount": 31,
+      "pluginCount": 30,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. Screenshots of a plugin that does not exist yet, produced by `capture:screenshots` against a real Obsidian. Nothing a scaffold can write."
     },
     "all-in-one/layout/partial/images/screenshots/screenshot-desktop-2.png": {
-      "pluginCount": 31,
+      "pluginCount": 30,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. Screenshots of a plugin that does not exist yet, produced by `capture:screenshots` against a real Obsidian. Nothing a scaffold can write."
     },
     "all-in-one/layout/partial/images/screenshots/screenshot-desktop-3.png": {
@@ -228,7 +220,7 @@
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. Screenshots of a plugin that does not exist yet, produced by `capture:screenshots` against a real Obsidian. Nothing a scaffold can write."
     },
     "all-in-one/layout/partial/scripts/capture-screenshots.ts": {
-      "pluginCount": 31,
+      "pluginCount": 30,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. The screenshot-capture harness needs a provisioned desktop Obsidian and an Android emulator to do anything, which is exactly why the generator already declines to run those vitest projects from `test:integration`: shipping it would ship tests nothing on a fresh machine can run, and teach the user to ignore a red aggregate. The per-project scripts the real plugins reach it through are emitted; the harness is added once the machine is set up."
     },
     "all-in-one/layout/partial/src/plugin.android.integration.test.ts": {
@@ -244,19 +236,19 @@
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. The screenshot-capture harness needs a provisioned desktop Obsidian and an Android emulator to do anything, which is exactly why the generator already declines to run those vitest projects from `test:integration`: shipping it would ship tests nothing on a fresh machine can run, and teach the user to ignore a red aggregate. The per-project scripts the real plugins reach it through are emitted; the harness is added once the machine is set up."
     },
     "all-in-one/layout/partial/src/screenshots.desktop-capture.integration.test.ts": {
-      "pluginCount": 21,
+      "pluginCount": 20,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. The screenshot-capture harness needs a provisioned desktop Obsidian and an Android emulator to do anything, which is exactly why the generator already declines to run those vitest projects from `test:integration`: shipping it would ship tests nothing on a fresh machine can run, and teach the user to ignore a red aggregate. The per-project scripts the real plugins reach it through are emitted; the harness is added once the machine is set up."
     },
     "all-in-one/layout/partial/src/styles/scss.d.ts": {
-      "pluginCount": 22,
+      "pluginCount": 21,
       "why": "The real plugins declare their stylesheet imports in this file. The framework presets take the declaration from obsidian-dev-toolkit's `types/styles` instead, named in `compilerOptions.types`."
     },
     "all-in-one/framework-modules/partial/scripts/capture-screenshots.ts": {
-      "pluginCount": 31,
+      "pluginCount": 30,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. The screenshot-capture harness needs a provisioned desktop Obsidian and an Android emulator to do anything, which is exactly why the generator already declines to run those vitest projects from `test:integration`: shipping it would ship tests nothing on a fresh machine can run, and teach the user to ignore a red aggregate. The per-project scripts the real plugins reach it through are emitted; the harness is added once the machine is set up."
     },
     "all-in-one/scripts/partial/capture:screenshots": {
-      "pluginCount": 31,
+      "pluginCount": 30,
       "why": "Decided on 2026-09-24: the scaffold ships the sample unit tests and not the screenshot or integration harness. The screenshot-capture harness needs a provisioned desktop Obsidian and an Android emulator to do anything, which is exactly why the generator already declines to run those vitest projects from `test:integration`: shipping it would ship tests nothing on a fresh machine can run, and teach the user to ignore a red aggregate. The per-project scripts the real plugins reach it through are emitted; the harness is added once the machine is set up."
     },
     "all-in-one/framework-modules/extra/scripts/check.ts": {
@@ -306,10 +298,6 @@
     "all-in-one/framework-modules/partial/scripts/docs-site-config.ts": {
       "pluginCount": 29,
       "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
-    },
-    "all-in-one/layout/extra/.github/workflows/ci.yml": {
-      "pluginCount": 0,
-      "why": "Decided on 2026-12-23: the `ci-and-release` answer adds a `ci.yml` that runs the gate on every push and pull request. The real plugins run the gate locally and again in `release.yml`, so none has one. A scaffolded plugin belongs to an author without that routine, and to whoever sends it a pull request, so the scaffold keeps the check."
     },
     "all-in-one/layout/extra/scripts/release-ci.ts": {
       "pluginCount": 0,
@@ -371,10 +359,6 @@
       "pluginCount": 29,
       "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
     },
-    "all-in-one/workflows/extra/.github/workflows/ci.yml": {
-      "pluginCount": 0,
-      "why": "Decided on 2026-12-23: the `ci-and-release` answer adds a `ci.yml` that runs the gate on every push and pull request. The real plugins run the gate locally and again in `release.yml`, so none has one. A scaffolded plugin belongs to an author without that routine, and to whoever sends it a pull request, so the scaffold keeps the check."
-    },
     "all-in-one/workflows/partial/.github/workflows/build-pages.yml": {
       "pluginCount": 29,
       "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
@@ -402,10 +386,6 @@
     "demo/framework-modules/partial/scripts/docs-site-config.ts": {
       "pluginCount": 29,
       "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
-    },
-    "demo/layout/extra/.github/workflows/ci.yml": {
-      "pluginCount": 0,
-      "why": "Decided on 2026-12-23: the `ci-and-release` answer adds a `ci.yml` that runs the gate on every push and pull request. The real plugins run the gate locally and again in `release.yml`, so none has one. A scaffolded plugin belongs to an author without that routine, and to whoever sends it a pull request, so the scaffold keeps the check."
     },
     "demo/layout/extra/scripts/release-ci.ts": {
       "pluginCount": 0,
@@ -466,10 +446,6 @@
     "demo/scripts/partial/docs:preview": {
       "pluginCount": 29,
       "why": "Decided on 2026-12-23: the scaffold emits no documentation site. The real plugins each build one from their demo vault with Astro and Starlight, and it is their author's: the toolkit's default site origin is `https://mnaoumov.dev`, the deploy needs GitHub Pages switched on in a repository that does not exist yet, and it adds `astro`, `@astrojs/starlight`, `satori` and `sharp` to every install. A scaffolded plugin documents itself in its README and demo vault, and the toolkit's docs-site guide is there for an author who wants a site."
-    },
-    "demo/workflows/extra/.github/workflows/ci.yml": {
-      "pluginCount": 0,
-      "why": "Decided on 2026-12-23: the `ci-and-release` answer adds a `ci.yml` that runs the gate on every push and pull request. The real plugins run the gate locally and again in `release.yml`, so none has one. A scaffolded plugin belongs to an author without that routine, and to whoever sends it a pull request, so the scaffold keeps the check."
     },
     "demo/workflows/partial/.github/workflows/build-pages.yml": {
       "pluginCount": 29,

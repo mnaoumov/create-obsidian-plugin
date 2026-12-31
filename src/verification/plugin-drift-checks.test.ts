@@ -171,7 +171,7 @@ describe('pluginShapedAnswers', () => {
   });
 
   // Nearly every real plugin carries the `release.yml` only this answer emits. The `ci.yml` that comes with it
-  // Is in none of them, and the baseline records that.
+  // Is in about half of them.
   it('asks for the release workflow, because the real plugins carry it', () => {
     expect(PLUGIN_SHAPED_ANSWERS.gitHubActions).toBe('ci-and-release');
   });
