@@ -26,7 +26,6 @@ import {
   compareToPlugins,
   describeFinding,
   discoverPlugins,
-  extractProfile,
   findingKey,
   PLUGIN_SHAPED_ANSWERS,
   pluginShapedAnswers,
@@ -252,26 +251,6 @@ describe('discoverPlugins', () => {
 
   it('takes a plugin built on the toolkit, but neither one this generator scaffolded nor one with its own tooling', () => {
     expect(discoverPlugins(rootDirectory)).toEqual([join(rootDirectory, 'hand-written')]);
-  });
-});
-
-describe('extractProfile', () => {
-  const projectDirectory = mkdtempSync(join(tmpdir(), 'cop-plugin-profile-'));
-
-  afterAll(() => {
-    rmSync(projectDirectory, { force: true, recursive: true });
-  });
-
-  // The real plugins move from `jiti` to `node` one repo at a time, so the runner is not a difference in shape.
-  it('reads a script run by jiti as the same script run by node', () => {
-    writeFileSync(join(projectDirectory, 'package.json'), JSON.stringify({ scripts: { build: 'jiti scripts/build.ts', other: 'jiti other.ts' } }));
-
-    expect(extractProfile(projectDirectory, []).get('scripts')).toEqual(
-      new Map([
-        ['build', 'node scripts/build.ts'],
-        ['other', 'jiti other.ts']
-      ])
-    );
   });
 });
 

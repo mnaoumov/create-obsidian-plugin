@@ -159,6 +159,3 @@ the generated side, because a generated project is not a repository yet.
 reported only at unanimity, so one co-maintained checkout with its author's own tooling (`obsidian-folder-notes`)
 switched both kinds off, and the report still looked complete. When every count is one short of the total, look for
 such a plugin before moving any count.
-
-**A script run by `jiti` is read as run by `node`** (`extractScripts`), because the real plugins move from one to the
-other one repo at a time. Drop that once none runs `jiti`.

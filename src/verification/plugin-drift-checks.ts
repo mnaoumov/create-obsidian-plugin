@@ -692,16 +692,8 @@ function extractPluginShape(projectDirectory: string): Map<string, string> {
   return traits;
 }
 
-/**
- * The `package.json` scripts, with the `jiti` runner read as `node`.
- *
- * Generated projects run `node scripts/*.ts`, and the real plugins move from `jiti` to it one repo at a time.
- * Which of the two runs a script is that migration's state, not a difference in shape, and comparing it would
- * report every script of every preset until the last plugin moves.
- */
 function extractScripts(projectDirectory: string): Map<string, string> {
-  const scripts = readPackageJson(projectDirectory)?.scripts ?? {};
-  return new Map(Object.entries(scripts).map(([name, command]) => [name, command.replace(/^jiti (?=scripts\/)/, 'node ')]));
+  return new Map(Object.entries(readPackageJson(projectDirectory)?.scripts ?? {}));
 }
 
 function importedNames(statement: ImportDeclaration): string[] {
