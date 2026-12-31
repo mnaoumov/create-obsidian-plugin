@@ -164,3 +164,6 @@ such a plugin before moving any count.
 traits that dropped are the ones it carried, and `Compared against <n> plugins` is one lower. On 2026-12-29 the checkout
 of `Consistent Attachments and Links` was removed, because its author maintains it again, and 18 entries moved at once
 with no judgement changed.
+
+**To parse or redirect its output, run `node scripts/verify-plugin-drift.ts --json` (or `--print-baseline`), not `npm run`.** Stdout then holds
+the JSON and nothing else: the `Compared against <n> plugins` line goes to stderr, while `npm run` prints a banner of its own to stdout.

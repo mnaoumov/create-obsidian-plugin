@@ -119,7 +119,9 @@ function main(): void {
   }
 
   const consensus = buildConsensus(profiles);
-  process.stdout.write(`Compared against ${String(consensus.total)} plugins under ${options.pluginsRoot}\n`);
+  // Under `--json` and `--print-baseline` stdout holds the JSON and nothing else, so it can be parsed or redirected to a file.
+  const summaryStream = options.json || options.printBaseline ? process.stderr : process.stdout;
+  summaryStream.write(`Compared against ${String(consensus.total)} plugins under ${options.pluginsRoot}\n`);
 
   const findingsByScope = new Map<string, readonly DriftFinding[]>();
   for (const preset of PRESETS) {
@@ -217,5 +219,5 @@ function report(findingsByScope: ReadonlyMap<string, readonly DriftFinding[]>, v
     process.stdout.write(`  [${violation.kind}] ${violation.key}\n      ${violation.detail}\n`);
   }
   process.stdout.write(`\nEither fix the generator, or record the difference in ${BASELINE_FILE_NAME} with the reason it is deliberate.\n`);
-  process.stdout.write('`npm run verify:plugin-drift -- --print-baseline` prints a skeleton to fill in.\n');
+  process.stdout.write('`node scripts/verify-plugin-drift.ts --print-baseline` prints a skeleton to fill in.\n');
 }
