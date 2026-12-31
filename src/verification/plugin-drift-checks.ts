@@ -181,12 +181,12 @@ interface PackageJsonFields {
  * real plugins would report drift that is really just "the user answered differently" -- noise that would
  * swamp the signal and make the baseline meaningless. Every value below was measured across the real plugins
  * rather than chosen: vitest and esbuild are unanimous, `@obsidian-typings/obsidian-public-latest` is
- * in all 32 `devDependencies` (so `with-unofficial`), 30 of 32 manifests say `isDesktopOnly: false`,
- * all 32 carry `.github/FUNDING.yml` naming Buy Me a Coffee and an `ISSUE_TEMPLATE/` directory, every README
- * ends its badge line with the `coverage: 100%` badge, and 25 of 32 lint commits.
+ * in all 31 `devDependencies` (so `with-unofficial`), 29 of 31 manifests say `isDesktopOnly: false`,
+ * all 31 carry `.github/FUNDING.yml` naming Buy Me a Coffee and an `ISSUE_TEMPLATE/` directory, every README
+ * ends its badge line with the `coverage: 100%` badge, and 24 of 31 lint commits.
  *
- * `gitHubActions` is the one no answer matches exactly. 31 of 32 carry the `release.yml` that
- * `ci-and-release` emits, and none carries its `ci.yml`, which the baseline records.
+ * `gitHubActions` is the one no answer matches exactly. 30 of 31 carry the `release.yml` that
+ * `ci-and-release` emits, and 16 of 31 carry its `ci.yml`, which the plugins are adopting one by one.
  */
 export const PLUGIN_SHAPED_ANSWERS: Readonly<Partial<Answers>> = {
   apiSubset: 'with-unofficial',

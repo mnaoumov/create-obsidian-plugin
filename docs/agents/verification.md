@@ -127,12 +127,12 @@ the hooks were emitted, `husky` was installed, and no hook had ever fired.
 Four things about it are load-bearing.
 
 **The comparison runs against real-plugin-shaped answers, not the defaults.** `PLUGIN_SHAPED_ANSWERS` is measured
-across the real plugins rather than chosen — `esbuild` and `vitest` are unanimous, all 32 carry
-`@obsidian-typings/obsidian-public-latest`, 30 of 32 are not desktop-only. Comparing a
+across the real plugins rather than chosen — `esbuild` and `vitest` are unanimous, all 31 carry
+`@obsidian-typings/obsidian-public-latest`, 29 of 31 are not desktop-only. Comparing a
 `webpack + biome + jest` generation against the real plugins would report drift that is really just "the user
 answered differently", which is noise that would swamp the signal. `gitHubActions` is the one
-no answer matches exactly: nearly all carry the `release.yml` that `ci-and-release` emits, and none carries its
-`ci.yml`, which the baseline records.
+no answer matches exactly: all but one carry the `release.yml` that `ci-and-release` emits, and about half
+carry its `ci.yml`, which they are adopting one by one.
 
 **A trait counts as the real plugins' only at unanimity, and there is a floor below which a divided trait is not
 reported.** The first run had no floor and produced 1793 findings, all but a few dozen being one plugin's
@@ -159,3 +159,8 @@ the generated side, because a generated project is not a repository yet.
 reported only at unanimity, so one co-maintained checkout with its author's own tooling (`obsidian-folder-notes`)
 switched both kinds off, and the report still looked complete. When every count is one short of the total, look for
 such a plugin before moving any count.
+
+**When only some counts drop, each by one, a plugin left the workspace.** Find which one before you move a count: the
+traits that dropped are the ones it carried, and `Compared against <n> plugins` is one lower. On 2026-12-29 the checkout
+of `Consistent Attachments and Links` was removed, because its author maintains it again, and 18 entries moved at once
+with no judgement changed.
