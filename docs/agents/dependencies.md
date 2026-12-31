@@ -32,8 +32,11 @@ call it ~60 times and must not touch the network.
 `ADVISORY_OVERRIDES` is a **second, separate** table for overrides that exist only to clear an `npm` audit
 advisory in a package the project never declares. The pin table cannot express those: there is no
 declared spec for `npm`'s `$<name>` shorthand to reuse. Each entry names the direct dependencies whose
-subtree carries the advisory, so a project gets only the entries its tree needs. `standalone` never
-reaches `webdriverio`. Each entry still
+subtree carries the advisory, so a project gets only the entries its tree needs. `standalone`
+reaches `webdriverio` only through the `wdio-obsidian` answer, whose `wdio` 10 tree is separate from the 9.27 one of
+`obsidian-integration-testing`. So an advisory in `webdriverio`'s subtree needs both `@wdio/cli` and
+`obsidian-integration-testing` in `requires`, and a gate case on each side. `jest` and `jsdom` hide a missing entry, because they
+bring the `minimatch` and `parse5` overrides themselves: gate `standalone` with `testRunner=none` too. Each entry still
 emits a `pinned-versions.json` entry with a runnable check. The gate's `audit` step fails only at `high`, so it reads `npm audit --json` and lets through an
 advisory listed in `UNPATCHED_ADVISORIES` (`src/versions.ts`), one with no patched release, by its GHSA id rather
 than by the package count: `npm` marks every package between the advisory and the project `high` too, so one

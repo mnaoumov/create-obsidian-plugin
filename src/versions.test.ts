@@ -317,15 +317,26 @@ describe('buildOverrides', () => {
     expect(buildDependencyCheckExceptionsJson([new Dependency('typescript')], new Date('2026-12-06'))).toBe('[]\n');
   });
 
-  it('leaves a project without obsidian-integration-testing free of advisory overrides', () => {
-    // Only the webdriverio 9.27.0 that obsidian-integration-testing pins needs them. The wdio-obsidian answer's
-    // Own wdio 10 tree audits clean without any, so a standalone + wdio project gets none either.
-    for (const dependencies of [[new Dependency('typescript')], [new Dependency('wdio-obsidian-service'), new Dependency('@wdio/mocha-framework')]]) {
-      const overrides = buildOverrides(dependencies);
-      for (const packageName of Object.keys(ADVISORY_OVERRIDES)) {
-        expect(overrides).not.toHaveProperty(packageName);
-      }
+  it('leaves a project that reaches no advisory free of advisory overrides', () => {
+    const overrides = buildOverrides([new Dependency('typescript')]);
+    for (const packageName of Object.keys(ADVISORY_OVERRIDES)) {
+      expect(overrides).not.toHaveProperty([packageName]);
     }
+  });
+
+  // The answer brings its own wdio 10 tree, so a standalone project reaches these advisories without
+  // `obsidian-integration-testing`, and without the jest and jsdom that need two of the same overrides.
+  it('clears the advisories the wdio-obsidian answer reaches by itself', () => {
+    const { dependencies } = buildTemplate(makeAnswers({ e2eTestRunner: 'wdio-obsidian', preset: 'standalone', testRunner: 'none' }));
+    const advisoryOverrides = Object.entries(buildOverrides(dependencies)).filter(([packageName]) => Object.hasOwn(ADVISORY_OVERRIDES, packageName));
+    expect(Object.fromEntries(advisoryOverrides)).toMatchObject({
+      'css-what': '^8.1.0',
+      'minimatch@^10.2.2': '^11.0.22',
+      'parse5': '^8.1.1',
+      'tar': '^8.2.3'
+    });
+    const withoutWdio = buildTemplate(makeAnswers({ e2eTestRunner: 'none', preset: 'standalone', testRunner: 'none' })).dependencies;
+    expect(buildOverrides(withoutWdio)).not.toHaveProperty('tar');
   });
 
   // Yarn ignores `overrides` outright, so a yarn project got no forcing at all and `@codemirror/view`
