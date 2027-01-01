@@ -15,6 +15,8 @@ The **`GitHub` issue templates** question (`--gitHubIssueTemplates=bug-and-featu
 - `feature_request.yml`, the **Feature request** form, titled `[FR] ...` and labelled `enhancement`. It asks for a description, the details, the desired and current behavior, an optional plugin version and optional attachments, with its own confirmations. The version input has id `plugin-version` so `obsidian-lib`'s `OpenFeatureRequestCommandHandler` can prefill it; environment dumps belong only to bug reports;
 - `config.yml`, which turns blank issues off and sends questions to the repository's Discussions instead.
 
+Both forms ask for the report in English, even when it concerns another language or a translation; examples and attachments that show a problem with non-English text are excepted. If you accept reports in other languages, delete that sentence from both files.
+
 The README and `CONTRIBUTING.md` each get a **Filing an issue (for AI agents and humans)** section that points at the forms. See [Notes for AI agents](/create-obsidian-plugin/guides/ai-agents/).
 
 ## The community commands
