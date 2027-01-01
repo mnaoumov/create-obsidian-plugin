@@ -48,6 +48,21 @@ it('rejects keyword bindings while preserving imported names and property keys',
   expect(messages[0]?.message).toContain('event');
 });
 
+it('allows dev dependencies only in the source files the bundle leaves out', async () => {
+  const sourceDirectory = join(import.meta.dirname, '../src');
+  async function getSetting(path: string): Promise<unknown> {
+    const config = await eslint.calculateConfigForFile(join(sourceDirectory, path)) as Linter.Config | undefined;
+    return config?.rules?.['import-x/no-extraneous-dependencies'];
+  }
+
+  for (const path of ['docs-showcase/wrap-snippet.ts', 'verification/plugin-drift-checks.ts', 'verification/render-checks.ts']) {
+    expect(await getSetting(path), path).toEqual([2, { devDependencies: true }]);
+  }
+  for (const path of ['main.ts', 'docs-showcase/docs-showcase-files.ts', 'verification/plan-checks.ts']) {
+    expect(await getSetting(path), path).not.toEqual([2, { devDependencies: true }]);
+  }
+});
+
 it('checks unused bindings without enabling the unsupported module graph rule', async () => {
   const config = await eslint.calculateConfigForFile(LINT_FILE_PATH) as Linter.Config | undefined;
   expect(config?.rules?.['import-x/no-unused-modules']).toEqual([0]);
