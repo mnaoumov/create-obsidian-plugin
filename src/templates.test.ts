@@ -3418,6 +3418,16 @@ describe('copyTemplates', () => {
     }
   });
 
+  // The older sentence excepted a whole report about another language, so reporters wrote the request itself in it.
+  it('asks for English in both issue forms, and excepts only the examples and attachments', () => {
+    copyTemplates(makeAnswers({ gitHubIssueTemplates: 'bug-and-feature' }), targetDirectory, '1.0.0', null);
+    for (const name of ['bug_report.yml', 'feature_request.yml']) {
+      const form = readFileSync(join(targetDirectory, '.github/ISSUE_TEMPLATE', name), 'utf-8');
+      expect(form, name).toContain('in English, even when the ');
+      expect(form, name).toContain('Exception: examples and attachments that show a problem with non-English text.');
+    }
+  });
+
   // With blank issues off, the chooser offered only the two forms, so a question had nowhere to go but one of them.
   it('links the repo Discussions from the issue chooser for questions', () => {
     copyTemplates(makeAnswers({ gitHubIssueTemplates: 'bug-and-feature' }), targetDirectory, '1.0.0', null);
