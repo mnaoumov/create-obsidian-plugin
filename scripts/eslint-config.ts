@@ -60,6 +60,19 @@ export const eslintConfigs = defineEslintConfigs({
           'import-x/no-nodejs-modules': 'off',
           'unicorn/no-process-exit': 'off'
         }
+      },
+      {
+        // The shared config forbids a dev dependency in the source of a published package, from the release after
+        // 19.0.1. Only the repository's own scripts and tests load these three: the build bundles `src/main.ts`, which
+        // reaches none of them. Other files of the same folders do ship, so list a file here and never its folder.
+        files: [
+          'src/docs-showcase/wrap-snippet.ts',
+          'src/verification/plugin-drift-checks.ts',
+          'src/verification/render-checks.ts'
+        ],
+        rules: {
+          'import-x/no-extraneous-dependencies': ['error', { devDependencies: true }]
+        }
       }
     ];
   },
