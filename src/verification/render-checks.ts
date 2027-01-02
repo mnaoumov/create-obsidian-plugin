@@ -570,7 +570,7 @@ function checkMarkdownWrapping(relativePath: string, fileName: string, content: 
 
     if (openFence !== null) {
       // Only a run of the same character at least as long as the opener closes it, so neither a nested
-      // Fence nor the `---` frontmatter inside a `code-button` block ends it early.
+      // Fence nor the `---` frontmatter inside a `codescript-toolkit-button` block ends it early.
       if (fence?.startsWith(openFence)) {
         openFence = null;
       }

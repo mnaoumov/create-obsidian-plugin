@@ -28,6 +28,7 @@ const TEMPLATE_WORDS = [
   'churny',
   'codicon',
   'codemirror',
+  'codescript',
   'collab',
   'commitlint',
   'creatordate',

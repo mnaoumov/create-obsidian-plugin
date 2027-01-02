@@ -120,7 +120,7 @@ describe('the plugin description', () => {
 
   // Seven live listings carry these and the directory flagged none, so there is no character allowlist.
   it('accepts backticks, em dashes, parentheses, colons and slashes', () => {
-    expect(validatePluginDescription('Adds a `code-button` block — run it inline.')).toBeUndefined();
+    expect(validatePluginDescription('Adds a `codescript-toolkit-button` block — run it inline.')).toBeUndefined();
     expect(validatePluginDescription('Splits notes: by heading, by block, or by line/paragraph.')).toBeUndefined();
   });
 
