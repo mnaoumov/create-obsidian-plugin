@@ -2020,7 +2020,7 @@ describe('copyTemplates', () => {
     }
 
     const startNote = readFileSync(join(targetDirectory, 'demo-vault', '00 Start.md'), 'utf-8');
-    expect(startNote).toContain('```code-button');
+    expect(startNote).toContain('```codescript-toolkit-button');
     // Links between notes are Markdown links -- a wikilink renders as literal brackets on GitHub.
     expect(startNote).not.toMatch(/\[\[/);
 
