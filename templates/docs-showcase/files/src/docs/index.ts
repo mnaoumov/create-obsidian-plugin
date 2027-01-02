@@ -675,6 +675,12 @@ const ENTRIES: DocsEntry[] = [
     source: "https://docs.obsidian.md/Themes/App+themes/Embed+fonts+and+images+in+your+theme#Use+data+URLs"
   },
   {
+    id: "themes-app-themes-native-interface-01",
+    load: () => import("./themes/app-themes/native-interface/01-body-classes.ts"),
+    name: "Native interface > Body classes",
+    source: "https://docs.obsidian.md/Themes/App+themes/Native+interface#Body+classes"
+  },
+  {
     id: "themes-app-themes-theme-guidelines-01",
     load: () => import("./themes/app-themes/theme-guidelines/01-use-css-variables.ts"),
     name: "Theme guidelines > Use CSS variables",
